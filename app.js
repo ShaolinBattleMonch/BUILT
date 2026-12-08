@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.8.1';
+const APP_VERSION = '3.9.0';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -360,7 +360,7 @@ const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); retu
 const int = v => { const n = parseInt(String(v ?? ''), 10); return isFinite(n) && n > 0 ? n : 0; };
 const fmtN = n => (Math.round(n * 100) / 100).toLocaleString('de-DE');
 const fmtIn = n => (n == null || n === '' ? '' : String(Math.round(Math.abs(n) * 100) / 100).replace('.', ','));
-const fmtSigned = w => (w > 0 ? '+' : w < 0 ? '−' : '') + fmtN(Math.abs(w)) + ' kg';
+const fmtSigned = w => (w > 0 ? '+' : w < 0 ? '−' : '') + fmtU(Math.abs(w));
 const fmtDate = iso => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 const fmtLong = iso => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
 const fmtTime = iso => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -533,6 +533,12 @@ function avatar(p, size = 32) {
 }
 
 const ICON = {
+  gLh: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h20"/><rect x="5" y="6" width="3" height="12" rx="1"/><rect x="16" y="6" width="3" height="12" rx="1"/></svg>',
+  gSz: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2-2 3 4 4-4 3 4 2-2h3"/><rect x="3.5" y="6" width="2.5" height="12" rx="1"/><rect x="18" y="6" width="2.5" height="12" rx="1"/></svg>',
+  gSmith: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18M20 3v18M2 11h20"/><rect x="6.5" y="7" width="2.5" height="8" rx="1"/><rect x="15" y="7" width="2.5" height="8" rx="1"/></svg>',
+  gMa: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V4M5 6h10l4 4v10"/><rect x="9" y="12" width="6" height="5" rx="1"/></svg>',
+  plate: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.6A7.6 7.6 0 1 1 12.5 19.4"/><circle cx="9.6" cy="12" r="7.4"/><circle cx="9.6" cy="12" r="2"/></svg>',
+  pen12: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   qr: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>',
   users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>',
   more: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
@@ -622,7 +628,7 @@ function cleanEx(x) {
     warmup: type === 'kg' && (x.warmup === undefined ? WARMUP_DEFAULT.has(id) : !!x.warmup), personal: !!x.personal
   };
   o.muscles = cleanMuscles(x.muscles) || libMuscles(id, o.name);
-  if (type === 'kg' && ['lh', 'sz', 'kh', 'smith', 'ma', 'bw'].includes(x.gear)) o.gear = x.gear;
+  if (type === 'kg' && ['lh', 'sz', 'kh', 'smith', 'pm', 'ma', 'bw'].includes(x.gear)) o.gear = x.gear;
   if (x.replaces) o.replaces = str(x.replaces, 64);
   return o;
 }
@@ -636,7 +642,8 @@ function cleanEntry(en) {
   const o = {
     exId: str(en.exId, 64), name: str(en.name, 80), type, note: str(en.note, 1000), feel: FEEL[en.feel] ? en.feel : '',
     sets: (Array.isArray(en.sets) ? en.sets : []).slice(0, 20).map(s => {
-      const o2 = type === 'time' ? { r: int(s && s.r) } : type === 'tr' ? { t: int(s && s.t), r: int(s && s.r) } : { w: num(s && s.w), r: int(s && s.r) };
+      const o2 = type === 'time' ? { r: int(s && s.r) } : type === 'tr' ? { t: int(s && s.t), r: int(s && s.r) } : { w: num(s && (s.w0 !== undefined ? s.w0 : s.w)), r: int(s && s.r) };
+      if (type === 'kg' && s && s.b !== undefined && num(s.b) >= 0) o2.b = num(s.b);
       if (s && SET_FEEL[s.f]) o2.f = s.f;
       if (s && ADD_WHY[s.a]) o2.a = s.a;
       return o2;
@@ -644,6 +651,7 @@ function cleanEntry(en) {
   };
   if (Array.isArray(en.rm) && en.rm.length) o.rm = en.rm.slice(0, 10).map(r => (REM_WHY[r] ? r : ''));
   if (type === 'tr' && int(en.tt)) o.tt = int(en.tt);
+  if (type === 'kg' && plateGear(en.g)) o.g = en.g;
   if (en.from && typeof en.from === 'object' && en.from.id) o.from = { id: str(en.from.id, 64), name: str(en.from.name, 80) };
   return o;
 }
@@ -665,7 +673,7 @@ function st() { return _st || (_st = buildState()); }
 function buildState() {
   const all = events.slice().sort((a, b) => a.seq - b.seq)
     .concat(pending.filter(p => !seenIds.has(p.id)).sort((a, b) => a.ts.localeCompare(b.ts)));
-  const s = { spotSeen: {}, spotMyReact: {}, spotReacts: {}, pauses: {}, plans: {}, mine: {}, last: {}, lastBy: {}, workouts: [], skips: [], swaps: [], feed: [], changes: {}, lastChange: {}, lastShared: {}, decisions: {}, lastAction: {}, hist: {}, wedits: [], exInfo: {}, bw: {}, avatars: {}, first: {}, lib: null, libWarn: [], libHist: {} };
+  const s = { spotSeen: {}, spotMyReact: {}, spotReacts: {}, pauses: {}, plans: {}, mine: {}, last: {}, lastBy: {}, workouts: [], skips: [], swaps: [], feed: [], changes: {}, lastChange: {}, lastShared: {}, decisions: {}, lastAction: {}, hist: {}, wedits: [], exInfo: {}, bw: {}, avatars: {}, first: {}, gym: {}, plates: {}, empty: {}, lib: null, libWarn: [], libHist: {} };
   _st = s; // für dl() während des Aufbaus
   // Nachträgliche Änderungen an abgeschlossenen Trainings: es gilt die jeweils letzte, nur von derselben Person
   const edits = {}, libEv = [], planHints = {};
@@ -697,7 +705,7 @@ function buildState() {
       }
       s.workouts.push(e); s.last[e.person] = s.lastBy[e.person + '|' + d.plan] = { day: d.day, plan: d.plan, ts: e.ts, kind: 'workout' };
       d.entries.forEach(en => {
-        (s.hist[e.person][en.exId] = s.hist[e.person][en.exId] || []).push({ ts: e.ts, wid: e.id, sets: en.sets, rm: en.rm || [], tt: en.tt || 0, note: en.note, feel: en.feel, type: en.type, name: en.name, day: d.day, person: e.person, deload: d.deload, load: en.load });
+        (s.hist[e.person][en.exId] = s.hist[e.person][en.exId] || []).push({ ts: e.ts, wid: e.id, sets: en.sets, rm: en.rm || [], tt: en.tt || 0, note: en.note, feel: en.feel, type: en.type, name: en.name, day: d.day, person: e.person, deload: d.deload, load: en.load, g: en.g });
         s.exInfo[en.exId] = { name: en.name, type: en.type };
       });
       s.feed.push(e);
@@ -784,14 +792,45 @@ function buildState() {
         if (e.person === cfg.me) { if (d.emoji) s.spotMyReact[d.spot] = d.emoji; else delete s.spotMyReact[d.spot]; }
         if (d.emoji && d.owner === cfg.me && e.person !== cfg.me) s.feed.push(e);
       }
+    } else if (e.type === 'gym') {
+      const g = s.gym[e.person] = s.gym[e.person] || { bars: {}, uex: {} };
+      if (d.bars && typeof d.bars === 'object') Object.keys(BAR_DEFAULT).forEach(k => { if (d.bars[k] == null) return; const v = num(d.bars[k]); if (v >= 0 && v <= 100) g.bars[k] = v; });
+      if (d.unit === 'kg' || d.unit === 'lb') g.unit = d.unit;
+      if (d.uex && typeof d.uex === 'object') Object.entries(d.uex).slice(0, 200).forEach(([k, v]) => { if (!/^[A-Za-z0-9_-]{1,64}$/.test(k)) return; if (v === 'kg' || v === 'lb') g.uex[k] = v; else delete g.uex[k]; });
+    } else if (e.type === 'plates') {
+      const ok = a => (Array.isArray(a) ? [...new Set(a.map(num).filter(v => v > 0 && v <= 60))].sort((x, y) => y - x).slice(0, 12) : null);
+      s.plates[e.person] = { kg: ok(d.kg), lb: ok(d.lb), share: !!d.share, ts: e.ts };
+    } else if (e.type === 'empty_w') {
+      if (typeof d.exId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(d.exId)) {
+        const kg = d.kg == null || d.kg === '' ? null : num(d.kg);
+        (s.empty[e.person] = s.empty[e.person] || {})[d.exId] = kg == null || !(kg >= 0 && kg <= 500) ? { kg: null, ts: e.ts } : { kg, from: typeof d.from === 'string' ? d.from.slice(0, 64) : '', ts: e.ts };
+      }
     } else if (e.type === 'avatar') {
       if (d.img === '') delete s.avatars[e.person];
       else if (typeof d.img === 'string' && d.img.length < 60000 && AVATAR_RE.test(d.img)) s.avatars[e.person] = d.img;
     }
   });
+  rebaseHist(s);
   s.feed.reverse();
   buildLib(s, libEv, planHints);
   return s;
+}
+// 3.9: Verlauf mit dem aktuellen Stangen- bzw. Leergewicht der Person rechnen. Ohne b (vor 3.9): Stange war schon im
+// Gesamtgewicht, an Maschinen mit Scheiben zählten nur die Scheiben. Fehlt mir selbst das Leergewicht, zählen bei allen nur die Scheiben.
+function rebaseHist(s) {
+  Object.keys(s.hist).forEach(p => {
+    if (!PEOPLE.includes(p)) return;
+    const gm = {}; [s.plans[p], s.mine[p]].forEach(pl => pl && Object.values(pl).forEach(d => d && (d.exercises || []).forEach(x => { if (x.gear && !gm[x.id]) gm[x.id] = x.gear; })));
+    Object.entries(s.hist[p]).forEach(([id, list]) => list.forEach(h => {
+      if (h.type !== 'kg') return;
+      const g = h.g || gm[id] || GEAR_DEFAULT[id] || '';
+      if (!plateGear(g)) return;
+      let cur;
+      if (g === 'pm') { const mine = (s.empty[cfg.me] || {})[id], own = (s.empty[p] || {})[id]; cur = mine && mine.kg != null && own && own.kg != null ? own.kg : 0; }
+      else cur = (s.gym[p] && s.gym[p].bars[g] != null) ? s.gym[p].bars[g] : BAR_DEFAULT[g];
+      h.sets.forEach(z => { if (z.w0 === undefined) z.w0 = z.w; const b = z.b !== undefined ? z.b : g === 'pm' ? 0 : cur; z.w = r2(z.w0 - b + cur); });
+    }));
+  });
 }
 // Bibliothek zusammensetzen und auf Pläne, Verlauf und Trainings anwenden (Namen, Muskeln, Ausführung, Zusammenführen)
 function buildLib(s, libEv, planHints) {
@@ -876,7 +915,7 @@ function score(type, sets) {
 const usesWeight = (type, sets) => type === 'kg' || (type === 'bw' && sets.some(s => num(s.w) !== 0));
 function metricLabel(type, sets) {
   if (!sets || !sets.length) return '–';
-  if (type === 'kg') return fmtN(workW(sets)) + ' kg';
+  if (type === 'kg') return fmtU(workW(sets));
   if (type === 'time') return Math.max(...sets.map(s => int(s.r))) + ' s';
   if (type === 'tr') { const v = score(type, sets); return `${v % 1000} Wdh. in ${Math.floor(v / 1000)} s`; }
   const reps = sum(sets.map(s => int(s.r))); const w = workW(sets);
@@ -884,7 +923,7 @@ function metricLabel(type, sets) {
 }
 function fmtSets(type, sets) {
   if (!sets || !sets.length) return '–';
-  if (type === 'kg') return sets.map(s => `${fmtN(num(s.w))}×${int(s.r)}`).join(' · ');
+  if (type === 'kg') { const u = unitAll(); return sets.map(s => `${fmtN(roundU(toU(num(s.w), u), u))}×${int(s.r)}`).join(' · ') + (u === 'lb' ? ' lb' : ''); }
   if (type === 'time') return sets.map(s => int(s.r)).join(' · ') + ' s';
   if (type === 'tr') return sets.map(s => `${int(s.t)} s × ${int(s.r)}`).join(' · ');
   if (sets.some(s => num(s.w) !== 0)) return sets.map(s => `${int(s.r)}${num(s.w) ? ` × ${fmtSigned(num(s.w))}` : ''}`).join(' · ');
@@ -914,12 +953,12 @@ function improvements(e) {
     else {
       const dW = Math.round((workW(en.sets) - workW(last.sets)) * 100) / 100;
       // 3.5.1: mehr Gewicht → „+2,5 kg“; gleiches Gewicht → mehr Wiederholungen beim schwersten Gewicht, „+2 Wdh. × 60 kg“
-      if (dW > 0) label = `+${fmtN(dW)} kg`;
+      if (dW > 0) label = `+${fmtU(dW)}`;
       else {
         // Gleiches Gewicht: bester Satz zählt; sonst mehr Sätze mit diesem Gewicht. Ohne Gewicht oder mit Unterstützung keine kg-Angabe.
         const w = workW(en.sets), top = ss => ss.filter(z => num(z.w) === w && int(z.r) > 0).map(z => int(z.r));
         const A = top(en.sets), B = top(last.sets), dMax = Math.max(0, ...A) - Math.max(0, ...B), dN = A.length - B.length;
-        const kg = w > 0 ? ` × ${fmtN(w)} kg` : '';
+        const kg = w > 0 ? ` × ${fmtU(w)}` : '';
         label = dMax > 0 ? `+${dMax} Wdh.${kg}` : dN > 0 ? `+${dN} ${dN === 1 ? 'Satz' : 'Sätze'}${kg}` : `+${sum(A) - sum(B)} Wdh.${kg}`;
       }
     }
@@ -1009,19 +1048,81 @@ function planTr(x, h, n) {
    Ausgleich: leichtere Sätze holen auf, die schwersten halten (Toleranz eine Stufe); nach 3 Trainings ohne Ausgleich steigt jeder Satz für sich.
    Wiederholungen: Summe der Sätze mit gleichem Gewicht + 1, gleichmäßig verteilt, als Mindestziel. */
 // 3.4: Gerät je Übung. Vorbelegung für die Bibliotheks-Übungen; eigene Übungen ohne Angabe gelten vorsichtig als Maschine.
-const GEAR = [['lh', 'Langhantel'], ['sz', 'SZ-Stange'], ['kh', 'Kurzhantel'], ['smith', 'Smith-Maschine'], ['ma', 'Maschine / Kabel'], ['bw', 'Körpergewicht']];
+const GEAR = [['lh', 'Langhantel'], ['sz', 'SZ-Stange'], ['smith', 'Smith-Maschine'], ['kh', 'Kurzhantel'], ['pm', 'Maschine mit Scheiben'], ['ma', 'Maschine / Kabel'], ['bw', 'Körpergewicht']];
 const GEAR_DEFAULT = (() => {
   const g = {
     lh: 'bankdruecken lh-schraegbank negativbank enges-bankdruecken military-press lh-rudern t-bar-rudern kreuzheben kniebeugen frontkniebeugen rdl hip-thrust aufrechtes-rudern',
     sz: 'french-press sz-curls scott-curls reverse-curls',
     kh: 'kh-bankdruecken schraegbank kh-flys pullover kickbacks schulterdruecken seitheben frontheben reverse-flys shrugs kh-rudern kh-curls hammer-curls schraegbank-curls konzentrationscurls handgelenk-curls goblet-squat ausfallschritte bulgarian step-ups kb-swings',
-    ma: 'brustpresse kabelflys butterfly ueberkopf-trizeps trizeps-seil trizeps-stange seitheben-kabel facepulls latzug latzug-eng kabelrudern maschinenrudern kabel-pullover kabel-curls beinpresse hackenschmidt beinstrecker beinbeuger beinbeuger-sitzend abduktoren adduktoren wadenheben wadenheben-sitzend kabel-crunch pallof holzhacker'
+    pm: 'beinpresse hackenschmidt',
+    ma: 'brustpresse kabelflys butterfly ueberkopf-trizeps trizeps-seil trizeps-stange seitheben-kabel facepulls latzug latzug-eng kabelrudern maschinenrudern kabel-pullover kabel-curls beinstrecker beinbeuger beinbeuger-sitzend abduktoren adduktoren wadenheben wadenheben-sitzend kabel-crunch pallof holzhacker'
   };
   const o = {}; Object.entries(g).forEach(([k, v]) => v.split(' ').forEach(id => { o[id] = k; })); return o;
 })();
 const gearOf = x => x.gear || GEAR_DEFAULT[x.id] || (x.type === 'kg' ? '' : 'bw');
 // Feste Stufe nach Plan: Stangen, Smith-Maschine, Körpergewicht mit Zusatzgewicht
-const isBarbell = x => x.type === 'kg' && ['lh', 'sz', 'smith', 'bw'].includes(gearOf(x));
+const isBarbell = x => x.type === 'kg' && ['lh', 'sz', 'smith', 'pm', 'bw'].includes(gearOf(x));
+/* ---------- 3.9: Scheiben, Stangen, Leergewicht, kg/lb ----------
+   Gespeichert wird immer das Gesamtgewicht in kg. An Stangen und Maschinen mit Scheiben tippt man das Gewicht je Seite („2x“),
+   BUILT rechnet Stange bzw. Leergewicht (Grundgewicht) dazu. Jeder Satz merkt sich sein Grundgewicht (b). Ändert sich das
+   Stangen- oder Leergewicht, rechnet der Verlauf mit dem neuen Wert (w0 = gespeicherter Wert, w = angezeigter Wert).
+   Ereignisse: gym (Stangen, Einheit, Einheit je Übung), plates (Scheibensatz, privat wenn nicht geteilt), empty_w (Leergewicht je Übung). */
+const LB = 2.20462;
+const BAR_DEFAULT = { lh: 20, sz: 10, smith: 15 };
+const PLATES_ALL = { kg: [25, 20, 15, 10, 5, 2.5, 1.25, 0.5], lb: [45, 35, 25, 10, 5, 2.5] };
+const PLATES_DEF = { kg: [25, 20, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
+const plateGear = g => ['lh', 'sz', 'smith', 'pm'].includes(g);
+const isPlated = x => !!x && x.type === 'kg' && plateGear(gearOf(x));
+const gymOf = p => st().gym[p] || { bars: {}, uex: {} };
+const barW = (g, p = cfg.me) => { const v = gymOf(p).bars[g]; return v != null ? v : BAR_DEFAULT[g]; };
+const emptyOf = (exId, p = cfg.me) => (st().empty[p] || {})[exId] || null;   // { kg: Zahl | null, from, ts } oder null (nie gefragt)
+const baseW = (x, p = cfg.me) => { if (!isPlated(x)) return 0; const g = gearOf(x); if (g !== 'pm') return barW(g, p); const e = emptyOf(x.id, p); return e && e.kg != null ? e.kg : 0; };
+const unitAll = () => gymOf(cfg.me).unit || 'kg';
+const unitOf = x => (x && gymOf(cfg.me).uex[x.id]) || unitAll();
+const r2 = v => Math.round(v * 100) / 100;
+const toU = (kg, u) => (u === 'lb' ? kg * LB : kg);
+const fromU = (v, u) => (u === 'lb' ? v / LB : v);
+// Anzeige in lb auf Viertel gerundet, damit 2,5-lb-Scheiben glatt aufgehen
+const roundU = (v, u) => (u === 'lb' ? Math.round(v * 4) / 4 : r2(v));
+const fmtU = (kg, u = unitAll()) => fmtN(roundU(toU(kg, u), u)) + ' ' + u;
+// Wert im Gewichtsfeld: je Seite ohne Grundgewicht, in der Einheit der Übung
+function wDisp(w, x) {
+  if (w === '' || w == null) return '';
+  const u = unitOf(x); let v = num(w);
+  if (isPlated(x)) v = Math.max(0, (v - baseW(x)) / 2);
+  return fmtIn(roundU(toU(v, u), u));
+}
+// Eingabe im Gewichtsfeld zurück ins Gesamtgewicht in kg
+function wStore(val, x) {
+  if (String(val).trim() === '') return '';
+  let v = fromU(num(val), unitOf(x));
+  if (isPlated(x)) v = 2 * v + baseW(x);
+  return fmtIn(r2(v));
+}
+// kg-Angaben in Texten (Begründung, Stufen) in lb umschreiben
+const uText = (t, u) => (u !== 'lb' || !t ? t : String(t).replace(/([+−-]?)(\d+(?:[.,]\d+)?) kg/g, (m, sg, n) => sg + fmtN(roundU(num(n) * LB, 'lb')) + ' lb'));
+// Scheiben je Seite für ein Gesamtgewicht: schwerste zuerst aus dem eigenen Scheibensatz
+function platesFor(kg, x) {
+  const u = unitOf(x), side = roundU(toU(Math.max(0, (num(kg) - baseW(x)) / 2), u), u), set = myPlates(u);
+  let rest = side; const out = [];
+  set.forEach(p => { while (rest >= p - 1e-6 && out.length < 16) { out.push(p); rest = r2(rest - p); } });
+  return { side, plates: out, rest: rest > 1e-6 ? rest : 0, u };
+}
+// Scheibensatz: eigener, sonst der geteilte eines Crew-Mitglieds, sonst Standard
+function platesInfo() {
+  const s = st(), own = s.plates[cfg.me];
+  if (own) return { own, from: '' };
+  const mate = crewMates().map(p => ({ p, v: s.plates[p] })).filter(o => o.v && o.v.share).sort((a, b) => b.v.ts.localeCompare(a.v.ts))[0];
+  return mate ? { own: mate.v, from: mate.p } : { own: null, from: '' };
+}
+const myPlates = u => { const o = platesInfo().own; return (o && o[u] && o[u].length ? o[u] : PLATES_DEF[u]).slice().sort((a, b) => b - a); };
+// Grundgewicht ändert sich während eines Trainings: eingetippte Seiten bleiben, das Gesamtgewicht wird neu gerechnet
+function rebaseDraft(fn) {
+  const ds = [draft, edraft].filter(d => d && d.items), before = ds.map(d => d.items.map(it => baseW(it.ex)));
+  fn();
+  ds.forEach((d, k) => d.items.forEach((it, i) => { const b0 = before[k][i], b1 = baseW(it.ex); if (b0 === b1) return; it.sets.forEach(z => { if (z.w !== '' && z.w != null) z.w = fmtIn(r2(num(z.w) - b0 + b1)); }); }));
+  if (draft) LS.set('draft', draft); if (edraft) LS.set('edraft', edraft);
+}
 function knownWeights(p, x) { return [...new Set(normalSessions(p, x.id, x.type).flatMap(s => s.sets.filter(z => int(z.r) > 0).map(z => num(z.w))))].sort((a, b) => a - b); }
 // Gelernte Stufe: kleinster Abstand zwischen zwei eingetragenen Gewichten (nur Maschinen und Kurzhanteln)
 function learnedStep(p, x) {
@@ -1038,7 +1139,6 @@ function progress32(x, h, n, p) {
   const ls = L.sets.filter(z => int(z.r) > 0), ps = P ? P.sets.filter(z => int(z.r) > 0) : [];
   const plan = isBarbell(x) ? Math.max(2.5, stepOf(x)) : stepOf(x), ls_ = learnedStep(p, x), step = Math.max(plan, ls_ || 0);
   const exact = bw || isBarbell(x), K = knownWeights(p, x), canStep = !bw || hasStep;
-  const r2 = v => Math.round(v * 100) / 100;
   // Kurzhanteln gibt es in festen Abständen: ohne bekanntes Gewicht einfach + Stufe. Nur an Maschinen fragt die App nach der Platte.
   const dumbbell = gearOf(x) === 'kh';
   const next = w => { if (exact) return { w: r2(w + plan) }; const c = K.find(k => k > w + step * 0.25 + 1e-9 && k <= w + step * 2 + 1e-9); return c !== undefined ? { w: c } : dumbbell ? { w: r2(w + plan) } : { w: null, ph: w }; };
@@ -1207,8 +1307,9 @@ const deloadW = W => (W > 0 ? W * 0.9 : W < 0 ? W * 1.1 : 0);
 /* ---------- Plan-Abgleich ---------- */
 const SHARED_FIELDS = ['name', 'type', 'sets', 'min', 'max', 'warmup'];
 const gearLabel = g => (GEAR.find(z => z[0] === g) || [0, 'ohne Angabe'])[1];
-const gearBar = (g, type) => `<div class="gearf" id="f-gear-l" ${type === 'kg' ? '' : 'hidden'}><span class="gl">Gerät</span><input type="hidden" id="f-gear" name="gear" value="${esc(g)}"><div class="chips scroll gearbar" role="group" aria-label="Gerät">${GEAR.map(([k, l]) => `<button type="button" class="pchip tonep" data-act="gear-pick" data-v="${k}" aria-pressed="${g === k}">${l}</button>`).join('')}</div><span class="help" id="f-gear-h">${gearHelp(g)}</span></div>`;
-const gearHelp = g => ({ lh: 'Steigt in festen Stufen nach Plan, mindestens 2,5 kg.', sz: 'Steigt in festen Stufen nach Plan, mindestens 2,5 kg.', smith: 'Steigt in festen Stufen nach Plan, mindestens 2,5 kg.', bw: 'Steigt in festen Stufen nach Plan.', kh: 'Nächstes Gewicht, das du schon genutzt hast, sonst + Stufe.' }[g] || 'Nächste bekannte Stufe, sonst „↑ letztes Gewicht“ zum Eintragen. Ohne Angabe gilt: Maschine.');
+const GEAR_SHORT = { smith: 'Smith' };
+const gearBar = (g, type) => `<div class="gearf" id="f-gear-l" ${type === 'kg' ? '' : 'hidden'}><span class="gl">Gerät</span><input type="hidden" id="f-gear" name="gear" value="${esc(g)}"><div class="chips scroll gearbar" role="group" aria-label="Gerät">${GEAR.map(([k, l]) => { const bw = BAR_DEFAULT[k] != null; return `<span class="gchip"><button type="button" class="pchip tonep" data-act="gear-pick" data-v="${k}" aria-pressed="${g === k}">${GEAR_SHORT[k] || l}${bw ? `<small id="gw-${k}">${fmtU(barW(k))}</small>` : ''}</button>${bw ? `<button type="button" class="pen" data-act="gear-pen" data-v="${k}" aria-label="${l}: Gewicht bearbeiten" aria-expanded="false"><i>${ICON.pen12}</i></button>` : ''}</span>`; }).join('')}</div><div id="gear-pop"></div><span class="help" id="f-gear-h">${gearHelp(g)}</span></div>`;
+const gearHelp = g => ({ lh: 'Je Seite eintragen, die Stange ist im Gesamtgewicht eingerechnet. Stift: Gewicht dieser Stange in deinem Studio ändern.', sz: 'Je Seite eintragen, die Stange ist im Gesamtgewicht eingerechnet. Stift: Gewicht dieser Stange in deinem Studio ändern.', smith: 'Je Seite eintragen, der Schlitten ist im Gesamtgewicht eingerechnet. Stift: Gewicht in deinem Studio ändern.', pm: 'Je Seite eintragen. Das Leergewicht fragt BUILT beim ersten Training ab und rechnet es ein.', bw: 'Steigt in festen Stufen nach Plan.', kh: 'Nächstes Gewicht, das du schon genutzt hast, sonst + Stufe.' }[g] || 'Nächste bekannte Stufe, sonst „↑ letztes Gewicht“ zum Eintragen. Ohne Angabe gilt: Maschine.');
 function fieldChanges(a, b, sharedOnly) {
   const c = [];
   if (a.name !== b.name) c.push('Name');
@@ -1336,6 +1437,16 @@ function notices() {
     out.push({ id, kind: 'sets', ts: h[2].ts, day: d, title: `${x.name}: ${more ? 'öfter ein Satz mehr' : 'öfter ein Satz weniger'}`,
       text: more ? `Du hast die letzten 3 Male mehr als ${x.sets} Sätze gemacht. Plan auf ${Math.min(10, x.sets + 1)} Sätze anpassen?` : `Du hast die letzten 3 Male wegen Zeit oder Erschöpfung Sätze gestrichen. Plan auf ${Math.max(1, x.sets - 1)} ${x.sets - 1 === 1 ? 'Satz' : 'Sätze'} anpassen?` });
   }));
+  // 3.9: Leergewicht aus der Crew anbieten, wenn es bei mir fehlt
+  const pmEx = new Map();
+  ['crew', 'mine'].forEach(k => { try { const pl = planOf(me, k); pdays(me, k).forEach(d => ((pl[d] || {}).exercises || []).forEach(x => { if (gearOf(x) === 'pm' && isPlated(x)) pmEx.set(x.id, x); })); } catch (e) {} });
+  pmEx.forEach(x => {
+    const e = emptyOf(x.id), o = emptyOffer(x.id);
+    if (!o || (e && e.kg != null) || (e && e.ts > o.ts)) return;
+    const id = `empty-${x.id}-${o.p}-${o.ts}`;
+    if (ack[id]) return;
+    out.push({ id, kind: 'empty', ts: o.ts, p: o.p, kg: o.kg, exId: x.id, name: x.name, title: `Leergewicht für ${x.name}`, text: '' });
+  });
   s.wedits.forEach(e => {
     const id = 'edit-' + e.id;
     if (e.data.as !== me || ack[id] || Date.now() - new Date(e.ts) > 14 * 864e5) return;
@@ -1346,6 +1457,13 @@ function notices() {
   return out;
 }
 function noticeCard(n) {
+  if (n.kind === 'empty') return `<section class="card notice n-empty" style="gap:14px">
+    <div style="display:flex;align-items:center;gap:10px">${avatar(n.p, 36)}<div style="flex:1;display:flex;flex-direction:column"><b>${nm(n.p)}</b><span class="mono muted small">${fmtDate(n.ts)} · ${fmtTime(n.ts)}</span></div><span class="pill open">Neu</span></div>
+    <span class="chip2 tone-${DAY_TONE[exerciseDay(n.exId)] || 'y'}"><span class="ic">${ICON.gMa}</span>${esc(n.name)}</span>
+    <span>${nm(n.p)} hat das Leergewicht des Schlittens eingetragen: <b class="mono">${fmtU(n.kg)}</b>. Bei dir fehlt es noch.</span>
+    <span class="small muted">Übernimmst du es, rechnet BUILT deine bisherigen Einträge an diesem Gerät mit Schlitten neu. Dein Verlauf und der Vergleich mit ${nm(n.p)} stimmen dann wieder.</span>
+    <div class="btnrow"><button class="btn primary" data-act="empty-adopt" data-id="${esc(n.id)}" data-ex="${esc(n.exId)}" data-name="${esc(n.name)}" data-kg="${n.kg}" data-p="${esc(n.p)}">Übernehmen</button><button class="btn" data-act="notice-ok" data-id="${esc(n.id)}">Ausblenden</button></div>
+  </section>`;
   return `<section class="card notice n-${n.kind}" style="gap:10px">
     <div style="display:flex;align-items:center;gap:10px"><span class="nic" aria-hidden="true">${n.kind === 'regen' ? ICON.moon : n.kind === 'edit' ? ICON.swap : ICON.list}</span><div style="flex:1;display:flex;flex-direction:column"><b>${esc(n.title)}</b><span class="mono muted small">${fmtDate(n.ts)} · nur für dich</span></div></div>
     <span class="small">${esc(n.text)}</span>
@@ -3384,6 +3502,8 @@ function newItem(x, deload) {
       const side = lastSides(cfg.me, x, j);
       s.alt = s.neg ? fmtIn(side.plus) : fmtIn(side.minus);
     }
+    // 3.9: in lb auf ganze lb-Scheiben je Seite runden
+    if (s.w !== '' && isPlated(x) && unitOf(x) === 'lb') { const g = Math.min(...myPlates('lb')), side = num(wDisp(s.w, x)); s.w = wStore(fmtIn(Math.round(side / g) * g), x); }
     return s;
   });
   return { ex: x, note: '', feel: '', wu: [], swappedFrom: null, swapBy: null, removed: false, hint, kind, sets, tt: x.type === 'tr' ? (deload ? x.min : pl.tt || x.min) : 0, rm: [] };
@@ -3431,10 +3551,12 @@ function pendingSwapFor(it) {
 const hasWarmup = it => it.ex.warmup && it.ex.type === 'kg' && !it.removed && !(draft && draft.edit);
 function warmupLabel(it) {
   const W = num(it.sets[0] && it.sets[0].w) || workW(it.sets.map(s => ({ w: s.w, r: 1 })));
-  const [p, reps] = WARMUP;
-  if (!(W > 0)) return `Aufwärmen · ${Math.round(p * 100)} % × ${reps}`;
-  const kg = Math.min(W, Math.max(W >= 20 ? 20 : 0, roundTo(W * p, 2.5)));
-  return `Aufwärmen · ${fmtN(kg)} kg × ${reps}`;
+  const [p, reps] = WARMUP, x = it.ex, u = unitOf(x), b = baseW(x);
+  const two = v => `<span>Aufwärmen</span><b>${v}</b>`;
+  if (!(W > 0)) return two(`${Math.round(p * 100)} % × ${reps}`);
+  const kg = Math.min(W, Math.max(W >= 20 ? 20 : 0, b, roundTo(W * p, 2.5)));
+  if (isPlated(x)) { const side = roundU(toU((kg - b) / 2, u), u); return two(side > 0 ? `<i class="f2i">2x</i> ${fmtN(side)} ${u} × ${reps}` : `${gearOf(x) === 'pm' ? 'Ohne Scheiben' : 'Leere Stange'} × ${reps}`); }
+  return two(`${fmtU(kg, u)} × ${reps}`);
 }
 // Eingabe der Notiz im Training: Mein Plan nur privat, Crew-Plan mit Umschalter Privat / Crew (jede Seite mit eigenem Text)
 function noteInput(it, i) {
@@ -3444,7 +3566,7 @@ function noteInput(it, i) {
     <textarea id="note-${i}" data-note="${i}" data-scope="${sc}" rows="2" aria-label="${sc === 'crew' ? 'Notiz für deine Crew' : 'Private Notiz'}" placeholder="${sc === 'crew' ? 'Deine Crew sieht diese Notiz, z. B. Bank 3 wackelt' : 'Nur du siehst diese Notiz, z. B. Schulter zwickt'}">${esc(sc === 'crew' ? it.cnote || '' : it.note || '')}</textarea></div>`;
 }
 function exCard(it, i) {
-  const x = it.ex, me = cfg.me;
+  const x = it.ex, me = cfg.me, u = unitOf(x), pl = isPlated(x);
   const mine = lastAny(me, x.id);
   const unit = isTimed(x.type) ? ' s' : '';
   const hint = it.hint || '';
@@ -3458,7 +3580,7 @@ function exCard(it, i) {
   };
   const wField = (s, j) => {
     if (x.type === 'tr') return tField(s, j, 'w');
-    if (x.type === 'kg') return `<label class="field ${s.mk ? 'mk-' + s.mk : ''}${s.ph != null ? ' wphf' : ''}"><input id="w-${i}-${j}" data-i="${i}" data-j="${j}" data-f="w" inputmode="decimal" autocomplete="off" aria-label="Gewicht Satz ${j + 1}${s.ph != null ? `, eine Platte schwerer als ${fmtN(s.ph)} kg` : ''}" value="${esc(s.w)}" placeholder="${s.ph != null ? ' ' : '–'}"><span>kg</span>${s.ph != null ? `<span class="wph" aria-hidden="true"><b>↑</b> ${fmtN(s.ph)}</span>` : ''}</label>`;
+    if (x.type === 'kg') return `<label class="field ${s.mk ? 'mk-' + s.mk : ''}${s.ph != null ? ' wphf' : ''}${pl ? ' two' : ''}">${pl ? '<span class="f2" aria-hidden="true">2x</span>' : ''}<input id="w-${i}-${j}" data-i="${i}" data-j="${j}" data-f="w" inputmode="decimal" autocomplete="off" aria-label="${pl ? 'Gewicht je Seite' : 'Gewicht'} Satz ${j + 1}${s.ph != null ? `, eine Platte schwerer als ${fmtU(s.ph, u)}` : ''}" value="${esc(wDisp(s.w, x))}" placeholder="${s.ph != null ? ' ' : '–'}"><span>${u}</span>${s.ph != null ? `<span class="wph" aria-hidden="true"><b>↑</b> ${fmtN(roundU(toU(s.ph, u), u))}</span>` : ''}</label>`;
     if (x.type !== 'bw') return '';
     const st_ = num(s.w) > 0 ? (s.neg ? 'minus' : 'plus') : '';
     return `<div class="field kgf ${st_}" id="wf-${i}-${j}"><button class="sign" data-act="sign" data-i="${i}" data-j="${j}" ${s.done ? 'disabled' : ''} aria-label="${s.neg ? 'Abzug' : 'Zusatzgewicht'}${s.done ? ', gesperrt solange abgehakt' : `, tippen für ${s.neg ? 'Zusatzgewicht' : 'Abzug'}`}">${s.neg ? '−' : '+'}</button><input id="w-${i}-${j}" data-i="${i}" data-j="${j}" data-f="w" inputmode="decimal" autocomplete="off" aria-label="${s.neg ? 'Abzug' : 'Zusatzgewicht'} Satz ${j + 1}" value="${esc(s.w)}" placeholder="0"><span>kg</span></div>`;
@@ -3468,18 +3590,18 @@ function exCard(it, i) {
       <span class="n">${j + 1}</span>${wField(s, j)}
       ${x.type === 'time' ? tField(s, j, 'r') : `<label class="field"><input id="r-${i}-${j}" data-i="${i}" data-j="${j}" data-f="r" inputmode="numeric" autocomplete="off" aria-label="Wiederholungen Satz ${j + 1}" value="${esc(s.r)}" placeholder="${s.t && !draft.deload ? 'mind. ' + s.t : lastReps(j)}"${s.t && !draft.deload ? ' class="rt"' : ''}><span>×</span></label>`}
       <button class="check" data-act="check" data-i="${i}" data-j="${j}" aria-label="Satz ${j + 1} erledigt" aria-pressed="${s.done}">${ICON.check}</button>
-    </div>${s.lab && x.type !== 'time' ? `<div class="setlab" id="sl-${i}-${j}"><span></span><span class="${s.mk === 'deload' ? 'dl' : ''}">${esc(s.lab)}</span></div>` : ''}${feelRow(s, j)}`).join('');
+    </div>${s.lab && x.type !== 'time' ? `<div class="setlab" id="sl-${i}-${j}"><span></span><span class="${s.mk === 'deload' ? 'dl' : ''}${x.type === 'kg' ? ' c' : ''}">${esc(uText(s.lab, u))}</span></div>` : ''}${feelRow(s, j)}`).join('');
   const cols = x.type === 'time' ? `<div class="cols"><span></span><span class="r">Sekunden</span><span></span></div>`
     : x.type === 'tr' ? `<div class="cols"><span></span><span class="r">Zeit</span><span class="r">Wdh.</span><span></span></div>`
-    : `<div class="cols"><span></span><span class="r">${x.type === 'bw' ? '± kg' : 'kg'}</span><span class="r">Wdh.</span><span></span></div>`;
-  const warm = hasWarmup(it) ? `<div class="wsets"><div class="wset ${it.wu[0] ? 'ok' : ''}"><span class="n">W</span><span class="wv" id="wu-${i}">${warmupLabel(it)}</span><button class="check" data-act="wu" data-i="${i}" aria-label="Aufwärmsatz erledigt" aria-pressed="${!!it.wu[0]}">${ICON.check}</button></div></div>` : '';
+    : `<div class="cols"><span></span><span class="r">${x.type === 'bw' ? '± kg' : u}</span><span class="r">Wdh.</span><span></span></div>`;
+  const warm = hasWarmup(it) ? `<div class="wsets"><div class="wset ${it.wu[0] ? 'ok' : ''}"><span class="n">W</span><span class="wv wv2" id="wu-${i}">${warmupLabel(it)}</span><button class="check" data-act="wu" data-i="${i}" aria-label="Aufwärmsatz erledigt" aria-pressed="${!!it.wu[0]}">${ICON.check}</button></div></div>` : '';
   const kgTag = '';
   const tags = [it.swappedFrom ? `<span class="tag">${draft.edit ? 'statt' : 'Heute statt'} ${esc(it.swappedFrom.name)}${it.swapBy && it.swapBy !== me ? ` · von ${esc(it.swapBy)}` : ''}</span>` : '', it.removed ? '<span class="tag warn">Nicht mehr im Plan</span>' : '', x.personal ? '<span class="tag">Nur ich</span>' : '', kgTag].join('');
   return `<article class="ex glass ${it.sets.length && it.sets.every(s => s.done) ? 'done' : ''} ${it.removed ? 'gone' : ''}" data-card="${i}" data-swaphint="${sw ? esc(sw.id) : ''}">
-    <div class="ex-head"><div class="nm"><h3>${esc(x.name)}</h3>
+    <div class="ex-head"><div class="nm"><h3>${esc(x.name)}</h3><span class="tgt">${it.sets.length}×${x.min}–${x.max}${unit || ' Wdh.'}</span>
       ${tags ? `<div class="tags">${tags}</div>` : ''}</div>
-      <span class="tgt">${it.sets.length}×${x.min}–${x.max}${unit}</span></div>
-    ${hint ? `<div class="exhint">${esc(hint)}${it.kind === 'plateau' && !draft.deload ? `<div class="btnrow"><button class="btn small" data-act="plateau-down" data-i="${i}">Heute −10 %</button></div><span class="small muted">Oder im Plan die Spanne anheben, z. B. ${x.min}–${x.max} → ${x.min + 2}–${x.max + 2}.</span>` : ''}</div>` : ''}
+      ${pl && !it.removed ? `<button class="platebtn" data-act="mentor" data-i="${i}" aria-label="Scheiben-Mentor: Scheiben je Seite">${ICON.plate}</button>` : ''}</div>
+    ${hint ? `<div class="exhint">${whyText(uText(hint, u), it, u)}${it.kind === 'plateau' && !draft.deload ? `<div class="btnrow"><button class="btn small" data-act="plateau-down" data-i="${i}">Heute −10 %</button></div><span class="small muted">Oder im Plan die Spanne anheben, z. B. ${x.min}–${x.max} → ${x.min + 2}–${x.max + 2}.</span>` : ''}</div>` : ''}
     ${sw ? `<div class="swaphint"><span><b>${nm(sw.person)}</b> hat heute ${esc(sw.data.fromName)} durch <b>${esc(sw.data.to.name)}</b> getauscht.</span><div class="btnrow"><button class="btn small primary" data-act="swap-follow" data-i="${i}" data-id="${esc(sw.id)}">Auch tauschen</button><button class="btn small ghost" data-act="swap-ignore" data-id="${esc(sw.id)}">Nein</button></div></div>` : ''}
     <div class="howrow"><details class="how"><summary>Ausführung & Video</summary><div class="body">
       ${(() => { const Lx = libGet(x.id), cue = Lx ? Lx.cue : x.cue; return cue ? `<p style="white-space:pre-line">${esc(cue)}</p>` : '<p class="small warn-t">Noch keine Ausführungshinweise hinterlegt. Ergänzen unter Plan → Bibliothek.</p>'; })()}
@@ -3487,12 +3609,99 @@ function exCard(it, i) {
       ${(() => { const Lx = libGet(x.id), v = (Lx && Lx.video) || x.video; return `<a class="vlink" href="${esc(videoUrl({ name: x.name, video: v }))}" target="_blank" rel="noopener">▶ ${v ? 'Video ansehen' : 'Shorts auf YouTube'}</a>`; })()}
     </div></details>
     <details class="how mus" data-ex="${esc(x.id)}" ${musOpen.has(x.id) ? 'open' : ''}><summary>Muskeln</summary><div class="body">${musBlock(x, DAY_TONE[draft.day])}</div></details></div>
-    <div class="sets ${x.type}">${cols}${warm}${rows}</div>
+    ${x.type === 'kg' ? `<div class="uswrap"><span class="uswitch" role="group" aria-label="Einheit für ${esc(x.name)}"><button type="button" data-act="unit-ex" data-i="${i}" data-v="kg" aria-pressed="${u === 'kg'}">KG</button><button type="button" data-act="unit-ex" data-i="${i}" data-v="lb" aria-pressed="${u === 'lb'}">LB</button></span></div>` : ''}
+    <div class="sets ${x.type}">${baseChip(x, i)}${cols}${warm}${rows}</div>
     <div class="cardacts"><button class="addset" data-act="addset" data-i="${i}">+ Satz</button><button class="addset" data-act="delset" data-i="${i}" ${it.sets.length <= 1 ? 'disabled' : ''}>− Satz</button><span class="sp"></span>${it.removed ? '' : `<button class="addset" data-act="swap-open" data-i="${i}">${ICON.swap} ${draft.edit ? 'Tauschen' : 'Heute tauschen'}</button>`}</div>
     ${whyRow(it, i)}
     ${draft.edit ? (it.note ? `<label class="note"><span>Notiz</span><textarea id="note-${i}" data-note="${i}" rows="2">${esc(it.note)}</textarea></label>` : '') : notesBlock(x.id, draft.plan === 'mine' ? 'mine' : 'crew') + noteInput(it, i)}
     ${!draft.edit ? '' : it.ask ? `<div class="btnrow"><button class="btn small danger" data-act="ed-rmex-yes" data-i="${i}">${esc(x.name)} entfernen</button><button class="btn small ghost" data-act="ed-rmex-no" data-i="${i}">Abbrechen</button></div>` : `<button class="lnk danger-t" data-act="ed-rmex" data-i="${i}" style="align-self:flex-start">Übung aus dem Training entfernen</button>`}
   </article>`;
+}
+// 3.9: Begründung unter dem Übungsnamen, der erste Satzteil hervorgehoben
+function whyText(t, it, u) {
+  t = String(t);
+  // Vorne fett, was heute anders ist: „Satz 3 +2,5 kg:“ aus den Stufen der Sätze, sonst ein vorhandenes „…:“
+  const ups = it ? it.sets.map((z, j) => ({ z, j })).filter(o => o.z.lab && (o.z.mk === 'up' || o.z.mk === 'down')) : [];
+  if (ups.length) {
+    const lab = uText(ups[0].z.lab.replace(/^[↑↓]\s*/, ''), u), same = ups.every(o => o.z.lab === ups[0].z.lab);
+    return `<b>Satz ${setRange(ups.map(o => o.j))}${same ? ' ' + esc(lab) : ''}:</b> ${esc(t)}`;
+  }
+  const m = t.match(/^(.{4,60}?:)(\s|$)/);
+  return m ? `<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}` : esc(t);
+}
+// 3.9: Vorschläge beim Einheitenwechsel auf ganze Scheiben der neuen Einheit runden (nur unberührte Sätze)
+function snapSets(it) {
+  const x = it.ex; if (!isPlated(x)) return;
+  const u = unitOf(x), g = Math.min(...myPlates(u));
+  it.sets.forEach(z => { if (z.done || z.man || z.w === '' || z.w == null) return; const side = num(wDisp(z.w, x)); z.w = wStore(fmtIn(Math.round(side / g) * g), x); });
+}
+const GEAR_ICON = { lh: 'gLh', sz: 'gSz', smith: 'gSmith', pm: 'gMa' };
+// 3.9: Chip im Satzblock: Stange bzw. Leergewicht ist im Gesamtgewicht eingerechnet
+function baseChip(x, i) {
+  if (!isPlated(x)) return '';
+  const g = gearOf(x), u = unitOf(x), ic = `<span class="bc">${ICON[GEAR_ICON[g]]}</span>`;
+  if (g !== 'pm') return `<span class="bchip full">${ic}<span class="t"><b>${fmtU(barW(g), u)}</b> bereits eingerechnet</span></span>`;
+  const e = emptyOf(x.id), dis = draft && draft.edit ? ' disabled' : '';
+  if (!e) return `<button type="button" class="bchip full dash" data-act="empty-open" data-i="${i}"${dis}>${ic}<span class="t">Leergewicht fehlt · <b class="tn">festlegen</b></span></button>`;
+  if (e.kg == null) return `<button type="button" class="bchip full" data-act="empty-open" data-i="${i}"${dis}>${ic}<span class="t">Nur Scheiben gezählt</span></button>`;
+  return `<button type="button" class="bchip full" data-act="empty-open" data-i="${i}"${dis}>${ic}<span class="t"><b>${fmtU(e.kg, u)}</b> bereits eingerechnet</span></button>`;
+}
+// 3.9: Scheiben-Mentor. Scheiben je Seite für den nächsten offenen Satz, schwerste links, neue Scheibe in Tagesfarbe.
+function plateSvg(list, u) {
+  const kgEq = p => (u === 'lb' ? p / LB : p);
+  const rOf = k => (k >= 20 ? 86 : k >= 15 ? 76 : k >= 10 ? 64 : k >= 5 ? 50 : k >= 2.5 ? 42 : k >= 1.25 ? 34 : 28);
+  const tOf = k => (k >= 20 ? 16 : k >= 10 ? 12 : k >= 5 ? 10 : k >= 2.5 ? 9 : 7);
+  let cx = 0, prx = 0; const out = [];
+  list.forEach(({ p, nw }, k) => {
+    const kg = kgEq(p), r = rOf(kg), t = tOf(kg), rx = Math.round(r * 0.62 * 10) / 10;
+    cx = k === 0 ? 12 + t + rx : cx + t + 0.45 * (prx + rx) + 8; prx = rx;
+    const cy = 104, st_ = nw ? 'var(--tone)' : '#fff', fill = nw ? 'color-mix(in srgb, var(--tone) 16%, #050505)' : '#070707', sz = Math.max(13, Math.round(r * 0.42));
+    out.push(`<g><ellipse cx="${cx - t}" cy="${cy}" rx="${rx}" ry="${r}" fill="#000" stroke="${st_}" stroke-opacity=".45" stroke-width="1.2"/><rect x="${cx - t}" y="${cy - r}" width="${t}" height="${2 * r}" fill="#000"/><line x1="${cx - t}" y1="${cy - r}" x2="${cx}" y2="${cy - r}" stroke="${st_}" stroke-opacity=".7" stroke-width="1.2"/><line x1="${cx - t}" y1="${cy + r}" x2="${cx}" y2="${cy + r}" stroke="${st_}" stroke-opacity=".7" stroke-width="1.2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${r}" fill="${fill}" stroke="${st_}" stroke-width="1.6"/><ellipse cx="${cx}" cy="${cy}" rx="${Math.round(rx * 7.8) / 10}" ry="${Math.round(r * 7.8) / 10}" fill="none" stroke="${st_}" stroke-opacity=".25" stroke-width="1"/><ellipse cx="${cx}" cy="${cy}" rx="${Math.max(2.5, Math.round(rx * 2) / 10)}" ry="${Math.max(5, Math.round(r * 2) / 10)}" fill="#000" stroke="${st_}" stroke-opacity=".6" stroke-width="1"/><text transform="translate(${cx} ${cy + Math.round(r * 0.52)}) scale(0.7 1)" text-anchor="middle" dominant-baseline="middle" fill="${st_}" style="font: 800 ${sz}px var(--display)">${fmtN(p)}</text></g>`);
+  });
+  const w = Math.max(326, Math.ceil(cx + prx + 12));
+  return `<svg width="100%" viewBox="0 0 ${w} 210" style="max-width:${w}px" role="img" aria-label="Scheiben je Seite: ${list.map(o => fmtN(o.p) + (o.nw ? ' (neu)' : '')).join(', ')} ${u}">${out.join('')}</svg>`;
+}
+function mentorBody(i) {
+  const it = draft.items[i], x = it.ex, u = unitOf(x), n = it.sets.length;
+  let j = it.sets.findIndex(z => !z.done); if (j < 0) j = n - 1;
+  const z = it.sets[j], mine = lastAny(cfg.me, x.id);
+  const reps = int(z.r) || (z.t && !draft.deload ? 'mind. ' + z.t : draft.deload ? x.min : mine && mine.type === x.type && mine.sets[j] ? mine.sets[j].r : x.max);
+  const bar = `<div class="mprog" aria-label="${it.sets.filter(q => q.done).length} von ${n} Sätzen erledigt">${it.sets.map(q => `<i class="${q.done ? 'on' : ''}"></i>`).join('')}</div>`;
+  const head = `<div class="rowbetween"><span class="eyebrow">${esc(x.name.replace(/\s*\([^)]*\)\s*$/, ''))} · Satz ${j + 1} von ${n}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>${bar}<h2 style="white-space:nowrap">Scheiben-Mentor</h2>`;
+  const foot = `<a class="lnk" href="#einstellungen" data-act="mclose" style="align-self:flex-start">Scheibensatz ändern</a>`;
+  if (!num(z.w)) return `${head}<span class="small muted">Trag zuerst ein Gewicht für Satz ${j + 1} ein. Dann zeigt der Mentor die Scheiben je Seite.</span>${foot}`;
+  const cur = platesFor(z.w, x), prev = j > 0 && num(it.sets[j - 1].w) ? platesFor(it.sets[j - 1].w, x).plates.slice() : null;
+  const list = cur.plates.map(p => { if (!prev) return { p, nw: false }; const k = prev.indexOf(p); if (k >= 0) { prev.splice(k, 1); return { p, nw: false }; } return { p, nw: true }; });
+  const pm = gearOf(x) === 'pm';
+  return `${head}<span class="mono mline"><span class="f2i">2x</span> ${fmtN(cur.side)} ${u} × ${esc(String(reps))} Wdh.</span>
+    ${list.length ? `<div class="mplates">${plateSvg(list, u)}</div>` : `<div class="empty">${pm ? 'Keine Scheiben, nur das Leergewicht.' : 'Keine Scheiben, nur die Stange.'}</div>`}
+    ${cur.rest ? `<span class="small warn-t">Es bleiben ${fmtN(cur.rest)} ${u} je Seite, die dein Scheibensatz nicht hergibt.</span>` : ''}
+    <span class="small muted">Je Seite, schwerste Scheibe zuerst. Mit jedem abgehakten Satz springt der Mentor zum nächsten.${prev ? ' Neue Scheibe in Tagesfarbe.' : ''}</span>${foot}`;
+}
+function openMentor(i) {
+  $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet tone-${DAY_TONE[draft.day] || 'y'} mentor" id="mentor" data-i="${i}" role="dialog" aria-modal="true" aria-label="Scheiben-Mentor">${mentorBody(i)}</div></div>`;
+}
+// 3.9: Leergewicht abfragen (Maschinen mit Scheiben). Crew-Wert wird angeboten, „Weiß ich nicht“ zählt nur die Scheiben.
+const EMPTY_ASKED = new Set();
+function emptyOffer(exId) {
+  const s = st(), mates = crewMates();
+  return PEOPLE.filter(p => p !== cfg.me).map(p => ({ p, v: (s.empty[p] || {})[exId] })).filter(o => o.v && o.v.kg != null)
+    .sort((a, b) => (mates.includes(b.p) - mates.includes(a.p)) || b.v.ts.localeCompare(a.v.ts)).map(o => ({ p: o.p, kg: o.v.kg, ts: o.v.ts }))[0] || null;
+}
+function emptySheet(i) {
+  const it = draft.items[i], x = it.ex, u = unitOf(x), e = emptyOf(x.id), o = emptyOffer(x.id);
+  $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><form class="sheet form tone-${DAY_TONE[draft.day] || 'y'}" id="emptyform" data-i="${i}" novalidate role="dialog" aria-modal="true">
+    <div class="rowbetween"><span class="eyebrow">${esc(x.name)}${e ? '' : ' · zum ersten Mal'}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>
+    <h2>Wie schwer ist der Schlitten?</h2>
+    <p class="help" style="margin:0">Das Leergewicht steht oft auf einem Schild am Gerät. BUILT rechnet es ins Gesamtgewicht ein, damit der Vergleich mit deiner Crew stimmt.</p>
+    ${o ? `<div class="crewbox">${avatar(o.p, 36)}<b class="cbt"><span>${nm(o.p)} hat bei dieser Übung</span><br><span><span class="mono">${fmtU(o.kg, u)}</span> eingetragen</span></b><button type="button" class="btn small accent" data-act="empty-take" data-i="${i}" data-kg="${o.kg}" data-p="${esc(o.p)}">Übernehmen</button></div>` : ''}
+    <label>Leergewicht<span class="field"><input id="ew-in" inputmode="decimal" autocomplete="off" placeholder="z. B. ${u === 'lb' ? '110' : '50'}" value="${e && e.kg != null ? fmtIn(roundU(toU(e.kg, u), u)) : ''}" aria-label="Leergewicht in ${u}"><span>${u}</span></span></label>
+    <div class="btnrow col"><button type="submit" class="btn primary">Speichern</button><button type="button" class="btn ghost" data-act="empty-unknown" data-i="${i}">Weiß ich nicht</button></div>
+    <span class="small muted">Bei „Weiß ich nicht“ zählen nur die Scheiben. Den Vergleich mit deiner Crew rechnet BUILT dann für alle ohne Schlitten. Trägt jemand aus der Crew das Leergewicht später ein, bekommst du es in der Glocke angeboten.</span>
+  </form></div>`;
+}
+function saveEmpty(x, kg, from) {
+  rebaseDraft(() => addEvent('empty_w', { exId: x.id, kg, ...(from ? { from } : {}) }, kg == null ? `Leergewicht ${x.name}: unbekannt` : `Leergewicht ${x.name}: ${fmtN(kg)} kg`));
 }
 // Grund für + / − Satz: kleine Chips, optional. Ohne Auswahl gilt neutral.
 function whyRow(it, i) {
@@ -3604,6 +3813,7 @@ function collectEntries() {
       if (x.type === 'tr') return { t: int(s.w) || it.tt, r: int(s.r), ...(s.done && SET_FEEL[s.f] ? { f: s.f } : {}), ...a };
       const w = Math.abs(num(s.w)) * (x.type === 'bw' && s.neg ? -1 : 1);
       const o = { w: x.type === 'kg' ? num(s.w) : w, r: int(s.r) };
+      if (isPlated(x)) o.b = baseW(x);
       if (s.done && SET_FEEL[s.f]) o.f = s.f;
       return { ...o, ...a };
     }).filter(s => s.r > 0);
@@ -3611,6 +3821,7 @@ function collectEntries() {
     const en = { exId: x.id, name: x.name, type: x.type, sets, note: draft.edit ? (it.note || '').trim() : '', feel: '' };
     if (it.rm && it.rm.length) en.rm = it.rm.slice();
     if (x.type === 'tr') en.tt = it.tt;
+    if (isPlated(x)) en.g = gearOf(x);
     if (it.swappedFrom && it.swappedFrom.id !== x.id) en.from = { id: it.swappedFrom.id, name: it.swappedFrom.name };
     return en;
   }).filter(en => en.sets.length || en.note);
@@ -3624,7 +3835,7 @@ function finishSheet() {
   const { plan } = plannedSets(), open = draft.items.filter(it => !(it.removed && !hasEntries(it))).map(it => ({ name: it.ex.name, done: it.sets.filter(x => x.done || int(x.r) > 0).length, n: it.sets.length })).filter(o => o.done < o.n);
   const abort = sets < plan;
   sheet(`<h2>${abort ? 'Training beenden?' : 'Training abschließen?'}</h2>
-    <dl class="kv"><dt>Sätze</dt><dd class="${abort ? 'warn' : ''}">${abort ? `${sets} von ${plan}` : sets}</dd><dt>Volumen</dt><dd>${fmtN(Math.round(vol))} kg</dd><dt>Dauer</dt><dd>${duration(draft.start, new Date().toISOString())}</dd></dl>
+    <dl class="kv"><dt>Sätze</dt><dd class="${abort ? 'warn' : ''}">${abort ? `${sets} von ${plan}` : sets}</dd><dt>Volumen</dt><dd>${fmtN(Math.round(toU(vol, unitAll())))} ${unitAll()}</dd><dt>Dauer</dt><dd>${duration(draft.start, new Date().toISOString())}</dd></dl>
     ${abort ? `<div class="abortbox"><span class="eyebrow">Noch ${plan - sets} ${plan - sets === 1 ? 'Satz' : 'Sätze'} offen</span><div class="openlist">${open.map(o => `<div><span>${esc(o.name)}</span><span>${o.done} von ${o.n}</span></div>`).join('')}</div></div>
       <div class="small muted">Wird als abgebrochen gespeichert. Für deine Flammen zählt es ganz normal. Offene Übungen rechnen beim nächsten Mal mit dem letzten vollständigen Training weiter.</div>` : (empty.length ? `<div class="small muted">Ohne Eintrag: ${esc(empty.join(', '))}</div>` : '')}
     ${sets ? '' : '<div class="err">Trage mindestens einen Satz ein.</div>'}
@@ -3740,7 +3951,7 @@ let SWAPQ = null;
 function swapAsk(i, x, from, shared) {
   const it = draft.items[i], tn = DAY_TONE[draft.day];
   SWAPQ = { i, x, from, shared };
-  const sets = it.sets.filter(z => z.done || int(z.r) > 0).map(z => `<span class="mono">${it.ex.type === 'kg' && num(z.w) ? fmtN(num(z.w)) + ' kg × ' : it.ex.type === 'bw' && num(z.w) ? (z.neg ? '−' : '+') + fmtN(num(z.w)) + ' kg × ' : ''}${it.ex.type === 'time' ? int(z.r) + ' s' : int(z.r) || '–'}</span>`);
+  const sets = it.sets.filter(z => z.done || int(z.r) > 0).map(z => `<span class="mono">${it.ex.type === 'kg' && num(z.w) ? fmtU(num(z.w), unitOf(it.ex)) + ' × ' : it.ex.type === 'bw' && num(z.w) ? (z.neg ? '−' : '+') + fmtN(num(z.w)) + ' kg × ' : ''}${it.ex.type === 'time' ? int(z.r) + ' s' : int(z.r) || '–'}</span>`);
   const same = it.ex.type === x.type;
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet swapask t-${tn}" role="dialog" aria-modal="true" aria-label="Werte mitnehmen?">
     <span class="eyebrow">${esc(it.ex.name)} → ${esc(x.name)}</span>
@@ -4180,8 +4391,10 @@ function viewExercise(id) {
   const type = (def && def.type) || (L && L.type) || info.type, name = (L && L.name) || (def && def.name) || info.name;
   const cue = L ? L.cue : def && def.cue, video = (L && L.video) || (def && def.video);
   const sessionsOf = p => normalSessions(p, id, type);
-  const absVal = h => type === 'tr' ? score('tr', h.sets) % 1000 : type === 'time' ? Math.max(...h.sets.map(x => int(x.r))) : type === 'kg' ? workW(h.sets) : Math.max(...h.sets.map(x => int(x.r)));
-  const absLabel = type === 'tr' ? 'Wiederholungen, bester Satz' : type === 'time' ? 'Längster Satz (Sek.)' : type === 'kg' ? 'Schwerster Satz (kg)' : 'Wiederholungen, bester Satz';
+  const absVal = h => type === 'tr' ? score('tr', h.sets) % 1000 : type === 'time' ? Math.max(...h.sets.map(x => int(x.r))) : type === 'kg' ? r2(toU(workW(h.sets), unitAll())) : Math.max(...h.sets.map(x => int(x.r)));
+  const absLabel = type === 'tr' ? 'Wiederholungen, bester Satz' : type === 'time' ? 'Längster Satz (Sek.)' : type === 'kg' ? `Schwerster Satz (${unitAll()})` : 'Wiederholungen, bester Satz';
+  const plx = def && isPlated(def) ? def : null, plg = plx ? gearOf(plx) : '', plKg = plx ? baseW(plx) : 0;
+  const plChip = !plx ? '' : plg === 'pm' && !plKg ? `<span class="bchip">${'<span class="bc">' + ICON.gMa + '</span>'}<span class="t">Nur Scheiben gezählt</span></span>` : `<span class="bchip"><span class="bc">${ICON[GEAR_ICON[plg]]}</span><span class="t"><b>${fmtU(plKg)}</b> ${plg === 'pm' ? 'Leergewicht' : plg === 'smith' ? 'Schlitten' : 'Stange'} im Gesamtgewicht</span></span>`;
   const fort = exMode === 'fort';
   const prog = { [me]: progress(me, id, exPeriod, type), [other]: progress(other, id, exPeriod, type) };
   const series = [me, other].map(p => ({ p, color: p === me ? '#fff' : 'rgba(255,255,255,.75)', dash: p !== me, points: fort ? (prog[p] ? prog[p].pts : []) : sessionsOf(p).filter(h => h.sets.length).map(h => ({ t: +new Date(h.ts), v: absVal(h), lab: type === 'bw' ? zusLabel(h) : '' })) }));
@@ -4209,6 +4422,7 @@ function viewExercise(id) {
       ${chartSvg(series, fort ? 'Fortschritt' : absLabel)}<span class="small muted">${fort ? `Gegenüber den ersten zwei Einheiten im Zeitraum · ${basis} · ohne Deload` : `ohne Deload-Einheiten${type === 'bw' ? ' · Zahl über dem Punkt: Zusatz (+) oder Hilfe (−) in kg' : ''}`}</span></section>
     ${L || def ? `<section class="card musc"><div class="rowbetween"><b>Muskeln</b>${L ? `<button class="lnk" data-act="lib-open" data-id="${esc(L.id)}">Bearbeiten</button>` : ''}</div>${musBlock(def || { id, name, muscles: { p: L.p, s: L.s } }, DAY_TONE[day] || 'y')}</section>` : ''}
     <div class="sec-title"><h2>Alle Einheiten</h2></div>
+    ${plChip ? `${plChip}<span class="small muted" style="margin-top:-6px">Im Verlauf und im Vergleich mit Buddys steht immer das Gesamtgewicht. ${plg === 'pm' && !plKg ? 'Ohne Leergewicht zählen nur die Scheiben.' : `Das Icon zeigt, dass ${plg === 'pm' ? 'das Leergewicht' : plg === 'smith' ? 'der Schlitten' : 'die Stange'} schon dabei ist.`}</span>` : ''}
     <section class="card">${sessions.length ? sessions.map(h => `<div class="sess"><div class="top"><span class="who" style="color:var(--fg)">${h.person === me ? 'Du' : nm(h.person)}</span><span class="mono">${fmtDate(h.ts)}${h.deload ? ' · Deload' : ''}</span></div>
       ${sessLine(h)}${h.note ? `<p class="quote muted">${esc(h.note)}</p>` : ''}</div>`).join('') : '<div class="empty">Noch nicht trainiert.</div>'}</section>`;
 }
@@ -4329,7 +4543,7 @@ function saveEdit() {
   if (kgEmpty) { toast(`${kgEmpty.ex.name}: Gewicht fehlt.`); return; }
   const entries = collectEntries();
   if (!entries.some(en => en.sets.length)) { toast('Trag mindestens einen Satz ein. Ganz löschen geht im Verlauf.'); return; }
-  const sig = en => JSON.stringify([en.sets, en.note || '', en.rm || []]);
+  const sig = en => JSON.stringify([en.sets.map(z => [z.w, z.r, z.t, z.f || '', z.a || '']), en.note || '', en.rm || []]);
   const old = w.data.entries;
   const before = JSON.stringify(old.map(en => [en.exId, sig(en)])), after = JSON.stringify(entries.map(en => [en.exId, sig(en)]));
   const ref = w.id; draft = null; LS.set('edraft', null);
@@ -5257,8 +5471,8 @@ function exerciseForm(mode, i, keep) {
     <div class="grid3"><label>Sätze<input class="inp" id="f-sets" name="sets" inputmode="numeric" value="${v('sets', x.sets)}"></label>
       <label><span id="f-unit-min">${isTimed(x.type) ? 'Sek. von' : 'Wdh. von'}</span><input class="inp" id="f-min" name="min" inputmode="numeric" value="${v('min', x.min)}"></label>
       <label>bis<input class="inp" id="f-max" name="max" inputmode="numeric" value="${v('max', x.max)}"></label></div>
-    <label class="chk" id="f-warm-l" ${x.type === 'kg' ? '' : 'hidden'}><input type="checkbox" id="f-warmup" name="warmup" ${pkVal('warmup', x.warmup ? 'on' : '') === 'on' ? 'checked' : ''}><span>Aufwärmsatz<small>Ein Satz mit 60 % × 6 vor den Arbeitssätzen.${builder.kind === 'crew' ? ' Wird mit deiner Crew abgeglichen.' : ''}</small></span></label>
-    ${builder.kind === 'crew' ? `<label class="chk"><input type="checkbox" id="f-personal" name="personal" ${pkVal('personal', x.personal ? 'on' : '') === 'on' ? 'checked' : ''}><span>Abweichende Übung (nur ich)<small>Gehört nicht zum gemeinsamen Training und löst bei deiner Crew nie eine Meldung aus.</small></span></label>` : ''}
+    <label class="chk v2" id="f-warm-l" ${x.type === 'kg' ? '' : 'hidden'}><input type="checkbox" id="f-warmup" name="warmup" ${pkVal('warmup', x.warmup ? 'on' : '') === 'on' ? 'checked' : ''}><span class="cbx" aria-hidden="true">${ICON.check}</span><span>Aufwärmsatz<small>Ein Satz mit 60 % × 6 vor den Arbeitssätzen.${builder.kind === 'crew' ? ' Wird mit deiner Crew abgeglichen.' : ''}</small></span></label>
+    ${builder.kind === 'crew' ? `<label class="chk v2"><input type="checkbox" id="f-personal" name="personal" ${pkVal('personal', x.personal ? 'on' : '') === 'on' ? 'checked' : ''}><span class="cbx" aria-hidden="true">${ICON.check}</span><span>Abweichende Übung (nur ich)<small>Gehört nicht zum gemeinsamen Training und löst bei deiner Crew nie eine Meldung aus.</small></span></label>` : ''}
     <div class="persbox"><div class="eyebrow">Persönlich · wird nicht abgeglichen</div>
       ${gearBar(pkVal('gear', mode === 'edit' ? gearOf(x) : (x.gear || '')), x.type)}
       <label id="f-step-l" ${isTimed(x.type) ? 'hidden' : ''}><span id="f-step-t">${x.type === 'bw' ? 'Steigerung Zusatzgewicht in kg (0 = keine)' : 'Steigerung in kg'}</span><input class="inp" id="f-step" name="step" inputmode="decimal" value="${v('step', fmtIn(x.step || 0))}"><span class="help">Eine Stufe mehr, wenn ein Satz die obere Wdh.-Zahl locker oder zweimal mit „passt“ schafft.</span>${(() => { const lst = learnedStep(cfg.me, x); return lst > (x.step || 0) ? `<span class="help">Gelernt aus euren Einträgen: <b style="color:var(--fg)">${fmtN(lst)} kg</b>. Die App nimmt die größere Stufe. <button type="button" class="lnk" data-act="step-adopt" data-v="${lst}" style="padding:0;font-size:13px">${fmtN(lst)} kg übernehmen</button></span>` : ''; })()}</label>
@@ -5351,6 +5565,36 @@ function viewLegal(k) {
   const x = T[k] || T.impressum;
   return `<h1 class="display" style="font-size:30px">${x[0]}</h1>${x[1]}`;
 }
+// 3.9: Einstellungen · Gewicht (Einheit, Stangen, Scheibensatz, Leergewichte)
+let SET_EDIT = '';
+function pmExercises() {
+  const m = new Map();
+  ['crew', 'mine'].forEach(k => { try { const pl = planOf(cfg.me, k); pdays(cfg.me, k).forEach(d => ((pl[d] || {}).exercises || []).forEach(x => { if (gearOf(x) === 'pm' && isPlated(x) && !m.has(x.id)) m.set(x.id, x); })); } catch (e) {} });
+  return [...m.values()];
+}
+function gearSettings() {
+  const u = unitAll(), s = st(), own = s.plates[cfg.me], pi = platesInfo(), pset = myPlates(u);
+  const ed = k => SET_EDIT === k ? `<div class="redit"><span class="field"><input id="se-in" inputmode="decimal" autocomplete="off" value="${esc(k.startsWith('bar:') ? fmtIn(roundU(toU(barW(k.slice(4)), u), u)) : (() => { const e = emptyOf(k.slice(3)); return e && e.kg != null ? fmtIn(roundU(toU(e.kg, u), u)) : ''; })())}" placeholder="${k.startsWith('ew:') ? 'unbekannt' : ''}" aria-label="Gewicht in ${u}"><span>${u}</span></span><button type="button" class="btn small primary" data-act="set-save" data-k="${esc(k)}">Fertig</button></div>` : '';
+  const row = (k, ic, lab, val) => `<button class="row${SET_EDIT === k ? ' open' : ''}" data-act="set-edit" data-k="${esc(k)}" aria-expanded="${SET_EDIT === k}"><span class="rgi">${ICON[ic]}</span><span class="rlab">${lab}</span><span class="v">${val}</span><span class="rpen">${ICON.pen12}</span></button>${ed(k)}`;
+  const bars = ['lh', 'sz', 'smith'].map(k => row('bar:' + k, GEAR_ICON[k], esc((GEAR.find(z => z[0] === k) || [0, k])[1]), fmtU(barW(k), u))).join('');
+  const pms = pmExercises().map(x => { const e = emptyOf(x.id); return row('ew:' + x.id, 'gMa', esc(x.name), e && e.kg != null ? `<span style="white-space:nowrap">${fmtU(e.kg, u)}${e.from ? ' · ' + nm(e.from) : ''}</span>` : '<span class="unk">unbekannt</span>'); }).join('');
+  const shared = own ? own.share : true;
+  return `<div class="secl">Gewicht</div>
+    <div class="rows glass"><div class="row">Einheit<span class="v" style="margin-left:auto"><span class="seg useg" role="group" aria-label="Einheit"><button type="button" data-act="unit-set" data-v="kg" aria-pressed="${u === 'kg'}">kg</button><button type="button" data-act="unit-set" data-v="lb" aria-pressed="${u === 'lb'}">lb</button></span></span></div>${bars}</div>
+    <div class="secl">Scheibensatz</div>
+    <section class="card"><div class="rowbetween"><b>Mein Studio</b>${hasCrew() && (own ? own.share : !!pi.from) ? '<span class="pill accepted">Crew</span>' : ''}</div>
+      <span class="small muted">Welche Scheiben gibt es in deinem Studio? BUILT legt Vorschläge nur aus diesen Scheiben.${pi.from ? ` Gerade gilt der Satz von ${nm(pi.from)}.` : ''}</span>
+      <div class="platechips" role="group" aria-label="Scheiben in ${u}">${PLATES_ALL[u].map(p => `<button type="button" class="pchip" data-act="plate-tg" data-v="${p}" aria-pressed="${pset.includes(p)}">${fmtN(p)}</button>`).join('')}</div>
+      ${hasCrew() ? `<label class="tgl" style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;cursor:pointer"><span>Mit meiner Crew teilen</span><input type="checkbox" role="switch" id="share-plates" ${shared ? 'checked' : ''}><i aria-hidden="true"></i></label>` : ''}</section>
+    <div class="secl">Leergewichte</div>
+    <div class="rows glass">${pms || '<div class="row"><span class="small muted">Noch keine Maschine mit Scheiben in deinen Plänen.</span></div>'}</div>`;
+}
+function savePlates(u, list, share) {
+  const own = st().plates[cfg.me], cur = { kg: myPlates('kg'), lb: myPlates('lb') };
+  if (list) cur[u] = list;
+  const sh = share !== undefined ? share : own ? own.share : hasCrew();
+  addEvent('plates', { kg: cur.kg, lb: cur.lb, share: sh }, 'Scheibensatz', { private: !sh });
+}
 function viewSettings() {
   const waiting = pending.filter(p => !seenIds.has(p.id)).length;
   const hasVault = !!vmeta();
@@ -5358,6 +5602,7 @@ function viewSettings() {
     <div class="secl">Profil</div>
     <div class="rows glass"><label class="row" style="min-height:72px">${avatar(cfg.me, 46)}<span style="display:flex;flex-direction:column"><b>${nm(cfg.me)}</b><span class="small muted">Profilbild sehen deine Buddies</span></span><span class="v" style="color:var(--fg);font-family:var(--body);font-weight:600">Ändern</span><input type="file" id="av-file2" accept="image/*" hidden></label>
       <button class="row" data-act="kurz-open">Kürzel im Kalender<span class="v">${esc(kurzMap()[cfg.me] || '–')}${(PROFILES[cfg.me] || {}).kurz ? '' : ' · automatisch'}</span></button></div>
+    ${gearSettings()}
     <div class="secl">Vault</div>
     <div class="rows glass">
       ${hasVault ? `<button class="row" data-act="v-change">Vault-Code ändern<span class="v">• • • •</span></button>
@@ -5570,7 +5815,7 @@ async function onbFinish(id, next, known) {
 /* ---------- Ereignisse ---------- */
 const readSetInputs = (i, j) => {
   const s = draft.items[i].sets[j], rIn = document.getElementById(`r-${i}-${j}`), wIn = document.getElementById(`w-${i}-${j}`);
-  if (wIn && !wIn.readOnly) s.w = wIn.value; if (rIn && !rIn.readOnly) s.r = rIn.value; return s;   // laufender Timer zeigt die Restzeit, nicht den Wert
+  if (wIn && !wIn.readOnly) s.w = draft.items[i].ex.type === 'kg' ? wStore(wIn.value, draft.items[i].ex) : wIn.value; if (rIn && !rIn.readOnly) s.r = rIn.value; return s;   // laufender Timer zeigt die Restzeit, nicht den Wert
 };
 // Körpergewichtsübungen: Seite (+/−) und Wert gehen an die Sätze darunter, die noch leer, nicht abgehakt und nicht selbst geändert sind
 function propagateDown(i, j) {
@@ -5880,6 +6125,44 @@ const actions = {
   },
   'cam-del-yes': async t => { $('#modal').innerHTML = ''; await deleteSpot(t.dataset.id, '#kamera'); },
   mclose: () => closeModal(),
+  'unit-set': t => { const v = t.dataset.v; if (unitAll() === v) return; addEvent('gym', { unit: v }, `Einheit: ${v}`); render(); toast(v === 'lb' ? 'Gewichte jetzt in lb. Gespeichert wird weiter in kg.' : 'Gewichte jetzt in kg'); },
+  'set-edit': t => { const k = t.dataset.k; SET_EDIT = SET_EDIT === k ? '' : k; render(); const i = $('#se-in'); if (i) i.focus(); },
+  'set-save': t => {
+    const k = t.dataset.k, v = $('#se-in').value.trim(), kg = v === '' ? null : r2(fromU(num(v), unitAll()));
+    if (k.startsWith('bar:')) {
+      const g = k.slice(4); if (kg == null || !(kg >= 0 && kg <= 100)) { toast('Bitte ein Gewicht zwischen 0 und 100 kg eintragen.'); return; }
+      if (kg !== barW(g)) rebaseDraft(() => addEvent('gym', { bars: { [g]: kg } }, `${(GEAR.find(z => z[0] === g) || [0, ''])[1]}: ${fmtN(kg)} kg`));
+    } else if (k.startsWith('ew:')) {
+      const id = k.slice(3), x = pmExercises().find(y => y.id === id) || { id, name: '' };
+      if (kg != null && !(kg >= 0 && kg <= 500)) { toast('Bitte ein Gewicht zwischen 0 und 500 kg eintragen.'); return; }
+      const e = emptyOf(id); if (!e || (e.kg == null) !== (kg == null) || e.kg !== kg) saveEmpty(x, kg);
+    }
+    SET_EDIT = ''; render();
+  },
+  'plate-tg': t => { const u = unitAll(), p = num(t.dataset.v), cur = myPlates(u), next = cur.includes(p) ? cur.filter(z => z !== p) : [...cur, p]; if (!next.length) { toast('Mindestens eine Scheibe muss bleiben.'); return; } savePlates(u, next.sort((a, b) => b - a)); render(); },
+  'gear-pen': t => {
+    const k = t.dataset.v, pop = $('#gear-pop'), bar = t.closest('.gearbar'), was = t.getAttribute('aria-expanded') === 'true';
+    document.querySelectorAll('[data-act="gear-pen"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    if (was) { pop.innerHTML = ''; bar.classList.remove('popopen'); return; }
+    const u = unitAll(), lab = (GEAR.find(z => z[0] === k) || [0, ''])[1];
+    t.setAttribute('aria-expanded', 'true'); bar.classList.add('popopen');
+    pop.innerHTML = `<div class="card gpop"><div class="rowbetween"><b>${esc(lab)} · Gewicht</b><span class="small muted">in deinem Studio</span></div><div class="gpr"><span class="field"><input id="gp-in" inputmode="decimal" autocomplete="off" value="${fmtIn(roundU(toU(barW(k), u), u))}" aria-label="Gewicht ${esc(lab)} in ${u}"><span>${u}</span></span><button type="button" class="btn small primary" data-act="gear-pen-ok" data-v="${k}">Fertig</button></div><span class="small muted">Gilt für alle Übungen mit ${esc(lab)}. Dein Verlauf wird mit dem neuen Gewicht neu gerechnet.</span></div>`;
+    const chip = t.closest('.gchip'); bar.scrollTo({ left: chip.offsetLeft - parseFloat(getComputedStyle(bar).paddingLeft), behavior: 'smooth' });
+  },
+  'gear-pen-ok': t => {
+    const k = t.dataset.v, v = $('#gp-in').value.trim(), kg = r2(fromU(num(v), unitAll()));
+    if (!v || !(kg >= 0 && kg <= 100)) { $('#gp-in').focus(); toast('Bitte ein Gewicht zwischen 0 und 100 kg eintragen.'); return; }
+    if (kg !== barW(k)) rebaseDraft(() => addEvent('gym', { bars: { [k]: kg } }, `${(GEAR.find(z => z[0] === k) || [0, ''])[1]}: ${fmtN(kg)} kg`));
+    const sm = $('#gw-' + k); if (sm) sm.textContent = fmtU(kg);
+    $('#gear-pop').innerHTML = ''; document.querySelectorAll('[data-act="gear-pen"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    const bar = $('.gearbar'); if (bar) bar.classList.remove('popopen');
+  },
+  'unit-ex': t => { const it = draft && draft.items[+t.dataset.i]; if (!it) return; const v = t.dataset.v; if (unitOf(it.ex) === v) return; addEvent('gym', { uex: { [it.ex.id]: v === unitAll() ? '' : v } }, `Einheit ${it.ex.name}: ${v}`); snapSets(it); saveDraft(); rerenderCard(+t.dataset.i); },
+  mentor: t => { if (draft) openMentor(+t.dataset.i); },
+  'empty-open': t => { if (draft && !draft.edit) emptySheet(+t.dataset.i); },
+  'empty-unknown': t => { const i = +t.dataset.i; saveEmpty(draft.items[i].ex, null); closeModal(); rerenderCard(i); toast('Okay, es zählen nur die Scheiben'); },
+  'empty-take': t => { const i = +t.dataset.i; saveEmpty(draft.items[i].ex, num(t.dataset.kg), t.dataset.p); closeModal(); rerenderCard(i); toast('Leergewicht übernommen'); },
+  'empty-adopt': t => { const x = { id: t.dataset.ex, name: t.dataset.name || '' }; rebaseDraft(() => addEvent('empty_w', { exId: x.id, kg: num(t.dataset.kg), from: t.dataset.p }, `Leergewicht ${x.name}: ${fmtN(num(t.dataset.kg))} kg`)); const a = LS.get('notice.ack', {}); a[t.dataset.id] = 1; LS.set('notice.ack', a); toast('Leergewicht übernommen. Dein Verlauf ist neu gerechnet.'); render(); },
   'mclose-bg': (t, e) => { if (e.target === t) closeModal(); },
   pin: t => { if (VAULT.pin.length >= 4) return; VAULT.pin += t.dataset.v; VAULT.msg = ''; if (VAULT.pin.length === 4) { render(); pinComplete(); } else render(); },
   'pin-del': () => { VAULT.pin = VAULT.pin.slice(0, -1); render(); },
@@ -5993,6 +6276,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('submit', e => {
   if (e.target.id === 'exform') { e.preventDefault(); submitExercise(e.target); }
+  if (e.target.id === 'emptyform') { e.preventDefault(); const i = +e.target.dataset.i, it = draft && draft.items[i]; if (!it) return; const v = $('#ew-in').value.trim(); if (!v || !(num(v) >= 0)) { $('#ew-in').focus(); toast('Trag das Leergewicht ein oder tippe „Weiß ich nicht“.'); return; } saveEmpty(it.ex, r2(fromU(num(v), unitOf(it.ex)))); closeModal(); rerenderCard(i); toast('Leergewicht gespeichert'); }
   if (e.target.id === 'dayform') { e.preventDefault(); submitDayForm(); }
   if (e.target.id === 'noteedit') { e.preventDefault(); editNote(e.target.dataset.id, $('#ne-body').value); closeModal(); toast('Notiz gespeichert'); safeRender(); notesSync(); }
   if (e.target.id === 'swapform') { e.preventDefault(); submitSwap(e.target); }
@@ -6012,6 +6296,7 @@ document.addEventListener('change', e => {
   if (t.id === 'fb-meta') FB.meta = t.checked;
   if (t.id === 'pz-share' || t.id === 'share-p') setSharePause(t.checked, t);
   if (t.id === 'inv-req') { const v = t.checked; sb.rpc('set_invite_required', { req: v }).then(r => { if (r.error) { toast('Speichern hat nicht geklappt.'); t.checked = !v; return; } ACCESS = { ...(ACCESS || {}), required: v }; LS.set('access', ACCESS); toast(v ? 'Neue Konten brauchen jetzt einen Code' : 'Einladung nicht mehr nötig'); render(); }); }
+  if (t.id === 'share-plates') { savePlates(unitAll(), null, t.checked); toast(t.checked ? 'Deine Crew sieht deinen Scheibensatz' : 'Scheibensatz nur noch für dich'); render(); }
   if (t.id === 'share-w') { const v = t.checked; sb.from('profiles').update({ share_weight: v }).eq('id', cfg.me).then(r => { if (r.error) { toast('Speichern hat nicht geklappt.'); t.checked = !v; return; } if (PROFILES[cfg.me]) PROFILES[cfg.me].share_weight = v; LS.set('profiles', PROFILES); toast(v ? 'Deine Buddys sehen dein Körpergewicht' : 'Körpergewicht nur noch für dich'); }); }
   if ((t.id === 'sp-file' || t.id === 'sp-file2') && t.files[0]) openEditor(t.files[0]);
   if (t.dataset.f === 'w') { const go = () => { if (draft && draft.items[+t.dataset.i] && draft.items[+t.dataset.i].ex.type === 'bw' && propagateDown(+t.dataset.i, +t.dataset.j)) { saveDraft(); rerenderCard(+t.dataset.i); } }; if (view === 'bearbeiten' && edraft) withEd(go); else go(); }
@@ -6073,13 +6358,13 @@ function draftInput(t) {
   if (t.dataset.f && draft) {
     const i = +t.dataset.i, j = +t.dataset.j;
     const set = draft.items[i].sets[j];
-    set[t.dataset.f] = t.value;
+    set[t.dataset.f] = t.dataset.f === 'w' && draft.items[i].ex.type === 'kg' ? wStore(t.value, draft.items[i].ex) : t.value;
     if (t.dataset.f === 'w') {
       set.man = true;
       if (set.mk) { set.mk = ''; set.lab = ''; const lab = document.getElementById(`sl-${i}-${j}`); if (lab) lab.remove(); t.closest('.field').classList.remove('mk-up', 'mk-down', 'mk-deload'); }
       if (draft.items[i].ex.type === 'bw') { const f = document.getElementById(`wf-${i}-${j}`); if (f) { f.classList.toggle('plus', num(t.value) > 0 && !set.neg); f.classList.toggle('minus', num(t.value) > 0 && set.neg); } }
     }
-    if (t.dataset.f === 'w' && j === 0) { const el = document.getElementById(`wu-${i}`); if (el) el.textContent = warmupLabel(draft.items[i]); }
+    if (t.dataset.f === 'w' && j === 0) { const el = document.getElementById(`wu-${i}`); if (el) el.innerHTML = warmupLabel(draft.items[i]); }
     if (draft.edit) saveDraft(); else { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 300); }
     return true;
   }
@@ -6204,6 +6489,12 @@ function kbOffset() {
   if (open && view === 'chat') { const app = $('#app'); app.scrollTop = app.scrollHeight; }
 }
 document.addEventListener('focusin', () => setTimeout(kbOffset, 50));
+// 3.9: Erster Tipp ins Gewichtsfeld an einer Maschine mit Scheiben ohne Leergewicht öffnet die Abfrage (einmal je Übung und Sitzung)
+document.addEventListener('focusin', e => {
+  const t = e.target; if (!t || t.dataset.f !== 'w' || !draft || draft.edit || view !== 'training') return;
+  const it = draft.items[+t.dataset.i]; if (!it || gearOf(it.ex) !== 'pm' || !isPlated(it.ex) || emptyOf(it.ex.id) || EMPTY_ASKED.has(it.ex.id)) return;
+  EMPTY_ASKED.add(it.ex.id); t.blur(); emptySheet(+t.dataset.i);
+});
 document.addEventListener('focusout', () => setTimeout(kbOffset, 50));
 if (window.visualViewport) { visualViewport.addEventListener('resize', kbOffset); visualViewport.addEventListener('scroll', kbOffset); }
 
@@ -6259,7 +6550,7 @@ const RIM = (() => {
   const isBox = el => {
     const s0 = cs(el), bg0 = parse(s0.backgroundColor);
     if (bg0 && bg0.a > .5 && lumOf(bg0) > .3) return false;   // helle, gefüllte Knöpfe behalten ihren Look
-    if (el.matches('.cd.sel,.cd.today,.sheet')) return false;   // Auswahl/heute im Kalender behalten ihren Rahmen; Sheets ohne äußeren Rand   // Auswahl und heute im Kalender behalten ihren Rahmen
+    if (el.matches('.cd.sel,.cd.today')) return false;   // Auswahl/heute im Kalender behalten ihren Rahmen; Sheets ohne äußeren Rand   // Auswahl und heute im Kalender behalten ihren Rahmen
     if (el.matches(GLASS)) return s0.display !== 'none';
     if (TINT.has(el)) {
       const q = el.getBoundingClientRect(), bc0 = parse(s0.borderTopColor), bw0 = parseFloat(s0.borderTopWidth) >= 1 && s0.borderTopStyle !== 'none';
@@ -6336,8 +6627,18 @@ const RIM = (() => {
         em.push({ x0, y0, x1, y1, c: e.c, w: e.w * op * Math.sqrt(((x1 - x0) * (y1 - y0)) / (e.q.width * e.q.height)) });
       }
     }
+    // Wischbare Chip-Reihen: sanfte Lücke im Randlicht, wo die Reihe über den linken/rechten Rand der Box hinausläuft
+    const gaps = [];
+    for (const el of box.querySelectorAll('*')) {
+      const s1 = cs(el); if (!/(auto|scroll|hidden)/.test(s1.overflowX) || !el.children.length) continue;
+      const g = el.getBoundingClientRect(); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+      for (const c of el.children) { const q = c.getBoundingClientRect(); if (q.width < 1) continue; l = Math.min(l, q.left); r = Math.max(r, q.right); t = Math.min(t, q.top); b = Math.max(b, q.bottom); }
+      if (b <= t) continue;
+      if (r > g.right + 1 && Math.abs(g.right - R.right) < 24) gaps.push({ side: 1, t, b });
+      if (l < g.left - 1 && Math.abs(g.left - R.left) < 24) gaps.push({ side: -1, t, b });
+    }
     const rad0 = Math.min(parseFloat(cs(box).borderTopLeftRadius) || 0, R.width / 2, R.height / 2);
-    const key = Math.round(R.width) + 'x' + Math.round(R.height) + 'r' + Math.round(rad0) + '|' + FLOOR + '|' + em.map(e => [Math.round(e.x0 - R.left), Math.round(e.y0 - R.top), Math.round(e.x1 - R.left), Math.round(e.y1 - R.top), e.c.r, e.c.g, e.c.b, Math.round(e.w * 10)].join(',')).join(';');
+    const key = 'g' + gaps.map(g => g.side + ':' + Math.round(g.t - R.top) + '-' + Math.round(g.b - R.top)).join(',') + '|' + Math.round(R.width) + 'x' + Math.round(R.height) + 'r' + Math.round(rad0) + '|' + FLOOR + '|' + em.map(e => [Math.round(e.x0 - R.left), Math.round(e.y0 - R.top), Math.round(e.x1 - R.left), Math.round(e.y1 - R.top), e.c.r, e.c.g, e.c.b, Math.round(e.w * 10)].join(',')).join(';');
     const hit = CACHE.get(key); if (hit) { CACHE.delete(key); CACHE.set(key, hit); return hit; }
     const cx = R.left + R.width / 2, cy = R.top + R.height / 2;
     const rad = Math.min(parseFloat(cs(box).borderTopLeftRadius) || 0, R.width / 2, R.height / 2);
@@ -6358,7 +6659,8 @@ const RIM = (() => {
         const ex = Math.max(e.x0, Math.min(e.x1, px)), ey = Math.max(e.y0, Math.min(e.y1, py)), d = Math.hypot(px - ex, py - ey);
         const f = e.w / K / (1 + (d / LAM) ** 2), q2 = f * f; r += e.c.r * q2; g += e.c.g * q2; bl += e.c.b * q2; Q += q2; I += f;
       }
-      const a = Math.max(FLOOR, Math.pow(1 - Math.exp(-I * 0.9), 2.4)), s = Q > 0 ? 1 / Q : 0;
+      let a = Math.max(FLOOR, Math.pow(1 - Math.exp(-I * 0.9), 2.4)); const s = Q > 0 ? 1 / Q : 0;
+      for (const g of gaps) { if (g.side > 0 ? px < R.right - 1.5 : px > R.left + 1.5) continue; const m = (g.t + g.b) / 2, h = (g.b - g.t) / 2, d = Math.max(0, Math.abs(py - m) - h - 12), u = Math.min(1, d / 44), f = u * u * (3 - 2 * u); a *= f; }
       if (!(Q > 1e-9)) { r = g = bl = 255; } const k2 = Q > 1e-9 ? s : 1;
       pts.push(`rgba(${Math.round(Math.min(255, r * k2))},${Math.round(Math.min(255, g * k2))},${Math.round(Math.min(255, bl * k2))},${a.toFixed(2)}) ${(i / N * 360).toFixed(1)}deg`);
     }
@@ -6451,6 +6753,8 @@ const RIM = (() => {
     MO = new MutationObserver(onMut); MO.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-expanded', 'hidden', 'open', 'disabled', 'src'] });
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => run(), 150); });
     for (const ev of ['focusin', 'focusout', 'change', 'transitionend', 'animationend']) addEventListener(ev, soon);
+    // 3.9: Nach dem Wischen einer Chip-Reihe die Lücke im Randlicht neu rechnen (links öffnet sie sich erst nach dem Wischen)
+    let sx = 0; addEventListener('scroll', e => { const t = e.target; if (!t || t.nodeType !== 1 || t.scrollWidth <= t.clientWidth + 1) return; clearTimeout(sx); sx = setTimeout(() => { const b = t.closest(GLASS); if (b) update([b]); }, 140); }, { capture: true, passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => run());
     run();
   };
