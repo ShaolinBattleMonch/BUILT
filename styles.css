@@ -1295,7 +1295,7 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .chk.v2 input:focus-visible + .cbx { outline: 2px solid var(--fg); outline-offset: 2px; }
 /* Einstellungen · Gewicht */
 .rows .row .rgi { display: inline-grid; flex: none; }
-.rows .row .rgi svg { color: var(--y); width: 18px; height: 18px; }
+.rows .row .rgi svg { color: #fff; width: 18px; height: 18px; }
 .rows .row .unk { color: var(--m); }
 .rpen { width: 26px; height: 26px; flex: none; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid rgba(255,255,255,.35); color: var(--fg); margin-left: 10px; }
 .rows .row .rpen svg { color: var(--fg); }
@@ -1309,3 +1309,9 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .platechips { display: flex; flex-wrap: wrap; gap: 8px; }
 .platechips .pchip { font-family: var(--mono); min-width: 54px; justify-content: center; }
 .sheet .rowbetween > .eyebrow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 3.9.1: Randlicht an Fenstern mit eigenem Scroll bleibt am Fensterrand (fest statt mitscrollend; backdrop-filter macht das Fenster zum Bezugsrahmen) */
+[data-rim-sc]::after, [data-rim-sc]::before { inset: var(--sy, 0px) calc(0px - var(--sx, 0px)) calc(0px - var(--sy, 0px)) var(--sx, 0px); }
+/* 3.9.1: Eingabe im Feld ohne zweiten Fokusrahmen (wurde oben/unten abgeschnitten → zwei weiße Striche), Cursor in Tagesfarbe */
+.field input:focus-visible, .field textarea:focus-visible { outline: none; }
+.field input, .field textarea { caret-color: var(--tone, #fff); }
+.mentor .mstep b { color: var(--tone); font-weight: 700; }

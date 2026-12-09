@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.0';
+const APP_VERSION = '3.9.1';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -430,7 +430,8 @@ function pauseDaysInWeek(p, wk) { if (!pausesOf(p).length) return 0; const mon =
 function effGoal(p, wk) { const g = weekGoal(p, wk), pd = pauseDaysInWeek(p, wk); return pd ? Math.floor(g * (7 - pd) / 7) : g; }
 const sharePause = () => !!(PROFILES[cfg.me] || {}).share_pause;
 // Grund nur zeigen, wenn erlaubt: Gesundheitsgründe brauchen die Einwilligung
-const pzReason = x => { const r = x && PZ_REASON[x.reason]; return r && (!r.health || hasConsent('health')) ? r : null; };
+// 3.9.1: Pausengrund entfernt (Datenschutz). Alte Gründe werden nicht mehr angezeigt.
+const pzReason = () => null;
 function savePause(z) {
   const pid = z.pid || 'pz-' + uid().slice(0, 12);
   const base = { pid, from: z.from, to: z.to, ...(z.deleted ? { deleted: true } : {}) };
@@ -604,6 +605,10 @@ let lastSync = LS.get('lastSync', null);
 let scriptVersion = null;   // bis 2.2: Version des Google-Skripts, ab 3.0 ohne Bedeutung
 let draft = LS.get('draft', null);   // laufendes Training (wird unten beim Start bereinigt)
 let seenIds = new Set(events.map(e => e.id));
+// 3.9.1: Pausengründe gibt es nicht mehr. Alte Angaben auch aus dem Speicher auf dem Handy entfernen (Datenschutz).
+const PZ_STRIP = / · (Krank|Verletzt|Urlaub|Sonstiges)$/;
+function stripPauseReasons(list) { let ch = false; for (const e of list) if (e && e.type === 'pause') { if (e.data && 'reason' in e.data) { delete e.data.reason; ch = true; } if (typeof e.summary === 'string' && PZ_STRIP.test(e.summary)) { e.summary = e.summary.replace(PZ_STRIP, ''); ch = true; } } return ch; }
+if (stripPauseReasons(events) | stripPauseReasons(pending)) saveLog();
 
 function saveLog() { LS.set('events', events); LS.set('pending', pending); LS.set('lastSeq', lastSeq); }
 function saveDraft() { if (draft && draft.edit) { LS.set('edraft', draft); return; } LS.set('draft', draft); }
@@ -1528,8 +1533,9 @@ const legacyId = n => { if (typeof n !== 'string' || n.length > 20) return n; co
 function addSynced(ev) {
   if (!ev || !ev.id || seenIds.has(ev.id)) { if (ev && ev.seq > lastSeq) lastSeq = ev.seq; return; }
   let data = ev.data; if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = {}; } }
+  if (ev.type === 'pause' && data && 'reason' in data) { data = { ...data }; delete data.reason; }
   if (data && typeof data.as === 'string') data = { ...data, as: legacyId(data.as) };
-  events.push({ seq: ev.seq, id: ev.id, ts: ev.ts, person: ev.user_id, type: ev.type, summary: ev.summary, data: data || {}, private: !!ev.private, crew: ev.crew_id || null });
+  events.push({ seq: ev.seq, id: ev.id, ts: ev.ts, person: ev.user_id, type: ev.type, summary: ev.type === 'pause' && typeof ev.summary === 'string' ? ev.summary.replace(PZ_STRIP, '') : ev.summary, data: data || {}, private: !!ev.private, crew: ev.crew_id || null });
   seenIds.add(ev.id);
   if (ev.seq > lastSeq) lastSeq = ev.seq;
 }
@@ -3350,16 +3356,15 @@ let PZS = null;
 const sundayOf = s => addDays(s, (7 - new Date(s + 'T12:00').getDay()) % 7);
 function pauseOpen() {
   const t = todayStr(), cur = pausesOf(cfg.me).find(x => x.to >= t);
-  PZS = cur ? { pid: cur.pid, from: cur.from, to: cur.to, reason: cur.reason, quick: '', step: 0, m: cur.from.slice(0, 7), edit: true, min0: cur.from }
+  PZS = cur ? { pid: cur.pid, from: cur.from, to: cur.to, reason: '', quick: '', step: 0, m: cur.from.slice(0, 7), edit: true, min0: cur.from }
     : { from: t, to: sundayOf(t), reason: '', quick: 'sonntag', step: 0, m: t.slice(0, 7) };
   pauseSheet();
 }
 function pauseSheet() {
   if (!PZS) return;
   const z = PZS, t = todayStr(), min = [dateKey(weekOf(Date.now())), z.min0 || t].sort()[0], max = addDays(t, 120);
-  const R = z.reason && PZ_REASON[z.reason], ask = R && R.health && !hasConsent('health');
+  const R = null, ask = false;
   const pill = (act, v, on, label, icon) => `<button class="pzpill${on ? ' on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${on}">${icon ? ICON[icon] : ''}${label}</button>`;
-  const reasons = Object.entries(PZ_REASON).map(([k, r]) => pill('pz-reason', k, z.reason === k, r.label, r.icon)).join('');
   const quick = [['heute', 'Nur heute'], ['sonntag', 'Bis Sonntag'], ['drei', '3 Tage']].map(([k, l]) => pill('pz-quick', k, z.quick === k, l)).join('');
   const [y, mo] = z.m.split('-').map(Number), first = new Date(y, mo - 1, 1), off = (first.getDay() + 6) % 7, n = new Date(y, mo, 0).getDate();
   let cells = '';
@@ -3373,14 +3378,11 @@ function pauseSheet() {
   const summary = `${pzDate(z.from)}${z.from !== z.to ? ' – ' + pzDate(z.to) : ''} · ${days} ${days === 1 ? 'Tag' : 'Tage'}${rl ? ' · ' + rl : ''}`;
   const sh = sharePause();
   sheet(`<div class="rowbetween" style="align-items:center"><h2>${z.edit ? 'Pause bearbeiten' : 'Pause eintragen'}</h2><button class="iconbtn glass" data-act="mclose" aria-label="Schließen">${ICON.x}</button></div>
-    <div class="pzsec"><span class="eyebrow">Grund</span><div class="pzpills">${reasons}</div>
-      ${ask ? `<div class="card pzask"><span class="small">„${R.label}“ ist eine Gesundheitsangabe. Dafür brauchen wir einmal deine Einwilligung, wie beim Körpergewicht.</span>
-        <div class="btnrow"><button class="btn small primary" data-act="pz-consent">Einwilligen</button><button class="btn small ghost" data-act="pz-noreason">Nur „Pause“</button></div></div>` : ''}</div>
     <div class="pzsec"><span class="eyebrow">Zeitraum</span><div class="pzpills">${quick}</div></div>
     <div class="pzsec"><div class="calnav"><button class="iconbtn" data-act="pz-month" data-v="-1" aria-label="Voriger Monat" ${z.m <= min.slice(0, 7) ? 'disabled' : ''}>${ICON.left}</button><b>${title}</b><button class="iconbtn" data-act="pz-month" data-v="1" aria-label="Nächster Monat" ${z.m >= max.slice(0, 7) ? 'disabled' : ''}>${ICON.right}</button></div>
       <div class="pzcal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(w => `<span class="wd">${w}</span>`).join('')}${cells}</div>
       <span class="mono small muted">${z.step ? 'Letzten Tag wählen' : 'Ersten Tag antippen, dann den letzten'}</span></div>
-    <label class="row tgl" style="cursor:pointer;padding:0"><span style="display:flex;flex-direction:column;gap:2px"><span>Pause mit Buddys teilen</span><span class="small muted">${sh ? 'Crew und Freunde sehen „Pause bis …“, keinen Grund.' : 'Aus: Deine Buddys sehen nichts davon.'}</span></span><input type="checkbox" role="switch" id="pz-share" ${sh ? 'checked' : ''}><i aria-hidden="true"></i></label>
+    <label class="row tgl" style="cursor:pointer;padding:0"><span style="display:flex;flex-direction:column;gap:2px"><span>Pause mit Buddys teilen</span><span class="small muted">${sh ? 'Crew und Freunde sehen „Pause bis …“.' : 'Aus: Deine Buddys sehen nichts davon.'}</span></span><input type="checkbox" role="switch" id="pz-share" ${sh ? 'checked' : ''}><i aria-hidden="true"></i></label>
     <button class="lnk" data-act="pz-privacy" style="align-self:flex-start;padding:0">Wer sieht was? Privatsphäre-Einstellungen</button>
     <span class="mono small" style="text-align:center;color:var(--dim)">${summary}</span>
     <button class="btn primary" data-act="pz-save" ${ask ? 'disabled' : ''}>${z.edit ? 'Speichern' : 'Pause eintragen'}</button>
@@ -3395,15 +3397,14 @@ function pzDay(k) {
 }
 function pzSave() {
   const z = PZS; if (!z) return;
-  const R = PZ_REASON[z.reason]; if (R && R.health && !hasConsent('health')) return;
-  savePause({ pid: z.pid, from: z.from, to: z.to, reason: z.reason });
-  const msg = z.edit ? 'Pause gespeichert' : z.reason === 'krank' || z.reason === 'verletzt' ? 'Pause eingetragen. Gute Besserung!' : z.reason === 'urlaub' ? 'Pause eingetragen. Schönen Urlaub!' : 'Pause eingetragen';
+  savePause({ pid: z.pid, from: z.from, to: z.to });
+  const msg = z.edit ? 'Pause gespeichert' : 'Pause eingetragen';
   PZS = null; closeModal(); toast(msg); render();
 }
 function pzEnd() {
   const z = PZS; if (!z || !z.pid) return;
   const t = todayStr(), y = addDays(t, -1);
-  savePause(z.from <= y ? { pid: z.pid, from: z.from, to: y, reason: z.reason } : { pid: z.pid, from: z.from, to: z.to, deleted: true });
+  savePause(z.from <= y ? { pid: z.pid, from: z.from, to: y } : { pid: z.pid, from: z.from, to: z.to, deleted: true });
   PZS = null; closeModal(); toast(z.from > t ? 'Pause gelöscht' : 'Pause beendet. Schön, dass du wieder da bist!'); render();
 }
 async function setSharePause(v, el) {
@@ -3549,12 +3550,16 @@ function pendingSwapFor(it) {
   return partnerSwapsToday(draft.day).find(sw => sw.data.fromId === it.ex.id && !draft.swapIgnored.includes(sw.id)) || null;
 }
 const hasWarmup = it => it.ex.warmup && it.ex.type === 'kg' && !it.removed && !(draft && draft.edit);
-function warmupLabel(it) {
+function warmupKg(it) {
   const W = num(it.sets[0] && it.sets[0].w) || workW(it.sets.map(s => ({ w: s.w, r: 1 })));
+  if (!(W > 0)) return 0;
+  return Math.min(W, Math.max(W >= 20 ? 20 : 0, baseW(it.ex), roundTo(W * WARMUP[0], 2.5)));
+}
+function warmupLabel(it) {
   const [p, reps] = WARMUP, x = it.ex, u = unitOf(x), b = baseW(x);
   const two = v => `<span>Aufwärmen</span><b>${v}</b>`;
-  if (!(W > 0)) return two(`${Math.round(p * 100)} % × ${reps}`);
-  const kg = Math.min(W, Math.max(W >= 20 ? 20 : 0, b, roundTo(W * p, 2.5)));
+  const kg = warmupKg(it);
+  if (!kg) return two(`${Math.round(p * 100)} % × ${reps}`);
   if (isPlated(x)) { const side = roundU(toU((kg - b) / 2, u), u); return two(side > 0 ? `<i class="f2i">2x</i> ${fmtN(side)} ${u} × ${reps}` : `${gearOf(x) === 'pm' ? 'Ohne Scheiben' : 'Leere Stange'} × ${reps}`); }
   return two(`${fmtU(kg, u)} × ${reps}`);
 }
@@ -3663,20 +3668,33 @@ function plateSvg(list, u) {
 }
 function mentorBody(i) {
   const it = draft.items[i], x = it.ex, u = unitOf(x), n = it.sets.length;
+  // 3.9.1: Aufwärmsatz zählt als erster Schritt, solange er nicht abgehakt ist
+  const wu = hasWarmup(it) && warmupKg(it) > 0, wuOpen = wu && !it.wu[0] && !it.sets.some(q => q.done);
   let j = it.sets.findIndex(z => !z.done); if (j < 0) j = n - 1;
-  const z = it.sets[j], mine = lastAny(cfg.me, x.id);
+  const z = wuOpen ? { w: fmtIn(warmupKg(it)), r: String(WARMUP[1]) } : it.sets[j], mine = lastAny(cfg.me, x.id);
   const reps = int(z.r) || (z.t && !draft.deload ? 'mind. ' + z.t : draft.deload ? x.min : mine && mine.type === x.type && mine.sets[j] ? mine.sets[j].r : x.max);
-  const bar = `<div class="mprog" aria-label="${it.sets.filter(q => q.done).length} von ${n} Sätzen erledigt">${it.sets.map(q => `<i class="${q.done ? 'on' : ''}"></i>`).join('')}</div>`;
-  const head = `<div class="rowbetween"><span class="eyebrow">${esc(x.name.replace(/\s*\([^)]*\)\s*$/, ''))} · Satz ${j + 1} von ${n}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>${bar}<h2 style="white-space:nowrap">Scheiben-Mentor</h2>`;
+  const segs = (wu ? [!!it.wu[0]] : []).concat(it.sets.map(q => q.done));
+  const bar = `<div class="mprog" aria-label="${segs.filter(Boolean).length} von ${segs.length} Sätzen erledigt">${segs.map(d => `<i class="${d ? 'on' : ''}"></i>`).join('')}</div>`;
+  const head = `<div class="rowbetween"><span class="eyebrow">${esc(x.name.replace(/\s*\([^)]*\)\s*$/, ''))} · ${wuOpen ? 'Aufwärmsatz' : `Satz ${j + 1} von ${n}`}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>${bar}<h2 style="white-space:nowrap">Scheiben-Mentor</h2>`;
   const foot = `<a class="lnk" href="#einstellungen" data-act="mclose" style="align-self:flex-start">Scheibensatz ändern</a>`;
-  if (!num(z.w)) return `${head}<span class="small muted">Trag zuerst ein Gewicht für Satz ${j + 1} ein. Dann zeigt der Mentor die Scheiben je Seite.</span>${foot}`;
-  const cur = platesFor(z.w, x), prev = j > 0 && num(it.sets[j - 1].w) ? platesFor(it.sets[j - 1].w, x).plates.slice() : null;
-  const list = cur.plates.map(p => { if (!prev) return { p, nw: false }; const k = prev.indexOf(p); if (k >= 0) { prev.splice(k, 1); return { p, nw: false }; } return { p, nw: true }; });
+  if (!num(z.w)) return `${head}<span class="small muted">Trag zuerst ein Gewicht für ${wuOpen ? 'Satz 1' : 'Satz ' + (j + 1)} ein. Dann zeigt der Mentor die Scheiben je Seite.</span>${foot}`;
+  const pw = wuOpen ? null : j > 0 ? it.sets[j - 1].w : wu ? fmtIn(warmupKg(it)) : null;
+  const cur = platesFor(z.w, x), prev = num(pw) ? platesFor(pw, x).plates.slice() : null;
+  // 3.9.1: Umbau wie an der Stange: schwerste Scheibe innen. Alles ab der ersten Abweichung muss runter und neu drauf.
+  let k = 0; if (prev) while (k < prev.length && k < cur.plates.length && prev[k] === cur.plates[k]) k++;
+  const list = cur.plates.map((p, m) => ({ p, nw: !!prev && m >= k }));
+  const off = prev ? prev.slice(k) : [], on = prev ? cur.plates.slice(k) : [], jn = a => a.map(fmtN).join(' + ');
+  const from = wuOpen ? '' : j === 0 ? ' nach dem Aufwärmen' : ' nach Satz ' + j;
+  const step = !prev ? '' : !off.length && !on.length ? 'Gleiche Scheiben wie eben, nichts umstecken.'
+    : prev.length && k === 0 ? `<b>Komplett umbauen${from}:</b> alle Scheiben runter${on.length ? ', dann ' + jn(on) + ' drauf' : ''}.`
+    : !off.length ? `<b>Nur draufstecken${from}:</b> ${jn(on)} je Seite.`
+    : `<b>Umbauen${from}:</b> ${jn(off)} runter${on.length ? ', dann ' + jn(on) + ' drauf' : ''}.`;
   const pm = gearOf(x) === 'pm';
   return `${head}<span class="mono mline"><span class="f2i">2x</span> ${fmtN(cur.side)} ${u} × ${esc(String(reps))} Wdh.</span>
     ${list.length ? `<div class="mplates">${plateSvg(list, u)}</div>` : `<div class="empty">${pm ? 'Keine Scheiben, nur das Leergewicht.' : 'Keine Scheiben, nur die Stange.'}</div>`}
+    ${step ? `<span class="small mstep">${step}</span>` : ''}
     ${cur.rest ? `<span class="small warn-t">Es bleiben ${fmtN(cur.rest)} ${u} je Seite, die dein Scheibensatz nicht hergibt.</span>` : ''}
-    <span class="small muted">Je Seite, schwerste Scheibe zuerst. Mit jedem abgehakten Satz springt der Mentor zum nächsten.${prev ? ' Neue Scheibe in Tagesfarbe.' : ''}</span>${foot}`;
+    <span class="small muted">Je Seite, schwerste Scheibe zuerst. Mit jedem abgehakten Satz springt der Mentor zum nächsten.${prev && on.length ? ' Neu zu steckende Scheiben in Tagesfarbe.' : ''}</span>${foot}`;
 }
 function openMentor(i) {
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet tone-${DAY_TONE[draft.day] || 'y'} mentor" id="mentor" data-i="${i}" role="dialog" aria-modal="true" aria-label="Scheiben-Mentor">${mentorBody(i)}</div></div>`;
@@ -6038,7 +6056,7 @@ const actions = {
   'fb-send': async () => { const text = ($('#fb-text').value || '').trim(); if (text.length < 3) { toast('Schreib uns kurz, worum es geht.'); return; } FB.meta = $('#fb-meta').checked;
     const r = await sb.from('feedback').insert({ kind: FB.kind, text: text.slice(0, 4000), app_version: FB.meta ? APP_VERSION : null, platform: FB.meta ? (/iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : 'Web') : null });
     if (r.error) { toast('Senden hat nicht geklappt. Bitte später noch einmal.'); return; } toast('Danke für dein Feedback!'); location.hash = '#einstellungen'; },
-  'note-more': t => { const k = t.dataset.v; if (NOTE_OPEN.has(k)) NOTE_OPEN.delete(k); else NOTE_OPEN.add(k); safeRender(); },
+  'note-more': t => { const k = t.dataset.v; if (NOTE_OPEN.has(k)) NOTE_OPEN.delete(k); else NOTE_OPEN.add(k); const c = t.closest('[data-card]'); if (view === 'training' && draft && c) rerenderCard(+c.dataset.card); else safeRender(); },
   'note-edit': t => openNoteMenu(t.dataset.id, 'edit'),
   'note-del': t => openNoteMenu(t.dataset.id, 'del'),
   'note-del-yes': t => { deleteNote(t.dataset.id); closeModal(); toast('Notiz gelöscht'); safeRender(); notesSync(); },
@@ -6754,6 +6772,8 @@ const RIM = (() => {
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => run(), 150); });
     for (const ev of ['focusin', 'focusout', 'change', 'transitionend', 'animationend']) addEventListener(ev, soon);
     // 3.9: Nach dem Wischen einer Chip-Reihe die Lücke im Randlicht neu rechnen (links öffnet sie sich erst nach dem Wischen)
+    // Randlicht in scrollenden Boxen (Sheets, Overlays …): Ring bleibt am sichtbaren Rand statt mitzuscrollen
+    addEventListener('scroll', e => { const t = e.target; if (!t || t.nodeType !== 1 || !t.hasAttribute('data-rim')) return; t.setAttribute('data-rim-sc', ''); t.style.setProperty('--sy', t.scrollTop + 'px'); t.style.setProperty('--sx', t.scrollLeft + 'px'); }, { capture: true, passive: true });
     let sx = 0; addEventListener('scroll', e => { const t = e.target; if (!t || t.nodeType !== 1 || t.scrollWidth <= t.clientWidth + 1) return; clearTimeout(sx); sx = setTimeout(() => { const b = t.closest(GLASS); if (b) update([b]); }, 140); }, { capture: true, passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => run());
     run();
