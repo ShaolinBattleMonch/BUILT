@@ -1314,4 +1314,5 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 /* 3.9.1: Eingabe im Feld ohne zweiten Fokusrahmen (wurde oben/unten abgeschnitten → zwei weiße Striche), Cursor in Tagesfarbe */
 .field input:focus-visible, .field textarea:focus-visible { outline: none; }
 .field input, .field textarea { caret-color: var(--tone, #fff); }
-.mentor .mstep b { color: var(--tone); font-weight: 700; }
+.mentor .mtot { font-size: 13px; color: var(--dim); margin-top: -12px; }
+.mentor .mtot b { color: #fff; font-weight: 700; }

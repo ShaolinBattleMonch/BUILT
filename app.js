@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.1';
+const APP_VERSION = '3.9.2';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -3651,20 +3651,53 @@ function baseChip(x, i) {
   if (e.kg == null) return `<button type="button" class="bchip full" data-act="empty-open" data-i="${i}"${dis}>${ic}<span class="t">Nur Scheiben gezählt</span></button>`;
   return `<button type="button" class="bchip full" data-act="empty-open" data-i="${i}"${dis}>${ic}<span class="t"><b>${fmtU(e.kg, u)}</b> bereits eingerechnet</span></button>`;
 }
-// 3.9: Scheiben-Mentor. Scheiben je Seite für den nächsten offenen Satz, schwerste links, neue Scheibe in Tagesfarbe.
-function plateSvg(list, u) {
+// 3.9.2: Scheiben-Mentor zeigt die ganze Hantel, gedreht (Kamera schräg rechts vorn). Rechts auseinandergezogen,
+// darunter je Scheibe eine Zahl auf einer Fläche (weiß, neu in Tagesfarbe). Maschine mit Scheiben: nur ein Ladedorn.
+function plateSvg(list, u, one) {
   const kgEq = p => (u === 'lb' ? p / LB : p);
-  const rOf = k => (k >= 20 ? 86 : k >= 15 ? 76 : k >= 10 ? 64 : k >= 5 ? 50 : k >= 2.5 ? 42 : k >= 1.25 ? 34 : 28);
-  const tOf = k => (k >= 20 ? 16 : k >= 10 ? 12 : k >= 5 ? 10 : k >= 2.5 ? 9 : 7);
-  let cx = 0, prx = 0; const out = [];
-  list.forEach(({ p, nw }, k) => {
-    const kg = kgEq(p), r = rOf(kg), t = tOf(kg), rx = Math.round(r * 0.62 * 10) / 10;
-    cx = k === 0 ? 12 + t + rx : cx + t + 0.45 * (prx + rx) + 8; prx = rx;
-    const cy = 104, st_ = nw ? 'var(--tone)' : '#fff', fill = nw ? 'color-mix(in srgb, var(--tone) 16%, #050505)' : '#070707', sz = Math.max(13, Math.round(r * 0.42));
-    out.push(`<g><ellipse cx="${cx - t}" cy="${cy}" rx="${rx}" ry="${r}" fill="#000" stroke="${st_}" stroke-opacity=".45" stroke-width="1.2"/><rect x="${cx - t}" y="${cy - r}" width="${t}" height="${2 * r}" fill="#000"/><line x1="${cx - t}" y1="${cy - r}" x2="${cx}" y2="${cy - r}" stroke="${st_}" stroke-opacity=".7" stroke-width="1.2"/><line x1="${cx - t}" y1="${cy + r}" x2="${cx}" y2="${cy + r}" stroke="${st_}" stroke-opacity=".7" stroke-width="1.2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${r}" fill="${fill}" stroke="${st_}" stroke-width="1.6"/><ellipse cx="${cx}" cy="${cy}" rx="${Math.round(rx * 7.8) / 10}" ry="${Math.round(r * 7.8) / 10}" fill="none" stroke="${st_}" stroke-opacity=".25" stroke-width="1"/><ellipse cx="${cx}" cy="${cy}" rx="${Math.max(2.5, Math.round(rx * 2) / 10)}" ry="${Math.max(5, Math.round(r * 2) / 10)}" fill="#000" stroke="${st_}" stroke-opacity=".6" stroke-width="1"/><text transform="translate(${cx} ${cy + Math.round(r * 0.52)}) scale(0.7 1)" text-anchor="middle" dominant-baseline="middle" fill="${st_}" style="font: 800 ${sz}px var(--display)">${fmtN(p)}</text></g>`);
+  const R = p => { const k = kgEq(p); return k >= 20 ? 66 : k >= 15 ? 58 : k >= 10 ? 50 : k >= 5 ? 39 : k >= 2.5 ? 32 : k >= 1.25 ? 26 : 22; };
+  const T = p => { const k = kgEq(p); return k >= 20 ? 11 : k >= 10 ? 9 : k >= 5 ? 8 : 7; };
+  const cy = 80, f = 0.42, cL = one ? 0 : 104, cR = one ? 34 : 200, o = [], line = 'rgba(255,255,255,.55)';
+  const plate = (x, p, nw) => {
+    const r = R(p), t = T(p), rx = r * f, s = nw ? 'var(--tone)' : '#fff', fill = nw ? 'color-mix(in srgb, var(--tone) 18%, #050505)' : '#080808';
+    o.push(`<ellipse cx="${x - t}" cy="${cy}" rx="${rx}" ry="${r}" fill="#000" stroke="${s}" stroke-opacity=".4" stroke-width="1.1"/><rect x="${x - t}" y="${cy - r}" width="${t}" height="${2 * r}" fill="#000"/><line x1="${x - t}" y1="${cy - r}" x2="${x}" y2="${cy - r}" stroke="${s}" stroke-opacity=".7" stroke-width="1.1"/><line x1="${x - t}" y1="${cy + r}" x2="${x}" y2="${cy + r}" stroke="${s}" stroke-opacity=".7" stroke-width="1.1"/><ellipse cx="${x}" cy="${cy}" rx="${rx}" ry="${r}" fill="${fill}" stroke="${s}" stroke-width="1.5"/><ellipse cx="${x}" cy="${cy}" rx="${rx * 0.78}" ry="${r * 0.78}" fill="none" stroke="${s}" stroke-opacity=".25" stroke-width="1"/><ellipse cx="${x}" cy="${cy}" rx="${Math.max(2.5, rx * 0.2)}" ry="${Math.max(5, r * 0.2)}" fill="#000" stroke="${s}" stroke-opacity=".6" stroke-width="1"/><ellipse cx="${x}" cy="${cy}" rx="2.2" ry="5" fill="#0b0b0b" stroke="${line}" stroke-width="1"/>`);
+  };
+  const seg = (x1, x2) => { if (x2 - x1 > 0.5) o.push(`<rect x="${x1}" y="${cy - 5}" width="${x2 - x1}" height="10" fill="#0b0b0b"/><line x1="${x1}" y1="${cy - 5}" x2="${x2}" y2="${cy - 5}" stroke="${line}"/><line x1="${x1}" y1="${cy + 5}" x2="${x2}" y2="${cy + 5}" stroke="${line}"/>`); };
+  if (one) {
+    // Halterung des Ladedorns
+    o.push(`<rect x="6" y="${cy - 30}" width="20" height="60" rx="3" fill="#0b0b0b" stroke="${line}" stroke-width="1"/>`);
+  } else {
+    // linke Seite ohne Zahlen, von außen nach innen gezeichnet
+    const leftX = []; let x = cL - 5;
+    list.forEach(l => { leftX.push(x); x -= T(l.p) + 1.5; });
+    o.push(`<rect x="8" y="${cy - 5}" width="${cL - 8}" height="10" rx="2" fill="#0b0b0b" stroke="${line}" stroke-width="1"/>`);
+    for (let k = list.length - 1; k >= 0; k--) plate(leftX[k], list[k].p, list[k].nw);
+    seg(leftX[0], cL);
+    o.push(`<ellipse cx="${cL}" cy="${cy}" rx="5" ry="12" fill="#0b0b0b" stroke="#fff" stroke-width="1.2"/>`);
+    o.push(`<rect x="${cL + 3}" y="${cy - 3}" width="${cR - cL - 6}" height="6" rx="2" fill="#111" stroke="${line}" stroke-width="1"/>`);
+    for (let g = cL + 18; g < cR - 18; g += 4) o.push(`<line x1="${g}" y1="${cy - 2}" x2="${g}" y2="${cy + 2}" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`);
+  }
+  o.push(`<ellipse cx="${cR}" cy="${cy}" rx="5" ry="12" fill="#0b0b0b" stroke="#fff" stroke-width="1.2"/>`);
+  // rechte Seite: auseinandergezogen, damit jede Zahlenfläche Platz hat
+  const lw = p => fmtN(p).length * 7.8 + 14;
+  let xr = cR + 6; const rightX = [];
+  list.forEach((l, k) => {
+    xr += T(l.p); rightX.push(xr); const nx = list[k + 1];
+    if (nx) xr += Math.max(9, R(nx.p) * f - R(l.p) * f * 0.28 + 4, (lw(l.p) + lw(nx.p)) / 2 + 8 - T(nx.p));
   });
-  const w = Math.max(326, Math.ceil(cx + prx + 12));
-  return `<svg width="100%" viewBox="0 0 ${w} 210" style="max-width:${w}px" role="img" aria-label="Scheiben je Seite: ${list.map(o => fmtN(o.p) + (o.nw ? ' (neu)' : '')).join(', ')} ${u}">${out.join('')}</svg>`;
+  const VW = Math.max(340, xr + R(list[list.length - 1].p) * f + 14), end = VW - 8;
+  o.push(`<rect x="${cR + 5}" y="${cy - 5}" width="${end - cR - 5}" height="10" rx="2" fill="#0b0b0b" stroke="${line}" stroke-width="1"/>`);
+  list.forEach((l, k) => {
+    plate(rightX[k], l.p, l.nw);
+    const nx = list[k + 1]; seg(rightX[k], nx ? rightX[k + 1] - T(nx.p) : end);
+    if (!nx) o.push(`<rect x="${end - 1}" y="${cy - 5}" width="2" height="10" rx="1" fill="${line}"/>`);
+  });
+  // Zahlenreihe: Flächen mit Radius wie der Haken (14/46)
+  list.forEach((l, k) => {
+    const x = rightX[k], t = fmtN(l.p), w = lw(l.p), h = 22, yT = cy + 84, c = l.nw ? 'var(--tone)' : '#fff';
+    o.push(`<line x1="${x}" y1="${cy + R(l.p) + 3}" x2="${x}" y2="${yT - h / 2}" stroke="${c}" stroke-opacity=".5" stroke-width="1"/><rect x="${x - w / 2}" y="${yT - h / 2}" width="${w}" height="${h}" rx="6.7" fill="${c}"/><text x="${x}" y="${yT + 1}" text-anchor="middle" dominant-baseline="middle" fill="#000" style="font: 700 13px var(--mono)">${t}</text>`);
+  });
+  return `<svg width="100%" viewBox="0 -26 ${VW} 230" style="max-width:${VW}px;overflow:visible" role="img" aria-label="Scheiben je Seite: ${list.map(o => fmtN(o.p) + (o.nw ? ' (neu)' : '')).join(', ')} ${u}">${o.join('')}</svg>`;
 }
 function mentorBody(i) {
   const it = draft.items[i], x = it.ex, u = unitOf(x), n = it.sets.length;
@@ -3683,16 +3716,11 @@ function mentorBody(i) {
   // 3.9.1: Umbau wie an der Stange: schwerste Scheibe innen. Alles ab der ersten Abweichung muss runter und neu drauf.
   let k = 0; if (prev) while (k < prev.length && k < cur.plates.length && prev[k] === cur.plates[k]) k++;
   const list = cur.plates.map((p, m) => ({ p, nw: !!prev && m >= k }));
-  const off = prev ? prev.slice(k) : [], on = prev ? cur.plates.slice(k) : [], jn = a => a.map(fmtN).join(' + ');
-  const from = wuOpen ? '' : j === 0 ? ' nach dem Aufwärmen' : ' nach Satz ' + j;
-  const step = !prev ? '' : !off.length && !on.length ? 'Gleiche Scheiben wie eben, nichts umstecken.'
-    : prev.length && k === 0 ? `<b>Komplett umbauen${from}:</b> alle Scheiben runter${on.length ? ', dann ' + jn(on) + ' drauf' : ''}.`
-    : !off.length ? `<b>Nur draufstecken${from}:</b> ${jn(on)} je Seite.`
-    : `<b>Umbauen${from}:</b> ${jn(off)} runter${on.length ? ', dann ' + jn(on) + ' drauf' : ''}.`;
+  const on = prev ? cur.plates.slice(k) : [];
   const pm = gearOf(x) === 'pm';
   return `${head}<span class="mono mline"><span class="f2i">2x</span> ${fmtN(cur.side)} ${u} × ${esc(String(reps))} Wdh.</span>
-    ${list.length ? `<div class="mplates">${plateSvg(list, u)}</div>` : `<div class="empty">${pm ? 'Keine Scheiben, nur das Leergewicht.' : 'Keine Scheiben, nur die Stange.'}</div>`}
-    ${step ? `<span class="small mstep">${step}</span>` : ''}
+    <span class="mono mtot">${pm ? ((emptyOf(x.id) || {}).kg == null ? 'Gesamt nur Scheiben' : 'Gesamt inkl. Leergewicht') : 'Gesamt inkl. Stange'} <b>${fmtU(r2(num(z.w)), u)}</b></span>
+    ${list.length ? `<div class="mplates">${plateSvg(list, u, pm)}</div>` : `<div class="empty">${pm ? 'Keine Scheiben, nur das Leergewicht.' : 'Keine Scheiben, nur die Stange.'}</div>`}
     ${cur.rest ? `<span class="small warn-t">Es bleiben ${fmtN(cur.rest)} ${u} je Seite, die dein Scheibensatz nicht hergibt.</span>` : ''}
     <span class="small muted">Je Seite, schwerste Scheibe zuerst. Mit jedem abgehakten Satz springt der Mentor zum nächsten.${prev && on.length ? ' Neu zu steckende Scheiben in Tagesfarbe.' : ''}</span>${foot}`;
 }
