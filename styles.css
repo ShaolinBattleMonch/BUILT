@@ -199,7 +199,10 @@ details.how p { margin: 0; font-size: 14px; max-width: 62ch; }
 details.how img { border-radius: 12px; border: 1px solid var(--line); max-height: 260px; object-fit: contain; }
 .vlink { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; text-decoration: none; color: var(--fg); }
 .sets { display: flex; flex-direction: column; gap: 6px; }
-.set, .cols { display: grid; gap: 8px; align-items: center; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 46px; }
+.set, .cols { display: grid; gap: 8px; align-items: center; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 100px) 46px; }
+/* 3.9.3: Wdh.-Feld nur so breit wie „mind. 12 ×“, der Rest geht an das Gewicht (z. B. „2x 26,25 kg“ auf 375-pt-iPhones) */
+.field input.rt { padding-left: 8px; padding-right: 2px; }
+.field input.rt + span { padding: 0 8px 0 3px; }
 .sets.time .set, .sets.time .cols { grid-template-columns: 22px minmax(0, 1fr) 46px; }
 .cols { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--faint); }
 .cols span.r { text-align: right; padding-right: 12px; }
@@ -517,7 +520,7 @@ details.older summary { cursor: pointer; font-weight: 600; color: var(--dim); }
 .fb-duel img { width: 44px; height: 44px; }
 
 /* ---------- Nach dem Training ---------- */
-.done { min-height: var(--H, 100vh); display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(var(--sat) + 14px) max(16px, var(--sar)) calc(var(--sab) + 24px) max(16px, var(--sal)); background: #000; }
+div.done { min-height: var(--H, 100vh); display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(var(--sat) + 14px) max(16px, var(--sar)) calc(var(--sab) + 24px) max(16px, var(--sal)); background: #000; }
 .done-top { width: 100%; display: flex; align-items: center; justify-content: space-between; }
 .done-top .eyebrow { color: rgba(255,255,255,.85); }
 .done-hero { width: min(340px, 86vw); aspect-ratio: 1; mix-blend-mode: screen; margin-top: 4px; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
@@ -1310,9 +1313,80 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .platechips .pchip { font-family: var(--mono); min-width: 54px; justify-content: center; }
 .sheet .rowbetween > .eyebrow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 3.9.1: Randlicht an Fenstern mit eigenem Scroll bleibt am Fensterrand (fest statt mitscrollend; backdrop-filter macht das Fenster zum Bezugsrahmen) */
+/* 3.9.3: Lücke im Randlicht an wischbaren Chip-Reihen als Maske (--gm aus app.js), Innenfläche XOR (Mitte + Randstreifen mit Lücke) = Ring mit Lücke */
+[data-rim-gap]::after, [data-rim-gap]::before { -webkit-mask: var(--gm); -webkit-mask-composite: xor, source-over, source-over, source-over; mask: var(--gm); mask-composite: exclude, add, add, add; }
 [data-rim-sc]::after, [data-rim-sc]::before { inset: var(--sy, 0px) calc(0px - var(--sx, 0px)) calc(0px - var(--sy, 0px)) var(--sx, 0px); }
 /* 3.9.1: Eingabe im Feld ohne zweiten Fokusrahmen (wurde oben/unten abgeschnitten → zwei weiße Striche), Cursor in Tagesfarbe */
 .field input:focus-visible, .field textarea:focus-visible { outline: none; }
 .field input, .field textarea { caret-color: var(--tone, #fff); }
 .mentor .mtot { font-size: 13px; color: var(--dim); margin-top: -12px; }
 .mentor .mtot b { color: #fff; font-weight: 700; }
+/* 3.9.3: Übung einstellen (Einheit, Gerät, Leergewicht), Gerätefrage, „Heute extra“ */
+.exbtns { display: flex; gap: 8px; flex: none; margin: -4px -4px 0 0; }
+.exbtns .platebtn { margin: 0; }
+.cfgbtn { position: relative; }
+.cfgbtn svg { width: 19px; height: 19px; }
+.cfgbtn.on { background: var(--tone); border-color: var(--tone); color: var(--tone-ink); }
+.cfgbtn .dot { position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 2px #000; }
+.ex-head .nm .tgt.gsub { padding-top: 6px; }
+.tag.xtag { margin: 0 0 0 8px; padding: 2px 8px; color: var(--fg); vertical-align: 1px; }
+.cfgbox { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 12px 16px; border-radius: 18px; }
+.cfgbox .eyebrow { margin-top: 4px; }
+.cfgbox .chips, .gearq .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cfgbox .pchip, .gearq .pchip { min-height: 34px; }
+.cfgbox .uswitch button { padding: 7px 16px; }
+.gearq { display: flex; flex-direction: column; gap: 12px; padding: 14px 12px 14px 12px; border-radius: 18px; }
+.gearq b { font-size: 15px; }
+.qbtn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--tone); color: var(--tone); background: transparent; font: 700 15px var(--body); display: grid; place-items: center; padding: 0; cursor: pointer; flex: none; }
+.bchip.wide { display: flex; width: 100%; height: 36px; align-self: stretch; }
+.bchip.wide .bc { width: 36px; height: 36px; }
+.bchip.wide span.t, .bchip.full span.t { flex: 1; min-width: 0; }
+.bchip.ask { border-color: var(--tone); padding-right: 3px; }
+.bchip .bpill { flex: none; padding: 5px 11px; border-radius: 999px; background: var(--tone); color: var(--tone-ink); font: 700 11px var(--mono); }
+.gearlist { display: flex; flex-direction: column; gap: 10px; }
+.gearopt { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,.14); background: transparent; color: var(--fg); font: inherit; cursor: pointer; }
+.gearopt.on { border-color: var(--tone); }
+.gearopt .gi { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); display: grid; place-items: center; flex: none; }
+.gearopt .gi:empty { visibility: hidden; }
+.gearopt .gi svg { width: 18px; height: 18px; }
+.gearopt > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.tgl.tone input:checked + i { background: var(--tone); border-color: var(--tone); }
+.form label.tgl small { display: block; font: 400 14px var(--body); color: var(--dim); margin-top: 3px; }
+.fsw { border: 1px solid rgba(255,255,255,.14); }
+.addex { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.form label.tgl { padding: 8px 0 4px; }
+.form label.tgl > span { font: 700 17px var(--body); }
+
+/* 3.9.3: Crew-Vergleich (Verlauf und Start) */
+.ddfield { display: flex; flex-direction: column; gap: 6px; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--dim); }
+.ddbox { position: relative; display: block; }
+.ddbox select { appearance: none; -webkit-appearance: none; padding-right: 40px; text-transform: none; letter-spacing: 0; font: 600 16px var(--body); }
+.ddbox svg { position: absolute; right: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); pointer-events: none; color: var(--fg); }
+.cleg { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.cleg button { border: 0; background: none; padding: 6px 0; min-height: 32px; display: inline-flex; align-items: center; gap: 7px; font: 600 14px var(--body); color: var(--fg); cursor: pointer; opacity: .85; }
+.cleg button i { width: 10px; height: 10px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 2px transparent; }
+.cleg button[aria-pressed="true"] { opacity: 1; }
+.cleg button[aria-pressed="true"] i { box-shadow: 0 0 0 2px #000, 0 0 0 3.5px var(--pc); }
+.cleg button.nodata { opacity: .45; }
+.cleg button.nodata i { background: transparent; border: 1.5px solid var(--pc); }
+.cleg .frbtn { border: 1px dashed rgba(255,255,255,.4); border-radius: 999px; padding: 0 12px; min-height: 32px; font-size: 13px; opacity: 1; }
+.ctab { display: flex; flex-direction: column; }
+.ctab .cth, .ctab .ctr { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--cols), minmax(58px, auto)); gap: 10px; align-items: center; }
+.ctab .cth { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--dim); padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.14); }
+.ctab .cth span:not(:first-child), .ctab .ctr > span:not(.who) { text-align: right; }
+.ctab .ctr { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); font: 600 15px var(--mono); }
+.ctab .ctr:last-child { border-bottom: 0; }
+.ctab .who { display: flex; align-items: center; gap: 10px; min-width: 0; font-family: var(--body); }
+.ctab .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daychips .dchip { gap: 7px; }
+.daychips .dchip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.progcard { display: flex; flex-direction: column; gap: 12px; }
+.vlist { display: flex; flex-direction: column; }
+.vrow { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); cursor: pointer; }
+.vrow .vt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrow input { position: absolute; opacity: 0; pointer-events: none; }
+.vrow .cbx { width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.45); display: grid; place-items: center; color: transparent; }
+.vrow .cbx svg { width: 16px; height: 16px; }
+.vrow input:checked + .cbx { background: #fff; border-color: #fff; color: #000; }
+.vrow input:disabled + .cbx { opacity: .9; }
+.vsheet { display: flex; flex-direction: column; gap: 12px; }
