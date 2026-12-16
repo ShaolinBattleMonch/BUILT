@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.3';
+const APP_VERSION = '3.9.4';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -858,7 +858,9 @@ function rebaseHist(s) {
 // zusammengelegte Übung (LIB_MOVE), Gerät im Plan, Standard der Bewegung. „ma“ wird je Bewegung zu Kabel oder Maschine.
 // Einzelkorrektur (Manu, 15.12.2026): Konzentrationscurls am 09.12.2026 waren Scott-Curls mit Kurzhantel.
 const HIST_FIX = [{ from: 'konzentrationscurls', date: '2026-12-09', to: 'scott-curls', g: 'kh' }];
-const histFix = (id, ts) => HIST_FIX.find(f => f.from === id && dateKey(ts) === f.date) || null;
+// 3.9.4: auch eigene Kopien (z. B. „konzentrationscurls-ab12cd“)
+const fixFrom = (f, id) => id === f.from || String(id || '').startsWith(f.from + '-');
+const histFix = (id, ts) => HIST_FIX.find(f => fixFrom(f, id) && dateKey(ts) === f.date) || null;
 function assignGear(s) {
   Object.keys(s.hist).forEach(p => {
     if (!PEOPLE.includes(p)) return;
@@ -1575,10 +1577,12 @@ function notices() {
 }
 function plan393() {
   const me = cfg.me, s = st();
-  if (!(s.hist[me]['scott-curls'] || []).some(h => dateKey(h.ts) === HIST_FIX[0].date)) return null;
+  // 3.9.4: Wadenheben unabhängig vom Curls-Eintrag vom 09.12. prüfen (vorher fehlte sonst der ganze Hinweis)
+  // Nur für die Crew, die am 09.12. trainiert hat (Manu und Robin), egal unter welcher Übung die Curls eingetragen sind
+  const curlsFixed = s.workouts.some(w => w.person === me && dateKey(w.ts) === HIST_FIX[0].date);
   const ks = ['crew', 'mine'].filter(k => k === 'crew' || s.mine[me]);
-  const has = id => ks.some(k => pdays(me, k).some(d => planOf(me, k)[d].exercises.some(x => x.id === id)));
-  const curls = has('konzentrationscurls'), waden = has('wadenheben') && myGear({ id: 'wadenheben', type: 'kg' }) !== 'pm';
+  const has = id => ks.some(k => pdays(me, k).some(d => planOf(me, k)[d].exercises.some(x => x.id === id || fixFrom({ from: id }, x.id) || (id === 'konzentrationscurls' && /konzentrationscurls/i.test(x.name || '')))));
+  const curls = curlsFixed && has('konzentrationscurls'), waden = has('wadenheben') && myGear({ id: 'wadenheben', type: 'kg' }) !== 'pm';
   if (!curls && !waden) return null;
   return { curls, waden, ks, text: [curls ? 'Scott-Curls mit Kurzhantel statt Konzentrationscurls fest in den Plan.' : '', waden ? 'Wadenheben stehend an der Maschine mit Scheiben. Dein bisheriger Verlauf zieht mit um, das Leergewicht fragt BUILT im nächsten Training ab.' : ''].filter(Boolean).join(' ') };
 }
@@ -1586,7 +1590,7 @@ function applyPlan393() {
   const f = plan393(); if (!f) return;
   const me = cfg.me;
   if (f.curls) f.ks.forEach(k => pdays(me, k).forEach(d => {
-    const cur = planOf(me, k)[d]; const j = cur.exercises.findIndex(x => x.id === 'konzentrationscurls'); if (j < 0) return;
+    const cur = planOf(me, k)[d]; const j = cur.exercises.findIndex(x => fixFrom(HIST_FIX[0], x.id) || /konzentrationscurls/i.test(x.name || '')); if (j < 0) return;
     const w = clone(cur), old = w.exercises[j], L = libGet('scott-curls');
     w.exercises.splice(j, 1, { ...old, id: 'scott-curls', name: L.name, cue: L.cue, video: L.video, muscles: { p: L.p.slice(), s: L.s.slice() }, gear: 'kh', replaces: old.id });
     const changes = diffPlan(cur, w, false);
