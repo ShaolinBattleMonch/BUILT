@@ -4,13 +4,20 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.4';
+const APP_VERSION = '3.9.5';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
 const V3_CHAT = true;
 const SB_KEY = 'sb_publishable_lRri8xqx8PzRR81-ZfarBg_sRJO9TSo';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'built.auth' } });
+/* 3.9.5: Sitzung nur im Vordergrund erneuern. iOS friert die App im Hintergrund ein; ein dabei abgebrochenes Erneuern
+   konnte das Erneuerungs-Token verbrauchen und abmelden. Abmeldungen werden ohne Inhalte auf dem Handy notiert (auth.log). */
+document.addEventListener('visibilitychange', () => { try { if (document.visibilityState === 'visible') sb.auth.startAutoRefresh(); else sb.auth.stopAutoRefresh(); } catch (e) { /* älterer Client */ } });
+sb.auth.onAuthStateChange(ev => {
+  if (ev !== 'SIGNED_OUT') return;
+  try { const k = 'hb.auth.log', L = JSON.parse(localStorage.getItem(k) || '[]'); L.push({ at: new Date().toISOString(), manual: typeof LOGOUT_MANUAL !== 'undefined' && LOGOUT_MANUAL, online: navigator.onLine !== false, vis: document.visibilityState }); localStorage.setItem(k, JSON.stringify(L.slice(-20))); } catch (e) { /* egal */ }
+});
 /* Personen: ich, dann meine Crew, dann Freunde. Kennung ist die Profil-ID, angezeigt wird der Name. */
 let PROFILES = (() => { try { return JSON.parse(localStorage.getItem('hb.profiles') || '{}'); } catch (e) { return {}; } })();
 let CREW = (() => { try { return JSON.parse(localStorage.getItem('hb.crew') || 'null'); } catch (e) { return null; } })();
@@ -581,6 +588,7 @@ const ICON = {
   lock: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
   cam: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  passkey: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.5"/><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14H11"/><circle cx="17" cy="13" r="2.5"/><path d="M17 15.5V21l1.5-1.2M17 18.5h1.5"/></svg>',
   key: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2.5 2.5"/></svg>',
   eye: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   img: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
@@ -1719,7 +1727,8 @@ function sync({ overlay = false, quiet = false } = {}) {
     try {
       if (navigator.onLine === false) throw { code: 'offline' };
       ui.set(4, 'Prüfe dein Konto …', '');
-      const { data: ses } = await sb.auth.getSession();
+      const { data: ses, error: sesErr } = await sb.auth.getSession();
+      if (sesErr && !/refresh|session|jwt/i.test(String(sesErr.message || '')) ) throw { code: 'network' };   // Netzfehler beim Erneuern: kein Abmelden
       if (!ses || !ses.session) throw { code: 'unauthorized' };
       if (ses.session.user && ses.session.user.email && LS.get('acct.email', '') !== ses.session.user.email) LS.set('acct.email', ses.session.user.email);
       if (await loadPeople()) invalidate();
@@ -1776,6 +1785,8 @@ function sync({ overlay = false, quiet = false } = {}) {
     } catch (err) {
       const code = (err && err.code) || 'server';
       syncError = code;
+      // Sitzung ungültig: neu anmelden, ohne die Daten auf dem Handy zu verlieren (gleiches Konto macht einfach weiter)
+      if (code === 'unauthorized' && cfg.me && !ONB.relogin) { ONB.relogin = true; ONB.step = 'email'; ONB.code = ''; ONB.err = ''; ONB.email = LS.get('acct.email', '') || ONB.email; setTimeout(pkConditional, 300); return { ok: false, code }; }
       const [t, s] = SYNC_ERR[code] || SYNC_ERR.server;
       if (overlay) await ui.error(t, s);
       else if (!quiet) toast(t);
@@ -1887,7 +1898,7 @@ async function unlocked(res) {
   VAULT.key = res.dk; VAULT.raw = res.raw;
   if (res.token) LS.set('vault.tok.' + cfg.me, res.token);
   if (res.gk) LS.set('gal.key.' + cfg.me, res.gk);
-  if (res.raw) ckAfterUnlock();
+  if (res.raw) { ckAfterUnlock(); pkSeal(); }
 }
 /* Umstellung eines alten Vaults (nur mit Code verschlüsselt) auf den Wiederherstellungsschlüssel */
 async function migrateVault(pin) {
@@ -3164,7 +3175,7 @@ async function deleteSpot(id, back = '#profil') {
 
 /* ---------- Oberfläche ---------- */
 let otherDayAsk = false;
-let view = '', verlaufTab = 'aktiv', notesFilter = 'Alle', builder = null, resetAsk = false, logoutAsk = false, pendingRender = false;
+let view = '', verlaufTab = 'aktiv', notesFilter = 'Alle', builder = null, resetAsk = false, logoutAsk = false, pendingRender = false, LOGOUT_MANUAL = false;
 const cal = { y: new Date().getFullYear(), m: new Date().getMonth(), sel: todayStr() };
 
 function toast(msg) {
@@ -3297,7 +3308,7 @@ function planTone() { return pkind() === 'crew' && !hasCrew() ? '' : DAY_TONE[bu
 function ovlWrap(inner, name) { const opening = name !== view && !OVL_VIEWS.includes(view); return `<div class="ovl${opening ? ' in' : ''}"${opening ? ' data-rim-fx' : ''} data-noswipe>${inner.replace(' id="head"', '')}</div>`; }
 function render() {
   const app = $('#app');
-  if (!cfg.me) { document.body.dataset.tone = ''; setPage(viewSetup(), ''); return; }
+  if (!cfg.me || ONB.relogin || ONB.post) { document.body.dataset.tone = ''; setPage(viewSetup(), ''); return; }
   if (ACCESS && ACCESS.access === false) { document.body.dataset.tone = ''; ONB.inv = true; setPage(viewInvite(), ''); return; }
   const h = decodeURIComponent(location.hash.slice(1)) || 'start';
   const [name, arg] = h.includes(':') ? [h.slice(0, h.indexOf(':')), h.slice(h.indexOf(':') + 1)] : [h, ''];
@@ -3486,7 +3497,7 @@ function viewStart() {
   const week = s.feed.filter(e => Date.now() - new Date(e.ts) < 7 * 864e5), feed = week.slice(0, 3);
   const kseg = hasCrew() && !draft ? `<div class="seg" role="group" aria-label="Plan"><button data-act="skind" data-v="mine" aria-pressed="${sk === 'mine'}">Mein Plan</button><button data-act="skind" data-v="crew" aria-pressed="${sk === 'crew'}">Crew-Plan</button></div>` : '';
   return `${install}${kseg}
-    <section class="hero">${main}</section>
+    <section class="hero">${main}</section>${pkCard()}
     <div class="rotation${rorder.length > 3 ? ' scroll' : ''}" aria-label="Deine Rotation">${rot}</div>
     ${syncLine()}
     <div class="sec-title"><h2>Neuigkeiten${week.length > 3 ? ` <span class="mono muted sec-n">3 von ${week.length}</span>` : ''}</h2>${s.feed.length ? '<a href="#verlauf">Alle</a>' : ''}</div>
@@ -4065,6 +4076,12 @@ function collectEntries() {
     if (it.swappedFrom && it.swappedFrom.id !== x.id) en.from = { id: it.swappedFrom.id, name: it.swappedFrom.name };
     return en;
   }).filter(en => en.sets.length || en.note);
+}
+function logoutSheet(off) {
+  sheet(`<div class="rowbetween"><span class="eyebrow">Konto</span><button type="button" class="iconbtn" data-act="logout-no" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>
+    <h2>${off ? 'Du bist offline' : 'Wirklich abmelden?'}</h2>
+    <p class="help" style="margin:0">${off ? 'Dein letztes Training ist noch nicht in deinem Konto gespeichert. Meldest du dich jetzt ab, geht es verloren. Warte am besten, bis du wieder Netz hast.' : 'Du kannst dich jederzeit wieder anmelden. Deine Trainings und Chats bleiben in deinem Konto.'}</p>
+    ${off ? `<button class="btn primary" data-act="logout-no">Abbrechen</button><button class="btn ghost danger" data-act="logout-yes">Trotzdem abmelden</button>` : `<button class="btn danger" data-act="logout-try">Abmelden</button><button class="btn ghost" data-act="logout-no">Abbrechen</button>`}`);
 }
 function sheet(inner) { $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`; }
 function finishSheet() {
@@ -5924,17 +5941,18 @@ function viewLegal(k) {
       <h3>Verbraucherstreitbeilegung</h3><p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
       <h3>Haftung für Inhalte</h3><p>Für Inhalte, die Nutzer teilen (Chats, Spots, Notizen, Profile), sind die jeweiligen Nutzer verantwortlich. Sobald wir von einem Rechtsverstoß erfahren, entfernen wir den Inhalt.</p>`],
     datenschutz: ['Datenschutz', `<h3>1. Verantwortlicher</h3><p>Siehe Impressum.<br>E-Mail: ${mail}</p>
-      <h3>2. Welche Daten wir verarbeiten</h3><p><b>Konto:</b> E-Mail-Adresse, Anzeigename, GymBuddy-ID, optional Profilbild, Wochenziel. <b>Training:</b> Pläne, Sätze, Gewichte, Notizen, Flammen, eigene Übungen. <b>Soziales:</b> Freundschaften, Crew-Mitgliedschaft, Reaktionen, Meldungen. <b>Chats, Spots und Vault</b> speichern wir nur verschlüsselt, wir können sie nicht lesen. Meldest du eine Nachricht, wird sie zur Prüfung lesbar mitgeschickt.</p>
+      <h3>2. Welche Daten wir verarbeiten</h3><p><b>Konto:</b> E-Mail-Adresse, Anzeigename, GymBuddy-ID, optional Profilbild, Wochenziel. <b>Training:</b> Pläne, Sätze, Gewichte, Notizen, Flammen, eigene Übungen. <b>Soziales:</b> Freundschaften, Crew-Mitgliedschaft, Reaktionen, Meldungen. <b>Studio:</b> Deinen Scheibensatz teilst du nur, wenn du ihn freigibst. Leergewichte von Maschinen gehören zum Gerät im Studio: Trägst du eins ein, sieht und nutzt es deine Crew für dieselbe Maschine. <b>Passkey:</b> Richtest du einen Passkey ein, speichern wir dessen öffentlichen Schlüssel, um deine Anmeldung zu prüfen. Face ID, Fingerabdruck oder PIN bleiben auf deinem Gerät, wir bekommen sie nie. Damit der Passkey auch deinen Vault öffnet, liegt dein Vault-Schlüssel zusätzlich verschlüsselt im Konto. Öffnen kann ihn nur dein Passkey. <b>Chats, Spots und Vault</b> speichern wir nur verschlüsselt, wir können sie nicht lesen. Meldest du eine Nachricht, wird sie zur Prüfung lesbar mitgeschickt.</p>
       <h3>3. Gesundheitsdaten</h3><p>Körpergewicht und Fortschrittsbilder im Vault sind Gesundheitsdaten (Art. 9 DSGVO). Wir speichern sie nur mit deiner ausdrücklichen Einwilligung, die du jederzeit unter Einstellungen → Privatsphäre widerrufen kannst. Dein Körpergewicht sehen andere nur, wenn du es freigibst.</p>
       <h3>4. Rechtsgrundlagen</h3><p>Vertrag (Art. 6 Abs. 1 lit. b DSGVO) für Konto, Training und Buddys; Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a DSGVO) für Gesundheitsdaten und Nutzungsstatistik; berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO) für Sicherheit, Missbrauchsschutz und Fehlerprotokolle ohne Inhalte.</p>
       <h3>5. Dienstleister</h3><p><b>Supabase</b> (Datenbank, Anmeldung, Dateispeicher), Server in Frankfurt am Main (EU). <b>Brevo</b> (Sendinblue GmbH, Berlin) verschickt die Anmelde-Codes per E-Mail. <b>GitHub Pages</b> (GitHub Inc., USA) liefert die App-Dateien aus; dabei verarbeitet GitHub technisch deine IP-Adresse. <b>ImprovMX</b> (ImprovMX Inc., Dover, USA) leitet E-Mails an ${esc(LEGAL.mail)} an unser Postfach weiter; die Mails werden in Frankreich (Paris) angenommen und nach der Zustellung gelöscht. Für Übermittlungen außerhalb der EU gelten die EU-Standardvertragsklauseln.</p>
       <h3>6. Speicherdauer</h3><p>Chats 30 Tage, Spots bis sie gesehen wurden, höchstens 30 Tage. Nutzungsstatistik 90 Tage, Fehlerprotokolle 30 Tage. Trainingsdaten, bis du sie oder dein Konto löschst. Nach einem Löschantrag wird dein Konto nach 30 Tagen endgültig gelöscht.</p>
       <h3>7. Kein Tracking</h3><p>Keine Werbung, keine fremden Analyse-Tools, keine Weitergabe an Dritte. Die Nutzungsstatistik ist freiwillig, anonym und enthält keine Inhalte.</p>
-      <h3>8. Deine Rechte</h3><p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit (Export unter „Deine Daten“), Widerspruch und Widerruf von Einwilligungen. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Unabhängigen Landeszentrum für Datenschutz Schleswig-Holstein.</p>`],
+      <h3>8. Deine Rechte</h3><p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit (Export unter „Deine Daten“), Widerspruch und Widerruf von Einwilligungen. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Unabhängigen Landeszentrum für Datenschutz Schleswig-Holstein.</p>
+      <h3>9. Auf deinem Gerät</h3><p>BUILT speichert deine Anmeldung, deine Einstellungen, deinen Verlauf und noch nicht gesendete Einträge im Speicher der App auf deinem Handy, damit sie auch offline funktioniert. Vault-Bilder liegen dort nur verschlüsselt. Das ist für die App technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG). Beim Abmelden werden Anmeldung und Verlauf vom Handy entfernt.</p><h3>10. Mindestalter</h3><p>BUILT ist erst ab 16 Jahren. Bei der Anmeldung bestätigst du dein Alter.</p>`],
     nutzung: ['Nutzungsbedingungen', `<h3>Respekt</h3><p>Keine Beleidigungen, keine Hetze, keine verbotenen Symbole oder Kürzel, weder im Namen noch in Chats, Notizen oder Spots.</p>
       <h3>Melden und Sperren</h3><p>Gemeldete Inhalte werden geprüft. Wer gegen die Regeln verstößt, kann gesperrt werden.</p>
       <h3>Training</h3><p>BUILT ersetzt keine Trainer- oder ärztliche Beratung. Du trainierst auf eigene Verantwortung.</p>
-      <h3>Konto</h3><p>Ein Konto pro Person. Du kannst es jederzeit unter „Deine Daten“ löschen.</p>`],
+      <h3>Konto</h3><p>Ab 16 Jahren. Ein Konto pro Person. Du kannst es jederzeit unter „Deine Daten“ löschen.</p>`],
     lizenzen: ['Lizenzen', `<h3>Unbounded</h3><p>Copyright The Unbounded Project Authors. SIL Open Font License 1.1.</p>
       <h3>Geist und Geist Mono</h3><p>Copyright The Geist Project Authors. SIL Open Font License 1.1.</p>
       <h3>supabase-js</h3><p>Copyright Supabase. MIT License.</p>
@@ -5977,7 +5995,6 @@ function savePlates(u, list, share) {
   addEvent('plates', { kg: cur.kg, lb: cur.lb, share: sh }, 'Scheibensatz', { private: !sh });
 }
 function viewSettings() {
-  const waiting = pending.filter(p => !seenIds.has(p.id)).length;
   const hasVault = !!vmeta();
   return `<h1 class="display" style="font-size:30px">Einstellungen</h1>
     <div class="secl">Profil</div>
@@ -5992,30 +6009,20 @@ function viewSettings() {
       <button class="row" data-act="v-export">Backup als Datei<span class="v">sichern</span></button>
       <a class="row" href="#vault-wiederherstellen">Mit anderem Schlüssel wiederherstellen<span class="v">ersetzen</span></a>` : `<a class="row" href="#vault">Vault einrichten<span class="v">Code festlegen</span></a>
       <a class="row" href="#vault-wiederherstellen">Vault wiederherstellen<span class="v">mit Schlüssel</span></a>`}
-      <label class="row">Backup-Datei laden<span class="v">Datei wählen</span><input type="file" id="v-import" accept="application/json,.json" hidden></label>
     </div>
     <div class="secl">Konto</div>
     <div class="rows glass">
       <div class="row">E-Mail<span class="v">${esc(LS.get('acct.email', '') || '–')}</span></div>
+      ${pkRow()}
       ${PROFILES[cfg.me] && PROFILES[cfg.me].buddy_id ? `<button class="row" data-act="acct-copy">Buddy-ID<span class="v mono">#${esc(PROFILES[cfg.me].buddy_id)}</span></button>` : ''}
       <label class="row tgl" style="cursor:pointer"><span>Körpergewicht mit Buddys teilen</span><input type="checkbox" role="switch" id="share-w" ${(PROFILES[cfg.me] || {}).share_weight ? 'checked' : ''}><i aria-hidden="true"></i></label>
-      <div class="row">Letzter Sync<span class="v">${lastSync ? fmtDate(lastSync) + ', ' + fmtTime(lastSync) : '–'}</span></div>
-      <div class="row">Einträge<span class="v">${events.length} synchronisiert, ${waiting} wartend</span></div>
     </div>
     ${ACCESS && ACCESS.admin ? `<div class="secl">Testphase</div><div class="rows glass"><a class="row" href="#einladungen">Einladungen<span class="v">${INV.list ? `${INV.list.filter(x => !x.used_at && new Date(x.expires_at) > Date.now()).length} offen` : '›'}</span></a></div>` : ''}
     <div class="secl">Daten und Hilfe</div>
     <div class="rows glass"><a class="row" href="#privatsphaere">Privatsphäre<span class="v">›</span></a><a class="row" href="#daten">Deine Daten<span class="v">Export, Löschen</span></a><a class="row" href="#feedback">Feedback geben<span class="v">›</span></a></div>
     <div class="secl">Über BUILT</div>
     <div class="rows glass"><a class="row" href="#ueber">Impressum, Datenschutz, Lizenzen<span class="v">Version ${APP_VERSION}</span></a></div>
-    <div class="secl">Gerät</div>
-    <section class="card"><b>Daten auf diesem Handy zurücksetzen</b>
-      <span class="small muted">Löscht nur die Kopie des Trainingslogs auf diesem Handy. Beim nächsten Sync wird alles aus deinem Konto neu geladen. Der Vault bleibt erhalten.${waiting ? ` <b>${waiting} noch nicht gesendete Einträge gehen dabei verloren.</b>` : ''}</span>
-      ${resetAsk ? `<div class="btnrow"><button class="btn small danger" data-act="reset-yes">Ja, zurücksetzen</button><button class="btn small ghost" data-act="reset-no">Abbrechen</button></div>` : `<button class="btn danger" data-act="reset-ask">Zurücksetzen</button>`}
-    </section>
-    <section class="card"><b>Abmelden</b>
-      <span class="small muted">Meldet dieses Handy von deinem Konto ab und entfernt deine Trainingsdaten und Chats von diesem Handy. In deinem Konto bleibt alles erhalten. Der Vault bleibt verschlüsselt auf dem Handy.${waiting ? ` <b>${waiting} noch nicht gesendete Einträge gehen dabei verloren.</b>` : ''}</span>
-      ${logoutAsk ? `<div class="btnrow"><button class="btn small danger" data-act="logout-yes">Ja, abmelden</button><button class="btn small ghost" data-act="logout-no">Abbrechen</button></div>` : `<button class="btn danger" data-act="logout-ask">Abmelden</button>`}
-    </section>`;
+    <button class="btn danger" data-act="logout-ask" style="margin-top:4px">Abmelden</button>`;
 }
 const musOpen = new Set();
 document.addEventListener('toggle', e => { const d = e.target; if (d && d.matches && d.matches('details.mus')) { if (d.open) musOpen.add(d.dataset.ex); else musOpen.delete(d.dataset.ex); } }, true);
@@ -6027,17 +6034,158 @@ function vaultCloudText() {
   if (c.err) return c.err === 'network' || c.err === 'offline' ? 'offline, folgt' : 'zuletzt fehlgeschlagen';
   return `${c.n} ${c.n === 1 ? 'Bild' : 'Bilder'} · ${fmtDate(c.at)}, ${fmtTime(c.at)}`;
 }
+/* ---------- Passkey (ab 3.9.5) ----------
+   Anmelden ohne Code: Supabase prüft den Passkey (zweistufig: Anfrage holen, selbst ans Handy stellen, Antwort prüfen).
+   Dabei fragt BUILT über die PRF-Erweiterung zusätzlich ein Geheimnis ab, das nur dieser Passkey liefert und das das Handy
+   nie verlässt. Damit öffnet sich das „Schloss“: je Passkey ein Schlüsselpaar (ECDH P-256). Der öffentliche Teil liegt im
+   Konto (Vault-Sicherung, Eintrag „k-pk.…“), der private nur mit dem Geheimnis verschlüsselt. Ist der Vault offen, legt
+   BUILT den Vault-Schlüssel still in jedes Schloss, das ihn noch nicht hat. Eine Passkey-Anmeldung öffnet so auch Vault
+   und Chats, auf jedem Gerät mit demselben Passwortmanager. Ohne PRF (z. B. Firefox Android) klappt nur die Anmeldung. */
+const PK_SALT = new TextEncoder().encode('BUILT vault v1');
+const pkOK = () => !!(window.PublicKeyCredential && navigator.credentials && sb.auth.passkey);
+const b64ue = buf => b64e(new Uint8Array(buf)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64ud = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return b64d(s).buffer; };
+function pkCreateOpts(o) {
+  if (PublicKeyCredential.parseCreationOptionsFromJSON) return PublicKeyCredential.parseCreationOptionsFromJSON(o);
+  return Object.assign({}, o, { challenge: b64ud(o.challenge), user: Object.assign({}, o.user, { id: b64ud(o.user.id) }), excludeCredentials: (o.excludeCredentials || []).map(c => Object.assign({}, c, { id: b64ud(c.id) })) });
+}
+function pkGetOpts(o) {
+  if (PublicKeyCredential.parseRequestOptionsFromJSON) return PublicKeyCredential.parseRequestOptionsFromJSON(o);
+  return Object.assign({}, o, { challenge: b64ud(o.challenge), allowCredentials: (o.allowCredentials || []).map(c => Object.assign({}, c, { id: b64ud(c.id) })) });
+}
+// Antworten für Supabase. Das PRF-Ergebnis bleibt bewusst auf dem Handy (clientExtensionResults leer).
+const pkRegJSON = c => ({ id: c.id, rawId: c.id, type: 'public-key', authenticatorAttachment: c.authenticatorAttachment || undefined, clientExtensionResults: {},
+  response: { attestationObject: b64ue(c.response.attestationObject), clientDataJSON: b64ue(c.response.clientDataJSON), transports: c.response.getTransports ? c.response.getTransports() : undefined } });
+const pkAuthJSON = c => ({ id: c.id, rawId: c.id, type: 'public-key', authenticatorAttachment: c.authenticatorAttachment || undefined, clientExtensionResults: {},
+  response: { authenticatorData: b64ue(c.response.authenticatorData), clientDataJSON: b64ue(c.response.clientDataJSON), signature: b64ue(c.response.signature), userHandle: c.response.userHandle ? b64ue(c.response.userHandle) : undefined } });
+const pkPrf = c => { try { const r = c.getClientExtensionResults().prf; return r && r.results && r.results.first ? new Uint8Array(r.results.first) : null; } catch (e) { return null; } };
+const pkRowId = credId => 'k-pk.' + String(credId).slice(0, 24);
+async function pkAes(bytes, info) {
+  const base = await crypto.subtle.importKey('raw', bytes, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode('built-passkey-v1'), info: new TextEncoder().encode(info) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const pkTag = async raw => b64e(new Uint8Array(await crypto.subtle.digest('SHA-256', raw))).slice(0, 12);
+// Schloss zu einem Passkey anlegen (falls es fehlt). Braucht das PRF-Geheimnis, nicht den Vault.
+async function pkLock(uid, credId, prf) {
+  const id = pkRowId(credId);
+  const cur = await sb.from('vault').select('id').eq('user_id', uid).eq('id', id).maybeSingle();
+  if (cur.error) throw sbErr(cur.error);
+  if (cur.data) return;
+  const kp = await crypto.subtle.generateKey(ECDH_P, true, ['deriveBits']);
+  const pub = b64e(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)));
+  const enc = await encJSON(await pkAes(prf, 'schloss'), await crypto.subtle.exportKey('jwk', kp.privateKey));
+  const r = await sb.from('vault').upsert({ user_id: uid, id, created: new Date().toISOString(), body: JSON.stringify({ id, pub, iv: enc.iv, ct: b64e(enc.ct) }) }, { onConflict: 'user_id,id' });
+  if (r.error) throw sbErr(r.error);
+  pkSeal();
+}
+// Mit offenem Vault: den Vault-Schlüssel in jedes Schloss legen, das ihn (in dieser Fassung) noch nicht hat. Ohne Face ID.
+let pkSealing = null;
+function pkSeal() {
+  if (!VAULT.raw || !cfg.me || cfg.key !== 'supabase' || pkSealing) return pkSealing;
+  const raw = VAULT.raw, me = cfg.me;
+  pkSealing = (async () => {
+    try {
+      const tag = await pkTag(raw);
+      const r = await sb.from('vault').select('id,body').eq('user_id', me).like('id', 'k-pk.%');
+      if (r.error || !r.data) return;
+      for (const row of r.data) {
+        const b = JSON.parse(row.body);
+        if (b.seal && b.seal.tag === tag) continue;
+        const eph = await crypto.subtle.generateKey(ECDH_P, true, ['deriveBits']);
+        const pub = await crypto.subtle.importKey('raw', b64d(b.pub), ECDH_P, false, []);
+        const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, eph.privateKey, 256));
+        const enc = await encBytes(await pkAes(bits, 'vault'), raw);
+        b.seal = { tag, epub: b64e(new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey))), iv: enc.iv, ct: b64e(enc.ct) };
+        await sb.from('vault').update({ body: JSON.stringify(b) }).eq('user_id', me).eq('id', row.id);
+      }
+    } catch (e) { /* beim nächsten Öffnen erneut */ } finally { pkSealing = null; }
+  })();
+  return pkSealing;
+}
+// Nach einer Passkey-Anmeldung: Vault-Schlüssel aus dem Schloss holen (oder null)
+async function pkOpen(uid, credId, prf) {
+  const r = await sb.from('vault').select('body').eq('user_id', uid).eq('id', pkRowId(credId)).maybeSingle();
+  if (r.error || !r.data) return null;
+  try {
+    const b = JSON.parse(r.data.body); if (!b.seal) return null;
+    const jwk = await decJSON(await pkAes(prf, 'schloss'), b.iv, b64d(b.ct));
+    const priv = await crypto.subtle.importKey('jwk', jwk, ECDH_P, false, ['deriveBits']);
+    const epub = await crypto.subtle.importKey('raw', b64d(b.seal.epub), ECDH_P, false, []);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: epub }, priv, 256));
+    return await decBytes(await pkAes(bits, 'vault'), b.seal.iv, b64d(b.seal.ct));
+  } catch (e) { return null; }
+}
+// Passkey einrichten (angemeldet). Liefert true, wenn er gespeichert ist.
+async function pkRegister(uid) {
+  const s = await sb.auth.passkey.startRegistration();
+  if (s.error) throw s.error;
+  const pk = pkCreateOpts(s.data.options);
+  pk.extensions = Object.assign({}, pk.extensions, { prf: { eval: { first: PK_SALT } } });
+  const c = await navigator.credentials.create({ publicKey: pk });
+  const v = await sb.auth.passkey.verifyRegistration({ challengeId: s.data.challenge_id, credential: pkRegJSON(c) });
+  if (v.error) throw v.error;
+  LS.set('pk.has.' + uid, true); LS.set('pk.offer', false);
+  const prf = pkPrf(c);   // iPhone liefert das Geheimnis schon beim Einrichten, Android oft erst bei der ersten Anmeldung
+  if (prf) { try { await pkLock(uid, c.id, prf); } catch (e) { /* folgt bei der nächsten Passkey-Anmeldung */ } }
+  return true;
+}
+// Mit Passkey anmelden. mediation 'conditional' = Vorschlag über der Tastatur. Liefert { uid, raw } (raw = Vault-Schlüssel oder null).
+let pkAbort = null;
+async function pkLogin(mediation) {
+  if (pkAbort) { try { pkAbort.abort(); } catch (e) {} }
+  const ac = new AbortController(); pkAbort = ac;
+  const s = await sb.auth.passkey.startAuthentication({ options: {} });
+  if (s.error) throw s.error;
+  const pk = pkGetOpts(s.data.options);
+  pk.extensions = Object.assign({}, pk.extensions, { prf: { eval: { first: PK_SALT } } });
+  const c = await navigator.credentials.get({ publicKey: pk, signal: ac.signal, ...(mediation ? { mediation } : {}) });
+  if (pkAbort === ac) pkAbort = null;
+  const v = await sb.auth.passkey.verifyAuthentication({ challengeId: s.data.challenge_id, credential: pkAuthJSON(c) });
+  if (v.error) throw v.error;
+  const { data: u } = await sb.auth.getUser(); const uid = u && u.user && u.user.id;
+  if (!uid) throw new Error('Anmeldung fehlgeschlagen');
+  LS.set('pk.has.' + uid, true);
+  const prf = pkPrf(c); let raw = null;
+  if (prf) { try { raw = await pkOpen(uid, c.id, prf); if (!raw) await pkLock(uid, c.id, prf); } catch (e) { /* Anmeldung zählt trotzdem */ } }
+  return { uid, raw };
+}
+// Vorschlag über der Tastatur auf dem E-Mail-Screen (wenn der Browser das kann)
+async function pkConditional() {
+  try {
+    if (!pkOK() || !PublicKeyCredential.isConditionalMediationAvailable || !(await PublicKeyCredential.isConditionalMediationAvailable())) return;
+    const res = await pkLogin('conditional');
+    await onbPasskeyDone(res);
+  } catch (e) { /* abgebrochen oder ersetzt */ }
+}
+async function onbPasskeyDone(res) {
+  ONB.busy = true; ONB.err = ''; ONB.pk = res; render();
+  try { await onbAfterLogin(); } catch (e) { ONB.busy = false; ONB.err = sbMsg(e); render(); }
+}
+// Einstellungen: Zeile im Konto
+function pkRow() {
+  if (!pkOK()) return '';
+  return LS.get('pk.has.' + cfg.me, false) ? `<div class="row">Passkey<span class="v">eingerichtet</span></div>` : `<button class="row" data-act="pk-setup">Passkey<span class="v">Einrichten ›</span></button>`;
+}
+// Start: einmalige Karte nach einer Anmeldung mit Code
+function pkCard() {
+  if (!pkOK() || !LS.get('pk.offer', false) || LS.get('pk.has.' + cfg.me, false)) return '';
+  return `<section class="card glass pkcard"><span class="pkcard-ic">${ICON.passkey.replace(/18/g, '30')}</span><span class="pkcard-tx"><span style="display:flex;flex-direction:column"><b>Passkey einrichten?</b><span class="small muted">Beim nächsten Mal bist du ohne Code sofort drin.</span></span><span style="display:flex;gap:8px"><button class="btn small primary" data-act="pk-setup" style="width:auto;padding:0 16px">Einrichten</button><button class="btn small ghost" data-act="pk-later" style="width:auto;padding:0 16px">Nicht jetzt</button></span></span></section>`;
+}
+const pkErrText = e => (e && e.name === 'NotAllowedError') || /abort/i.test(String(e && (e.name || e.message))) ? '' : 'Das hat nicht geklappt. Bitte später noch einmal.';
 /* ---------- Anmeldung (ab 3.0) ----------
-   E-Mail → 6-stelliger Code → (einmalig: Übernahme des alten Profils) → Zu dir → Wochenziel → Datenschutz → Buddy-ID.
+   Willkommen → E-Mail (oder Passkey) → 6-stelliger Code → (Testphase: Einladung) → Zu dir → Wochenziel → Datenschutz
+   → Passkey einrichten → Buddy-ID. Bestehende Konten überspringen das Onboarding und landen nach „Chats entsperren“ auf Start.
    Der Fortschritt liegt in ONB und überlebt ein Neuladen. Fertig ist man, wenn cfg.me gesetzt ist. */
-const ONB = Object.assign({ step: 'welcome', email: '', code: '', err: '', busy: false, legacy: null, claim: null, name: '', goal: 3, ok: false, buddy: '' }, LS.get('onb', {}));
-const onbSave = () => LS.set('onb', { step: ONB.step, email: ONB.email, claim: ONB.claim, name: ONB.name, goal: ONB.goal, buddy: ONB.buddy, inv: ONB.inv, inviter: ONB.inviter });
-const onbGo = step => { ONB.step = step; ONB.err = ''; ONB.busy = false; onbSave(); render(); setTimeout(() => { const i = $('#onb-in'); if (i) i.focus(); }, 60); };
+const ONB = Object.assign({ step: 'welcome', email: '', code: '', err: '', busy: false, legacy: null, name: '', goal: 3, ok: false, age: false, buddy: '', post: false, queue: [], pk: null, pin: '', pin1: '' }, LS.get('onb', {}));
+if (['invok', 'claim', 'claimok', 'unlock', 'rkey', 'newpin', 'age'].includes(ONB.step)) ONB.step = ONB.uid ? 'profile' : 'welcome';   // alte bzw. nur flüchtige Schritte
+const onbSave = () => LS.set('onb', { step: ONB.step, email: ONB.email, name: ONB.name, goal: ONB.goal, buddy: ONB.buddy, inv: ONB.inv, inviter: ONB.inviter, uid: ONB.uid });
+const onbGo = step => { ONB.step = step; ONB.err = ''; ONB.busy = false; ONB.pin = ''; onbSave(); render(); setTimeout(() => { const i = $('#onb-in'); if (i) i.focus(); }, 60); if (step === 'email') pkConditional(); };
 // 2.2.1-Gerät: cfg.me war ein Name („Manu“). Alte Einstellungen für die Übernahme beiseitelegen.
 (() => { if (cfg.me && cfg.me.length < 20) { LS.set('legacy.cfg', { name: cfg.me, url: cfg.url, key: cfg.key }); cfg = { me: null }; LS.set('cfg', cfg); } })();
 const onbSegs = (n, total = 6) => `<div class="segs" role="progressbar" aria-label="Schritt ${n} von ${total}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n - 1}">${Array.from({ length: total }, (_, i) => `<i class="${i + 1 < n ? 'on' : i + 1 === n ? 'cur' : ''}"></i>`).join('')}</div>`;
-// Mit Einladungsschritt sind es 7 Schritte, ab „Zu dir“ verschiebt sich die Zählung um eins
-const onbHead = (back, n) => `<div class="onb-head">${back ? `<button class="iconbtn" data-act="onb-back" data-v="${back}" aria-label="Zurück">${ICON.left}</button>` : ''}${n ? onbSegs(ONB.inv && n >= 3 ? n + 1 : n, ONB.inv ? 7 : 6) : `<span class="eyebrow" style="flex:1">Einmalig</span>`}</div>`;
+// 7 Schritte, mit Einladungsschritt 8; ab „Zu dir“ verschiebt sich die Zählung dann um eins. Ohne Passkey-Unterstützung einer weniger.
+const onbTotal = () => (pkOK() ? 7 : 6) + (ONB.inv ? 1 : 0);
+const onbHead = (back, n) => `<div class="onb-head">${back ? `<button class="iconbtn" data-act="onb-back" data-v="${back}" aria-label="Zurück">${ICON.left}</button>` : ''}${n ? onbSegs(ONB.inv && n >= 3 ? n + 1 : n, onbTotal()) : '<span style="flex:1"></span>'}</div>`;
 const onbErr = () => ONB.err ? `<div class="err" role="alert">${esc(ONB.err)}</div>` : '';
 const onbBtn = (act, label, dis) => `<button class="btn primary" data-act="${act}" ${dis || ONB.busy ? 'disabled' : ''}>${ONB.busy ? 'Moment …' : label}</button>`;
 function viewSetup() {
@@ -6045,34 +6193,18 @@ function viewSetup() {
   if (s === 'welcome') return `<div class="onb onb-welcome"><div class="onb-body center">
       <img src="flammen/flamme-hero-woche.webp" alt="" class="onb-hero"><h1 class="display" style="font-size:64px;letter-spacing:-.04em">BUILT</h1>
       <p class="muted" style="margin:0;max-width:280px">Trainiere mit deiner Crew. Halte jeden Satz fest. Halte die Flamme am Brennen.</p></div>
-    <div class="onb-cta"><p>Kein Passwort nötig. Du bekommst einen Code per Mail.</p><button class="btn primary" data-act="onb-go" data-v="email">${ICON.mail || ''}Mit E-Mail fortfahren</button>
+    <div class="onb-cta"><button class="btn primary" data-act="onb-go" data-v="email">Los geht's</button>
       <div class="onb-legal"><a href="#rechtliches:impressum">Impressum</a><a href="#rechtliches:datenschutz">Datenschutz</a></div></div></div>`;
   if (s === 'email') return `<div class="onb">${onbHead('welcome', 1)}<div class="onb-body">
       <h1 class="display">Wie lautet deine E-Mail?</h1><p class="muted" style="margin:-8px 0 0">Deine Adresse sieht niemand außer dir, auch deine Freunde nicht.</p>
-      <label class="lbl"><input class="inp" id="onb-in" type="email" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse" value="${esc(ONB.email)}" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" data-onb="email"></label>${onbErr()}</div>
-    <div class="onb-cta"><p>Neu hier oder schon dabei: Der Weg ist derselbe.</p>${onbBtn('onb-send', 'Code senden')}</div></div>`;
+      <label class="lbl"><input class="inp" id="onb-in" type="email" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse" value="${esc(ONB.email)}" autocomplete="username webauthn" inputmode="email" autocapitalize="off" spellcheck="false" data-onb="email"></label>${onbErr()}</div>
+    <div class="onb-cta">${onbBtn('onb-send', 'Code senden')}${pkOK() ? `<div class="onb-links" style="justify-content:center"><button class="lnk pklink" data-act="onb-pk" ${ONB.busy ? 'disabled' : ''}>Ich habe einen Passkey${ICON.passkey}</button></div>` : ''}</div></div>`;
   if (s === 'code') return `<div class="onb">${onbHead('email', 2)}<div class="onb-body">
       <h1 class="display">Code eingeben</h1><p class="muted" style="margin:-8px 0 0">Wir haben einen Code an <b style="color:var(--fg)">${esc(ONB.email)}</b> geschickt. Er ist 10 Minuten gültig.</p>
       <label class="otpwrap"><span class="otpboxes" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<span class="codebox${i === ONB.code.length ? ' cur' : ''}">${esc(ONB.code[i] || '')}</span>`).join('')}</span>
-        <input id="onb-in" class="otp" data-onb="code" value="${esc(ONB.code)}" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-stelliger Code"></label>${onbErr()}
-      <div class="onb-links"><button class="lnk" data-act="onb-send">Code erneut senden</button><button class="lnk" data-act="onb-go" data-v="email">Andere E-Mail</button></div></div>
-    <div class="onb-cta">${onbBtn('onb-verify', 'Weiter', ONB.code.length !== 6)}</div></div>`;
+        <input id="onb-in" class="otp" data-onb="code" value="${esc(ONB.code)}" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-stelliger Code" ${ONB.busy ? 'disabled' : ''}></label>${ONB.busy ? '<p class="small muted" style="margin:0">Prüfe Code …</p>' : onbErr()}
+      <div class="onb-links"><button class="lnk" data-act="onb-send">Code erneut senden</button><button class="lnk" data-act="onb-go" data-v="email">Andere E-Mail</button></div></div></div>`;
   if (s === 'invite') return viewInvite();
-  if (s === 'invok') return `<div class="onb"><div class="onb-head">${onbSegs(3, 7)}</div><div class="onb-body">
-      <h1 class="display">Du bist dabei</h1>
-      <section class="card glass" style="flex-direction:row;align-items:center;gap:12px"><span class="av" style="width:40px;height:40px;font-size:16px;background:#7d7740">${esc((ONB.inviter || '?')[0].toUpperCase())}</span><span style="display:flex;flex-direction:column"><b>Du bist jetzt Buddy von ${esc(ONB.inviter || 'Manu')}</b><span class="small muted">Über ${esc(ONB.inviter || 'Manu')} findest du auch die Crew.</span></span></section></div>
-    <div class="onb-cta"><button class="btn primary" data-act="onb-invok">Weiter</button></div></div>`;
-  if (s === 'claim') return `<div class="onb">${onbHead('', 0)}<div class="onb-body">
-      <h1 class="display">Schon mit BUILT trainiert?</h1><p class="muted" style="margin:0">Wenn du BUILT schon vor den Konten benutzt hast, holst du dir hier alles zurück: Trainings, Pläne, Notizen, Vault und Chats.</p>
-      <label class="lbl">Übernahme-Code<input class="inp mono" id="onb-in" data-onb="claim" placeholder="z. B. 7KQ2 M9XA" autocapitalize="characters" autocomplete="off" spellcheck="false" style="letter-spacing:.12em;text-transform:uppercase"></label>
-      <p class="small muted" style="margin:0">Der Code funktioniert nur einmal.</p>${onbErr()}</div>
-    <div class="onb-cta">${onbBtn('onb-claim', 'Übernehmen')}<button class="btn ghost" data-act="onb-go" data-v="profile">Nein, neu starten</button></div></div>`;
-  if (s === 'claimok') { const c = ONB.claim || {}; const li = (t, x) => `<div class="onb-li">${ICON.check}<span><b>${t}</b> <span class="muted">${x}</span></span></div>`;
-    return `<div class="onb">${onbHead('', 0)}<div class="onb-body">
-      <h1 class="display">Willkommen zurück, ${esc(c.name || '')}</h1>
-      <section class="card">${li(`${c.workouts || 0} Trainings`, 'mit Plänen, Notizen und Körpergewicht')}${c.vault || c.gallery ? li('Vault und Galerie', 'öffnest du mit deinem bisherigen Code') : ''}${c.chats ? li('Chats', 'werden beim ersten Öffnen neu verschlüsselt') : ''}${li('Crew', c.crew ? 'steht, ihr seid wieder zusammen' : 'sobald dein Buddy seinen Code eingegeben hat')}</section>
-      <p class="small muted" style="margin:0">Name und Profilbild sind schon eingetragen. Du kannst sie im nächsten Schritt ändern.</p></div>
-    <div class="onb-cta"><button class="btn primary" data-act="onb-go" data-v="profile">Weiter</button></div></div>`; }
   if (s === 'profile') { const n = ONB.name.trim(), okN = nameOk(ONB.name);
     return `<div class="onb">${onbHead('', 3)}<div class="onb-body">
       <h1 class="display">Zu dir</h1>
@@ -6089,21 +6221,47 @@ function viewSetup() {
       <h1 class="display">Deine Daten bleiben deine</h1>
       <section class="card onb-facts"><div><b>Gespeichert in der EU.</b> <span class="muted">Server in Frankfurt.</span></div><div><b>Chats, Spots und Vault verschlüsselt.</b> <span class="muted">Nur du und die Empfänger können sie lesen.</span></div><div><b>Kein Tracking, keine Werbung.</b></div><div><b>Export und Löschen</b> <span class="muted">jederzeit in den Einstellungen.</span></div></section>
       <p class="small muted" style="margin:0">Körpergewicht und Vault-Bilder gelten als Gesundheitsdaten. Dafür fragen wir dich gesondert, sobald du sie zum ersten Mal nutzt.</p>
-      <label class="chk onb-chk"><input type="checkbox" data-onb="ok" ${ONB.ok ? 'checked' : ''}><span>Ich habe die <a href="#rechtliches:datenschutz">Datenschutzerklärung</a> und die <a href="#rechtliches:nutzung">Nutzungsbedingungen</a> gelesen und bin einverstanden.</span></label>${onbErr()}</div>
-    <div class="onb-cta"><p>Danach bekommst du deine GymBuddy-ID.</p>${onbBtn('onb-privacy', 'Konto erstellen', !ONB.ok)}</div></div>`;
-  if (s === 'buddy') return `<div class="onb">${onbHead('', 6)}<div class="onb-body">
+      <label class="chk onb-chk"><input type="checkbox" data-onb="ok" ${ONB.ok ? 'checked' : ''}><span>Ich habe die <a href="#rechtliches:datenschutz">Datenschutzerklärung</a> und die <a href="#rechtliches:nutzung">Nutzungsbedingungen</a> gelesen und bin einverstanden.</span></label>
+      <label class="chk onb-chk"><input type="checkbox" data-onb="age" ${ONB.age ? 'checked' : ''}><span>Ich bin mindestens 16 Jahre alt.</span></label>${onbErr()}</div>
+    <div class="onb-cta"><p>Danach bekommst du deine GymBuddy-ID.</p>${onbBtn('onb-privacy', 'Konto erstellen', !ONB.ok || !ONB.age)}</div></div>`;
+  if (s === 'passkey') return `<div class="onb">${onbHead('', 6)}<div class="onb-body">
+      <h1 class="display">Schneller zurück</h1><p class="muted" style="margin:-8px 0 0">Wirst du einmal abgemeldet, bist du mit deinem Passkey sofort wieder drin. Ohne Code, ohne Passwort.</p>
+      <section class="card glass pkinfo"><span class="pkcard-ic">${ICON.passkey.replace(/18/g, '34')}</span><span style="display:flex;flex-direction:column"><b>Passkey für BUILT</b><span class="small muted">Freigabe mit Face ID, Fingerabdruck oder PIN. Gilt auf all deinen Geräten.</span></span></section>${onbErr()}</div>
+    <div class="onb-cta"><button class="btn ghost" data-act="onb-go" data-v="buddy" ${ONB.busy ? 'disabled' : ''}>Später</button><button class="btn primary" data-act="onb-pkset" ${ONB.busy ? 'disabled' : ''}>${ONB.busy ? 'Moment …' : ICON.passkey + 'Passkey einrichten'}</button></div></div>`;
+  if (s === 'buddy') return `<div class="onb">${onbHead('', pkOK() ? 7 : 6)}<div class="onb-body">
       <h1 class="display">Deine GymBuddy-ID</h1><p class="muted" style="margin:0">Damit finden dich Freunde in BUILT. Teile sie oder lass deinen QR-Code im Profil scannen.</p>
       <button class="buddyid" data-act="onb-copy"><span class="mono">#${esc(ONB.buddy)}</span>${ICON.copy || ''}</button></div>
     <div class="onb-cta"><button class="btn ghost" data-act="onb-done" data-v="later">Später</button><button class="btn primary" data-act="onb-done" data-v="buddies">Ersten GymBuddy hinzufügen</button></div></div>`;
+  // Nach der Anmeldung (bestehendes Konto): Chats entsperren, Altersbestätigung
+  const boxes = (n, v, cur = true) => `<span class="otpboxes" aria-hidden="true" style="justify-content:center;gap:12px">${Array.from({ length: n }, (_, i) => `<span class="codebox${cur && i === v.length ? ' cur' : ''}">${v[i] ? '•' : ''}</span>`).join('')}</span>`;
+  if (s === 'unlock') return `<div class="onb">${onbHead('', 0)}<div class="onb-body">
+      <h1 class="display">Chats entsperren</h1><p class="muted" style="margin:-8px 0 0">Gib deinen Vault-Code ein.</p>
+      <label class="otpwrap">${boxes(4, ONB.pin)}<input id="onb-in" class="otp" data-onb="vpin" value="" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="4-stelliger Vault-Code" ${ONB.busy ? 'disabled' : ''}></label>${ONB.busy ? '<p class="small muted" style="margin:0">Entsperre …</p>' : onbErr()}
+      <div class="onb-links"><button class="lnk" data-act="onb-go" data-v="rkey">Code vergessen?</button></div></div>
+    <div class="onb-cta"><button class="btn ghost" data-act="onb-postnext">Später</button></div></div>`;
+  if (s === 'rkey') return `<div class="onb">${onbHead('', 0)}<div class="onb-body">
+      <h1 class="display">Chats entsperren</h1><p class="muted" style="margin:-8px 0 0">${vmeta() ? 'Mit deinem Wiederherstellungsschlüssel geht es auch ohne Code.' : 'Neu auf diesem Handy: Einmal brauchst du deinen Wiederherstellungsschlüssel.'}</p>
+      <form id="rk-form" onsubmit="return false"><input type="text" name="username" autocomplete="username" value="${esc(LS.get('acct.email', '') || ONB.email)}" hidden>
+      <label class="lbl"><input class="inp mono" id="onb-in" type="password" name="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="Wiederherstellungsschlüssel" aria-label="Wiederherstellungsschlüssel"></label></form>${onbErr()}</div>
+    <div class="onb-cta">${onbBtn('onb-rkey', 'Entsperren')}<button class="btn ghost" data-act="onb-postnext">Später</button></div></div>`;
+  if (s === 'newpin') return `<div class="onb">${onbHead('', 0)}<div class="onb-body">
+      <h1 class="display">Vault-Code wählen</h1><p class="muted" style="margin:-8px 0 0">${ONB.pin1 ? 'Zur Bestätigung noch einmal.' : 'Damit entsperrst du ab jetzt auf diesem Handy.'}</p>
+      <label class="otpwrap">${boxes(4, ONB.pin)}<input id="onb-in" class="otp" data-onb="npin" value="" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="Neuer 4-stelliger Vault-Code" ${ONB.busy ? 'disabled' : ''}></label>${ONB.busy ? '<p class="small muted" style="margin:0">Lade deinen Vault …</p>' : onbErr()}</div>
+    <div class="onb-cta"></div></div>`;
+  if (s === 'age') return `<div class="onb">${onbHead('', 0)}<div class="onb-body">
+      <h1 class="display">Kurz bestätigen</h1><p class="muted" style="margin:-8px 0 0">Wir haben die Datenschutzerklärung ergänzt. BUILT ist ab 16 Jahren.</p>
+      <label class="chk onb-chk"><input type="checkbox" data-onb="ok" ${ONB.ok ? 'checked' : ''}><span>Ich habe die <a href="#rechtliches:datenschutz">Datenschutzerklärung</a> und die <a href="#rechtliches:nutzung">Nutzungsbedingungen</a> gelesen und bin einverstanden.</span></label>
+      <label class="chk onb-chk"><input type="checkbox" data-onb="age" ${ONB.age ? 'checked' : ''}><span>Ich bin mindestens 16 Jahre alt.</span></label>${onbErr()}</div>
+    <div class="onb-cta">${onbBtn('onb-age', 'Weiter', !ONB.ok || !ONB.age)}</div></div>`;
   return '';
 }
 // Einladungscode (Testphase). Auch für angemeldete Konten ohne Zugang.
 function viewInvite() {
   return `<div class="onb"><div class="onb-head"><button class="iconbtn" data-act="inv-other" aria-label="Andere E-Mail">${ICON.left}</button>${onbSegs(3, 7)}</div><div class="onb-body">
       <h1 class="display">Einladungscode</h1>
-      <p class="muted" style="margin:-8px 0 0">BUILT ist gerade in der Testphase. Zum Mitmachen brauchst du einen Code von Manu.</p>
+      <p class="muted" style="margin:-8px 0 0">BUILT ist gerade in der Testphase. Zum Mitmachen brauchst du einen Einladungscode.</p>
       <label class="lbl">Dein Code<input class="inp mono" id="onb-in" data-onb="invite" placeholder="BUILT-7K4Q" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" style="letter-spacing:.12em;text-transform:uppercase${ONB.err ? ';border-color:var(--danger)' : ''}"></label>${onbErr()}
-      <p class="small muted" style="margin:-4px 0 0">Jeder Code gilt einmal und 14 Tage lang. Mit dem Code wirst du automatisch Buddy von Manu.</p></div>
+      <p class="small muted" style="margin:-4px 0 0">Jeder Code gilt einmal und 14 Tage lang. Wer dich einlädt, wird automatisch dein Buddy.</p></div>
     <div class="onb-cta"><p>Noch keinen Code? Schreib an ${esc(LEGAL.mail)}</p>${onbBtn('onb-invite', 'Weiter')}</div></div>`;
 }
 /* ---------- Zugang (Einladungscodes) ---------- */
@@ -6169,11 +6327,76 @@ async function onbNext(p) {
   const id = ONB.uid;
   if (!p) p = (await sb.from('profiles').select('*').eq('id', id).maybeSingle()).data || {};
   const consent = (await sb.from('consents').select('kind').eq('kind', 'privacy').limit(1)).data;
-  if (p.name && consent && consent.length) return onbFinish(id, 'later', true);   // bekanntes Konto, neues Gerät
-  const open = !p.legacy_name && (await sb.rpc('legacy_open')).data === true;
-  if (open) return onbGo('claim');
+  if (p.name && consent && consent.length) return onbKnown(id);   // bekanntes Konto: kein Onboarding
   onbGo('profile');
 }
+async function onbKnown(id) {
+  const pkRes = ONB.pk; ONB.pk = null;
+  if (!pkRes && pkOK()) LS.set('pk.offer', true);   // nach einer Anmeldung mit Code einmal den Passkey anbieten
+  // Sitzung war ungültig und es ist dasselbe Konto: mit den Daten auf diesem Handy einfach weitermachen
+  if (ONB.relogin && id === cfg.me) {
+    ONB.relogin = false; LS.set('onb', {}); Object.assign(ONB, { step: 'welcome', code: '', err: '', busy: false });
+    location.hash = '#start'; invalidate(); render(); await sync({ overlay: true }); return onbPost(pkRes);
+  }
+  ONB.relogin = false;
+  return onbFinish(id, 'later', true, pkRes);
+}
+/* Nach der Anmeldung eines bestehenden Kontos: Chats entsperren und ggf. das Alter bestätigen.
+   Mit Passkey (und Schloss) ist der Vault schon offen; fehlt auf dem Handy nur der Code, wird er einmal gewählt. */
+async function onbPost(pkRes) {
+  const q = [];
+  try {
+    if (pkRes && pkRes.raw) {
+      if (vmeta()) { const k = await rawKeys(pkRes.raw); await unlocked({ dk: k.dk, raw: pkRes.raw, token: k.token, gk: k.gk }); chatAfterUnlock(); }
+      else { ONB.raw = pkRes.raw; q.push('newpin'); }
+    } else if (vmeta()) q.push('unlock');
+    else if (await cloudHasVault()) q.push('rkey');
+  } catch (e) { /* ohne Netz: später im Chat */ }
+  if (!(await ageOk())) q.push('age');
+  ONB.queue = q; onbPostNext();
+}
+function onbPostNext() {
+  const n = (ONB.queue || []).shift();
+  if (!n) { const was = ONB.post; Object.assign(ONB, { post: false, step: 'welcome', pin: '', pin1: '', raw: null, err: '', busy: false }); LS.set('onb', {}); if (was) { invalidate(); render(); } return; }
+  ONB.post = true; onbGo(n);
+}
+async function onbVaultPin() {
+  const pin = ONB.pin; ONB.busy = true; ONB.err = ''; render();
+  const res = await openMeta(pin, vmeta());
+  if (!res) { ONB.busy = false; ONB.pin = ''; ONB.err = 'Falscher Code. Bitte noch einmal.'; render(); setTimeout(() => { const i = $('#onb-in'); if (i) i.focus(); }, 60); return; }
+  await unlocked(res); chatAfterUnlock(); onbPostNext();
+}
+async function onbNewPin() {
+  const pin = ONB.pin;
+  if (!ONB.pin1) { ONB.pin1 = pin; ONB.pin = ''; render(); setTimeout(() => { const i = $('#onb-in'); if (i) i.focus(); }, 60); return; }
+  if (pin !== ONB.pin1) { ONB.pin1 = ''; ONB.pin = ''; ONB.err = 'Die Codes stimmen nicht überein. Bitte noch einmal.'; render(); setTimeout(() => { const i = $('#onb-in'); if (i) i.focus(); }, 60); return; }
+  ONB.busy = true; render();
+  const raw = ONB.raw, me = cfg.me;
+  // Ein auf diesem Handy neu angelegter Vault passt nicht zum Schlüssel: dessen Einträge entfernen
+  for (const r of await IDB.all(me)) await IDB.del(r.id);
+  LS.set('vault.tomb.' + me, []); LS.set('vault.cloud.' + me, null);
+  const k = await rawKeys(raw);
+  LS.set('vault.' + me, await wrapMeta(pin, raw, true));
+  await unlocked({ dk: k.dk, raw, token: k.token, gk: k.gk });
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* optional */ }
+  chatAfterUnlock();
+  vaultSync().then(() => gallerySync()).catch(() => {});
+  onbPostNext();
+}
+async function cloudHasVault() {
+  const r = await sb.from('vault').select('id').eq('user_id', cfg.me).not('id', 'like', 'k-pk.%').limit(1);
+  return !r.error && !!(r.data && r.data.length);
+}
+async function chatAfterUnlock() { try { CK.state = 'none'; CK.for = null; if (await ensureChatKey()) { chatSync(); safeRender(); } } catch (e) { /* später im Chat */ } }
+// Altersbestätigung (ab 3.9.5, Einwilligung „privacy“ Fassung 2). Ohne Netz nicht blockieren.
+async function ageOk() {
+  if (!cfg.me || LS.get('age.ok.' + cfg.me, false)) return true;
+  const r = await sb.from('consents').select('id').eq('kind', 'privacy').eq('version', '2').limit(1);
+  if (r.error) return true;
+  if (r.data && r.data.length) { LS.set('age.ok.' + cfg.me, true); return true; }
+  return false;
+}
+async function ageGate() { if (ageGate.done || !cfg.me || ONB.post || ONB.relogin) return; ageGate.done = true; try { if (!(await ageOk())) { ONB.ok = false; ONB.age = false; ONB.queue = ['age']; onbPostNext(); } } catch (e) { ageGate.done = false; } }
 // Lokale Daten eines 2.2.1-Geräts auf die neue Profil-ID umziehen (Vault-Schlüssel, Galerie, Entwurf)
 function onbMoveLocal(old, id) {
   ['vault.', 'vault.tok.', 'vault.cloud.', 'vault.tomb.', 'gal.key.', 'gal.tomb.', 'spot.tomb.', 'chat.hidden.', 'chat.msgs.', 'chat.read.'].forEach(k => {
@@ -6183,14 +6406,15 @@ function onbMoveLocal(old, id) {
   pending = pending.filter(p => p.person === old).map(p => ({ ...p, person: id }));
   events = []; seenIds = new Set(); lastSeq = 0; saveLog();
 }
-async function onbFinish(id, next, known) {
+async function onbFinish(id, next, known, pkRes) {
   const old = LS.get('legacy.cfg', null);
   if (old && old.name) onbMoveLocal(old.name, id); else { events = []; seenIds = new Set(); lastSeq = 0; pending = []; saveLog(); }
   cfg = { me: id, url: SB_URL, key: 'supabase' }; LS.set('cfg', cfg); computePeople(); LS.set('onb', {}); Object.assign(ONB, { step: 'welcome', code: '', err: '' });
   location.hash = next === 'buddies' ? '#buddies' : '#start';
   invalidate(); render(); await sync({ overlay: true });
   if ((PROFILES[id] || {}).deleted_at) { location.hash = '#daten'; toast('Für dein Konto ist eine Löschung beantragt.'); return; }
-  if (known) toast('Willkommen zurück');
+  if (known) { await onbPost(pkRes); toast('Willkommen zurück'); }
+  else LS.set('age.ok.' + id, true);
 }
 
 /* ---------- Ereignisse ---------- */
@@ -6569,20 +6793,27 @@ const actions = {
   'v-change': () => { lockVault(); VAULT.mode = 'old'; location.hash = '#vault'; render(); },
   'v-export': () => exportVault(),
   'acct-copy': () => { try { navigator.clipboard.writeText('#' + PROFILES[cfg.me].buddy_id); toast('Buddy-ID kopiert'); } catch (e) {} },
-  'logout-ask': () => { logoutAsk = true; render(); },
-  'logout-no': () => { logoutAsk = false; render(); },
+  // 3.9.5: Abmelden fragt im Sheet nach. Offene Einträge werden vorher gesendet; geht das nicht, warnt das Sheet.
+  'logout-ask': () => logoutSheet(false),
+  'logout-no': () => closeModal(),
+  'logout-try': async t => {
+    t.disabled = true; t.textContent = 'Moment …';
+    const open = () => pending.filter(p => !seenIds.has(p.id)).length;
+    if (open()) { try { await Promise.race([sync({ quiet: true }), new Promise(r => setTimeout(r, 8000))]); } catch (e) { /* unten geprüft */ } }   // höchstens 8 s warten
+    if (open() || draft) return logoutSheet(true);
+    actions['logout-yes']();
+  },
   'logout-yes': async () => {
+    closeModal(); LOGOUT_MANUAL = true;
     try { await sb.auth.signOut(); } catch (e) { /* offline: lokal trotzdem abmelden */ }
     const me = cfg.me; lockVault();
     ['chat.msgs.', 'chat.read.', 'chat.key.', 'chat.tomb.'].forEach(k => localStorage.removeItem('hb.' + k + me));
     events = []; pending = []; lastSeq = 0; lastSync = null; seenIds = new Set(); saveLog(); LS.set('lastSync', null);
     cfg = { me: '', url: '', key: '' }; LS.set('cfg', cfg); LS.set('acct.email', ''); PROFILES = {}; CREW = null; LS.set('profiles', {}); LS.set('crew', null); computePeople(); LS.set('people.full', []); LS.set('social', null); CONSENTS = {}; LS.set('consents', {}); LS.set('stats.asked', false); SOCIAL = { incoming: [], outgoing: [], invites: [], crewInvites: [], crewMeta: null }; NOTES = []; saveNotes(); LIBQ = []; LS.set('lib.q', []);
     CHAT.msgs = []; CHAT.hold = []; CHAT.loaded = false; CK.state = 'none'; CK.for = null; logoutAsk = false; builder = null; draft = null; saveDraft(); invalidate();
+    LS.set('onb', {}); Object.assign(ONB, { step: 'welcome', code: '', err: '', busy: false, uid: null, relogin: false }); LOGOUT_MANUAL = false;
     location.hash = ''; render();
   },
-  'reset-ask': () => { resetAsk = true; render(); },
-  'reset-no': () => { resetAsk = false; render(); },
-  'reset-yes': () => { events = []; pending = []; lastSeq = 0; lastSync = null; seenIds = new Set(); saveLog(); LS.set('lastSync', null); resetAsk = false; invalidate(); builder = null; sync({ overlay: true }); render(); },
   'onb-go': t => onbGo(t.dataset.v),
   'onb-back': t => onbGo(t.dataset.v),
   'onb-send': async () => {
@@ -6610,9 +6841,9 @@ const actions = {
     let who = 'Manu'; if (d.inviter) { const q = (await sb.from('profiles').select('name').eq('id', d.inviter).maybeSingle()).data; if (q && q.name) who = q.name; }
     ONB.inviter = who; ONB.busy = false;
     if (cfg.me) { toast(`Du bist dabei. ${who} ist jetzt dein Buddy.`); ONB.step = 'welcome'; onbSave(); sync({ overlay: true }); render(); return; }
-    onbGo('invok');
+    toast(`${who} ist jetzt dein Buddy`);
+    try { await onbNext(); } catch (e) { ONB.busy = false; ONB.err = sbMsg(e); render(); }
   },
-  'onb-invok': async () => { ONB.busy = true; render(); try { await onbNext(); } catch (e) { ONB.busy = false; ONB.err = sbMsg(e); render(); } },
   'inv-other': async () => { try { await sb.auth.signOut(); } catch (e) {} ONB.inv = false; ONB.code = ''; LS.set('access', null); ACCESS = null; if (cfg.me) { cfg = { me: null }; LS.set('cfg', cfg); } onbGo('email'); },
   'inv-create': async () => { INV.busy = true; render(); const r = await sb.rpc('create_invite'); INV.busy = false;
     if (r.error) { toast('Code erstellen hat nicht geklappt.'); render(); return; }
@@ -6620,14 +6851,6 @@ const actions = {
   'inv-share': t => invShare(t.dataset.v),
   'inv-copy': async t => { try { await navigator.clipboard.writeText(t.dataset.v); toast('Code kopiert'); } catch (e) { toast('Kopieren hat nicht geklappt'); } },
   'inv-del': async t => { const r = await sb.rpc('delete_invite', { c: t.dataset.v }); if (r.error) { toast('Löschen hat nicht geklappt.'); return; } if (INV.created && INV.created.code === t.dataset.v) INV.created = null; toast('Code gelöscht'); invLoad(); },
-  'onb-claim': async () => {
-    const code = ($('#onb-in') || {}).value || '';
-    if (code.replace(/[^A-Za-z0-9]/g, '').length < 8) { ONB.err = 'Der Code hat mindestens 8 Zeichen.'; return render(); }
-    ONB.busy = true; ONB.err = ''; render();
-    const r = await sb.rpc('claim_by_code', { code });
-    if (r.error) { ONB.busy = false; ONB.err = sbMsg(r.error); return render(); }
-    ONB.claim = r.data; ONB.name = (r.data && r.data.name) || ONB.name; onbGo('claimok');
-  },
   'onb-name': async () => {
     if (!nameOk(ONB.name)) return;
     ONB.busy = true; ONB.err = ''; render();
@@ -6644,13 +6867,57 @@ const actions = {
     onbGo('privacy');
   },
   'onb-privacy': async () => {
-    if (!ONB.ok) return;
+    if (!ONB.ok || !ONB.age) return;
     ONB.busy = true; render();
-    const r = await sb.from('consents').insert({ kind: 'privacy', version: '1', granted: true });
+    const r = await sb.from('consents').insert({ kind: 'privacy', version: '2', granted: true });
     if (r.error) { ONB.busy = false; ONB.err = sbMsg(r.error); return render(); }
     const { data: u } = await sb.auth.getUser();
     ONB.buddy = ((await sb.from('profiles').select('buddy_id').eq('id', u.user.id).maybeSingle()).data || {}).buddy_id || '';
-    onbGo('buddy');
+    onbGo(pkOK() ? 'passkey' : 'buddy');
+  },
+  // Passkey
+  'onb-pk': async () => {
+    ONB.err = ''; ONB.busy = true; render();
+    let res;
+    try { res = await pkLogin(); } catch (e) { ONB.busy = false; ONB.err = e && e.name === 'NotAllowedError' ? 'Kein Passkey gefunden. Melde dich mit deiner E-Mail an.' : (pkErrText(e) || ''); render(); pkConditional(); return; }
+    await onbPasskeyDone(res);
+  },
+  'onb-pkset': async () => {
+    ONB.busy = true; ONB.err = ''; render();
+    try { await pkRegister(ONB.uid); toast('Passkey eingerichtet'); onbGo('buddy'); } catch (e) { ONB.busy = false; ONB.err = pkErrText(e); render(); }
+  },
+  'pk-setup': async t => {
+    if (t) t.disabled = true;
+    try { await pkRegister(cfg.me); toast('Passkey eingerichtet'); } catch (e) { const m = pkErrText(e); if (m) toast(m); }
+    render();
+  },
+  'pk-later': () => { LS.set('pk.offer', false); render(); },
+  'onb-postnext': () => onbPostNext(),
+  'onb-rkey': async () => {
+    const raw = rkDecode(($('#onb-in') || {}).value);
+    if (!raw) { ONB.err = 'Der Schlüssel hat 32 Zeichen (8 Gruppen à 4). Bitte prüfe deine Eingabe.'; return render(); }
+    ONB.busy = true; ONB.err = ''; render();
+    try {
+      const k = await rawKeys(raw);
+      const list = ((await call({ action: 'vault_list' })).entries || []).filter(c => !/^[gk]-/.test(c.id));
+      if (list.length) {
+        const last = list.slice().sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
+        const e = JSON.parse((await call({ action: 'vault_get', id: last.id })).chunks.join(''));
+        try { await decBytes(k.dk, e.miv, b64d(e.meta)); } catch (x) { throw { code: 'vault_denied' }; }
+      } else {
+        // nur Chats gesichert: der Schlüssel muss den Chat-Schlüssel öffnen
+        const c = await sb.from('vault').select('body').eq('user_id', cfg.me).eq('id', 'k-chat').maybeSingle();
+        if (c.data) { const b = JSON.parse(c.data.body); try { await decJSON(k.dk, b.iv, b64d(b.ct)); } catch (x) { throw { code: 'vault_denied' }; } }
+      }
+      ONB.raw = raw; ONB.pin1 = ''; onbGo('newpin');
+    } catch (e) { ONB.busy = false; ONB.err = e.code === 'vault_denied' ? 'Dieser Schlüssel passt nicht zu deinem Vault.' : 'Keine Verbindung. Bitte später noch einmal versuchen.'; render(); }
+  },
+  'onb-age': async () => {
+    if (!ONB.ok || !ONB.age) return;
+    ONB.busy = true; render();
+    const r = await sb.from('consents').insert({ kind: 'privacy', version: '2', granted: true });
+    if (r.error) { ONB.busy = false; ONB.err = sbMsg(r.error); return render(); }
+    LS.set('age.ok.' + cfg.me, true); onbPostNext();
   },
   'onb-copy': () => { try { navigator.clipboard.writeText('#' + ONB.buddy); toast('Buddy-ID kopiert'); } catch (e) {} },
   'onb-done': async t => { const { data: u } = await sb.auth.getUser(); onbFinish(u.user.id, t.dataset.v); },
@@ -6710,8 +6977,14 @@ document.addEventListener('input', e => {
   if (t.dataset.onb) {
     const k = t.dataset.onb;
     if (k === 'email') { ONB.email = t.value; return; }
-    if (k === 'claim') return;
+    if (k === 'vpin' || k === 'npin') {
+      ONB.pin = t.value.replace(/\D/g, '').slice(0, 4); t.value = ONB.pin;
+      document.querySelectorAll('.otpboxes .codebox').forEach((b, i) => { b.textContent = ONB.pin[i] ? '•' : ''; b.classList.toggle('cur', i === ONB.pin.length); });
+      if (ONB.pin.length === 4) (k === 'vpin' ? onbVaultPin : onbNewPin)();
+      return;
+    }
     if (k === 'ok') { ONB.ok = t.checked; render(); return; }
+    if (k === 'age') { ONB.age = t.checked; render(); return; }
     if (k === 'code') {
       ONB.code = t.value.replace(/\D/g, '').slice(0, 6); t.value = ONB.code;
       document.querySelectorAll('.otpboxes .codebox').forEach((b, i) => { b.textContent = ONB.code[i] || ''; b.classList.toggle('cur', i === ONB.code.length); });
@@ -7197,4 +7470,4 @@ const rimPages = () => [
 ];
 setTimeout(() => { try { if (cfg.me && $('#page')) RIM.prewarm(rimPages(), $('#page').clientWidth); } catch (e) {} }, 900);
 loadSpots().then(() => { if (cfg.me && ['start', 'kamera', 'profil', 'spot-bild'].includes(view)) render(); if (cfg.me && cfg.url && !syncing) spotSync(); });
-if (cfg.me && cfg.url) sync({ overlay: true });
+if (cfg.me && cfg.url) sync({ overlay: true }).then(r => { if (r && r.ok) ageGate(); });
