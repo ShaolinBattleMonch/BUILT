@@ -572,9 +572,6 @@ div.done { min-height: var(--H, 100vh); display: flex; flex-direction: column; a
 .setlab { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 46px; gap: 8px; margin-top: -2px; }
 .setlab span:nth-child(2) { font: 600 10px var(--mono); letter-spacing: .1em; color: var(--tone); padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .setlab span.dl { color: var(--fg); }
-.sfeel { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; margin: 2px 0 4px; }
-.sfeel button { border: 1px solid rgba(255,255,255,.3); background: transparent; color: var(--fg); border-radius: 999px; min-height: 36px; padding: 0 14px; font-weight: 600; font-size: 14px; cursor: pointer; }
-.sfeel button[aria-pressed="true"] { background: var(--fg); color: #000; border-color: var(--fg); }
 
 /* ---------- 1.6: Lastanteil im Builder und Vorlagen ---------- */
 .loadbox { display: flex; flex-direction: column; gap: 8px; }
@@ -1397,3 +1394,23 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .pkcard-tx { display: flex; flex-direction: column; flex: 1; gap: 8px; }
 .pkinfo { flex-direction: row; align-items: center; gap: 14px; }
 .pkinfo .pkcard-ic { width: 44px; height: 44px; }
+/* 3.9.6: Kasten „Steigerungen“ unter den Rekorden */
+.wsteps { border-color: rgba(255,255,255,.35); }
+.wsteps .wrecs-h { color: var(--fg); }
+.wsteps .rv { color: var(--fg); }
+.ftx{display:flex;align-items:center;gap:8px}
+.fi-w .t { min-height: 34px; }
+.fi-w .m { margin-top: 3px; }
+/* 3.9.6: Bewertung im Haken und Satzpause auf der Haken-Kontur */
+.set { position: relative; }
+.rmask { position: absolute; left: 30px; right: 54px; top: -2px; bottom: -2px; z-index: 5; display: flex; gap: 6px; align-items: center; background: rgba(0,0,0,.92) !important; clip-path: inset(0 0 0 100%); -webkit-clip-path: inset(0 0 0 100%); transition: clip-path .3s cubic-bezier(.2,.8,.2,1), -webkit-clip-path .3s cubic-bezier(.2,.8,.2,1); }
+.rmask.open { clip-path: inset(0 0 0 0); -webkit-clip-path: inset(0 0 0 0); }
+.rmask button { flex: 1; min-width: 0; height: 46px; border: 1px solid rgba(255,255,255,.35); border-radius: 14px; background: transparent; color: var(--fg); font-family: inherit; font-weight: 600; font-size: 15px; padding: 0; cursor: pointer; }
+.rmask button[aria-pressed="true"] { background: var(--fg); color: #000; border-color: var(--fg); }
+.check.gk, .set.ok .check.gk { background: transparent; border-color: rgba(255,255,255,.35); color: rgba(255,255,255,.55); }
+.check.gk svg { width: 22px; height: 14px; }
+.check .cv { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.check.rest { border: 0; background: transparent; position: relative; }
+.check.rest svg { width: 46px; height: 46px; position: absolute; inset: 0; }
+.check.rest b { position: relative; font-size: 13px; font-weight: 700; color: var(--tone); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .rmask { transition: none; } }

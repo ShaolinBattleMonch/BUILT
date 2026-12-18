@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.5';
+const APP_VERSION = '3.9.6';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -47,8 +47,8 @@ const REGEN_H = 48;   // empfohlene Regeneration zwischen zwei gleichen Training
 const WARMUP_DEFAULT = new Set(['bankdruecken', 'lh-rudern', 'kniebeugen', 'rdl']);
 const WARMUP = [0.6, 6];         // ein Aufwärmsatz: 60 % × 6
 const FEEL = { leicht: 'Leicht', passt: 'Passt', schwer: 'Schwer' };   // alte Bewertung pro Übung (bis 1.5)
-const SET_FEEL = { locker: 'Locker', passt: 'Passt', limit: 'Am Limit' };  // Bewertung pro Satz (ab 1.6)
-const RIR = { locker: 3, passt: 1.5, limit: 0 };  // geschätzte Wiederholungen im Tank, für die Maximalkraft-Schätzung
+const SET_FEEL = { a4: '4+', a2: '2–3', a1: '1', lim: 'Limit', locker: '2–3', passt: '1', limit: 'Limit' };  // Bewertung pro Satz (ab 1.6)
+const RIR = { a4: 4, a2: 2.5, a1: 1, lim: 0, locker: 2.5, passt: 1, limit: 0 };  // geschätzte Wiederholungen im Tank, für die Maximalkraft-Schätzung
 const LIB_MIN_SCRIPT = 5;          // ab dieser Skript-Version liegt die Bibliothek als Blatt in der Tabelle
 const OLD_PRESETS = [{ name: 'Dips, Klimmzüge', pct: 100 }, { name: 'Liegestütze', pct: 65 }, { name: 'Knie-Liegestütze', pct: 50 }, { name: 'Beinheben', pct: 35 }, { name: 'Nur Wiederholungen', pct: 0 }];
 const PAUSE_DAYS = 21;
@@ -597,6 +597,7 @@ const ICON = {
   dl: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
   expand: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
   warn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  trendUp: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
   trophy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
   chat: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
   send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
@@ -677,9 +678,14 @@ function cleanEntry(en) {
   return o;
 }
 // Bewertung eines Satzes; alte Einträge hatten nur eine Bewertung pro Übung
+// 3.9.6: vier Stufen „noch im Tank“ (4+ / 2–3 / 1 / Limit). Für die Steigerung zählen 2–3 wie früher „Locker“,
+// 1 wie „Passt“, Limit wie „Am Limit“; 4+ ist eine Stufe darüber.
+const FEEL_KEY = { a4: 'a4', a2: 'locker', a1: 'passt', lim: 'limit', locker: 'locker', passt: 'passt', limit: 'limit' };
+const FEEL_ORDER = ['limit', 'passt', 'locker', 'a4'];
+const easyFeel = f => f === 'locker' || f === 'a4';
 function setFeel(h, j) {
   const s = h.sets[j];
-  if (s && s.f) return s.f;
+  if (s && s.f) return FEEL_KEY[s.f] || '';
   if (h.feel === 'leicht') return 'locker';
   if (h.feel === 'schwer' && j === h.sets.length - 1) return 'limit';
   return '';
@@ -1003,6 +1009,8 @@ const normalSessions = (p, id, type, g) => (st().hist[p][id] || []).filter(h => 
 const lastAny = (p, id, g) => { const h = (st().hist[p][id] || []).filter(z => gOk(z, g)); return h.length ? h[h.length - 1] : null; };
 const xg = x => (x && x.type === 'kg' ? gearOf(x) : '');
 
+// 3.9.5: Rekord = neue geschätzte Maximalkraft des besten Satzes (wie Fortschritt im Verlauf, Epley mit Bewertung).
+// Steigerung = besser als das letzte normale Training; mehrere Verbesserungen je Übung werden einzeln aufgeführt.
 function improvements(e) {
   if (e.data.deload) return [];
   const out = [];
@@ -1011,25 +1019,28 @@ function improvements(e) {
     const h = normalSessions(e.person, en.exId, en.type, own && own.type === 'kg' ? own.g || '' : '');
     const i = h.findIndex(x => x.wid === e.id);
     if (i <= 0 || !en.sets.length) return;
-    const prev = h.slice(0, i), last = prev[prev.length - 1];
-    const cur = score(en.type, en.sets), best = Math.max(...prev.map(x => score(x.type, x.sets)));
-    if (cur <= score(last.type, last.sets)) return;
-    let label;
-    if (en.type === 'time') label = `+${Math.max(...en.sets.map(s => s.r)) - Math.max(...last.sets.map(s => s.r))} s`;
-    else if (en.type === 'tr') { const a = score('tr', en.sets), b = score('tr', last.sets), dt = Math.floor(a / 1000) - Math.floor(b / 1000); label = dt > 0 ? `+${dt} s` : `+${a % 1000 - b % 1000} Wdh.`; }
+    const prev = h.slice(0, i), last = prev[prev.length - 1], me = h[i];
+    const str = x => sessionStrength(x, null, e.person, undefined, true);   // 3.9.6: Rekorde nur aus Gewicht × Wdh., ohne Bewertung
+    const pr = str(me) > Math.max(...prev.map(str)) + 1e-9;
+    const labels = [];
+    const done = ss => ss.filter(z => int(z.r) > 0);
+    if (en.type === 'time') { const d = Math.max(...en.sets.map(s => int(s.r))) - Math.max(...last.sets.map(s => int(s.r))); if (d > 0) labels.push(`+${d} s`); }
+    else if (en.type === 'tr') { const a = score('tr', en.sets), b = score('tr', last.sets), dt = Math.floor(a / 1000) - Math.floor(b / 1000); if (dt > 0) labels.push(`+${dt} s`); else if (a > b) labels.push(`+${a % 1000 - b % 1000} Wdh.`); }
     else {
-      const dW = Math.round((workW(en.sets) - workW(last.sets)) * 100) / 100;
-      // 3.5.1: mehr Gewicht → „+2,5 kg“; gleiches Gewicht → mehr Wiederholungen beim schwersten Gewicht, „+2 Wdh. × 60 kg“
-      if (dW > 0) label = `+${fmtU(dW)}`;
-      else {
-        // Gleiches Gewicht: bester Satz zählt; sonst mehr Sätze mit diesem Gewicht. Ohne Gewicht oder mit Unterstützung keine kg-Angabe.
-        const w = workW(en.sets), top = ss => ss.filter(z => num(z.w) === w && int(z.r) > 0).map(z => int(z.r));
-        const A = top(en.sets), B = top(last.sets), dMax = Math.max(0, ...A) - Math.max(0, ...B), dN = A.length - B.length;
-        const kg = w > 0 ? ` × ${fmtU(w)}` : '';
-        label = dMax > 0 ? `+${dMax} Wdh.${kg}` : dN > 0 ? `+${dN} ${dN === 1 ? 'Satz' : 'Sätze'}${kg}` : `+${sum(A) - sum(B)} Wdh.${kg}`;
+      const w = workW(en.sets), dW = Math.round((w - workW(last.sets)) * 100) / 100, kg = w > 0 ? ` × ${fmtU(w)}` : '';
+      if (dW > 0) labels.push(`+${fmtU(dW)}`);
+      else if (dW === 0) {
+        const top = ss => ss.filter(z => num(z.w) === w && int(z.r) > 0).map(z => int(z.r));
+        const A = top(en.sets), B = top(last.sets), dMax = Math.max(0, ...A) - Math.max(0, ...B);
+        if (dMax > 0) labels.push(`+${dMax} Wdh.${kg}`);
+        else if (A.length <= B.length && sum(A) > sum(B)) labels.push(`+${sum(A) - sum(B)} Wdh.${kg}`);
       }
+      const dN = done(en.sets).length - done(last.sets).length;
+      if (dN > 0 && dW >= 0) labels.push(`+${dN} ${dN === 1 ? 'Satz' : 'Sätze'}`);
     }
-    out.push({ name: en.name, exId: en.exId, label, pr: cur > best });
+    if (!labels.length && !pr) return;
+    if (!labels.length) { const b = done(en.sets).reduce((a, z) => (num(z.w) * (1 + int(z.r) / 30) > num(a.w) * (1 + int(a.r) / 30) ? z : a)); labels.push(`Bester Satz ${fmtN(num(b.w))}×${int(b.r)}`); }
+    out.push({ name: en.name, exId: en.exId, labels, label: labels.join(' · '), pr });
   });
   return out;
 }
@@ -1048,7 +1059,7 @@ function setRange(list) {
 // Geschätzte Maximalkraft einer Einheit (Epley mit geschätzten Wiederholungen im Tank)
 // Körpergewichtsübungen: mit einem festen Bezugsgewicht (nicht angezeigt), damit Zu- oder Abnehmen nichts verfälscht
 const bwRef = (p, when) => bwAt(p, when || new Date()) ?? 80;
-function sessionStrength(h, x, p, ref) {
+function sessionStrength(h, x, p, ref, raw) {
   const idx = h.sets.map((s, j) => j).filter(j => int(h.sets[j].r) > 0);
   if (!idx.length) return 0;
   if (h.type === 'time') return Math.max(...idx.map(j => int(h.sets[j].r)));
@@ -1056,7 +1067,7 @@ function sessionStrength(h, x, p, ref) {
   const body = h.type === 'bw' ? (ref ?? bwRef(p || h.person)) : 0;
   return Math.max(...idx.map(j => {
     const s = h.sets[j], load = h.type === 'bw' ? body + num(s.w) : num(s.w);
-    return load * (1 + (int(s.r) + (RIR[setFeel(h, j)] ?? RIR.passt)) / 30);
+    return load * (1 + (int(s.r) + (raw ? 0 : (RIR[setFeel(h, j)] ?? RIR.passt))) / 30);
   }));
 }
 function isPlateau(h, x, p) {
@@ -1086,7 +1097,7 @@ function planTr(x, h, n) {
   const complete = ls.length >= x.sets - rmOf(last, 'zeit', 'geraet');
   const feels = ls.map((st_, j) => setFeel({ ...last, sets: ls }, j));
   const limit = feels.includes('limit') || rmOf(last, 'erschoepft') > 0;
-  const allLocker = feels.every(f => f === 'locker');
+  const allLocker = feels.every(easyFeel);
   const minR = Math.min(...ls.map(st_ => int(st_.r)));
   const prev = h.length > 1 ? h[h.length - 2] : null, ps = prev ? evalOf(prev) : [];
   const dropped = !!prev && tOf(prev) === tOf(last) && ps.length > 0 && minR < Math.min(...ps.map(st_ => int(st_.r))) * 0.8;
@@ -1253,6 +1264,25 @@ function learnedStep(p, x) {
   for (let i = 1; i < K.length; i++) { const d = Math.round((K[i] - K[i - 1]) * 100) / 100; if (d >= 0.5 && (!m || d < m)) m = d; }
   return m;
 }
+// 3.9.6: Kalibrierung aus den letzten Trainings dieser Übung. Überschätzt: nach einer Steigerung wegen „4+“/„2–3“
+// fiel ein Satz unter die Spanne. Unterschätzt: bei „1“/„Limit“ kamen beim gleichen Gewicht danach 2+ Wiederholungen dazu.
+// Erst ab zwei Hinweisen in eine Richtung, höchstens eine Stufe (Zourdos et al. 2016: RIR-Schätzung wird mit Übung genauer).
+function calibOf(x, hs) {
+  let over = 0, under = 0;
+  const L = hs.slice(-8);
+  for (let k = 1; k < L.length; k++) {
+    const A = L[k - 1].sets.filter(z => int(z.r) > 0), B = L[k].sets.filter(z => int(z.r) > 0);
+    let o = false, u = false;   // je Trainingspaar höchstens ein Hinweis pro Richtung
+    A.forEach((a, j) => {
+      const b = B[j]; if (!b) return;
+      const f = setFeel({ ...L[k - 1], sets: A }, j);
+      if (easyFeel(f) && int(a.r) >= x.max && num(b.w) > num(a.w) + 1e-9 && int(b.r) < x.min) o = true;
+      if ((f === 'passt' || f === 'limit') && Math.abs(num(b.w) - num(a.w)) < 1e-9 && int(b.r) >= int(a.r) + 2) u = true;
+    });
+    over += o; under += u;
+  }
+  return under >= 2 && under > over ? 1 : over >= 2 && over > under ? -1 : 0;
+}
 function progress32(x, h, n, p) {
   const bw = x.type === 'bw', hasStep = x.step > 0;
   const hs = h.filter(s => s.sets.some(z => int(z.r) > 0));
@@ -1264,7 +1294,9 @@ function progress32(x, h, n, p) {
   // Kurzhanteln gibt es in festen Abständen: ohne bekanntes Gewicht einfach + Stufe. Nur an Maschinen fragt die App nach der Platte.
   const dumbbell = gearOf(x) === 'kh';
   const next = w => { if (exact) return { w: r2(w + plan) }; const c = K.find(k => k > w + step * 0.25 + 1e-9 && k <= w + step * 2 + 1e-9); return c !== undefined ? { w: c } : dumbbell ? { w: r2(w + plan) } : { w: null, ph: w }; };
-  const feel = (s, j) => setFeel(s, j) || 'passt';
+  // 3.9.6: stille Kalibrierung je Übung. Wer seine Reserve dauerhaft über- oder unterschätzt, dessen Bewertung zählt eine Stufe tiefer oder höher.
+  const cal = calibOf(x, hs);
+  const feel = (s, j) => { const f = setFeel(s, j) || 'passt', k = FEEL_ORDER.indexOf(f); return FEEL_ORDER[Math.max(0, Math.min(3, k + cal))]; };
   const set = (arr, j) => arr[j] || arr[arr.length - 1];
   const wOf = arr => Math.max(...arr.map(z => num(z.w)));
   const close = (w, M) => w >= M - 1e-9 || w >= M - step - 1e-9;
@@ -1277,11 +1309,13 @@ function progress32(x, h, n, p) {
   for (let j = 0; j < n; j++) {
     const k = Math.min(j, ls.length - 1), s = set(ls, j), w = num(s.w), r = int(s.r), f = feel(L, k);
     const q = ps.length ? set(ps, j) : null, pf = q ? feel(P, Math.min(j, ps.length - 1)) : '';
-    let go = canStep && r >= x.max && (f === 'locker' || (f === 'passt' && q && int(q.r) >= x.max && pf === 'passt' && num(q.w) === w));
+    let go = canStep && r >= x.max && (easyFeel(f) || (f === 'passt' && q && int(q.r) >= x.max && pf === 'passt' && num(q.w) === w));
     let held = false;
     if (go && !individual && w >= W - 1e-9) { go = false; held = true; }
-    const nx = go ? next(w) : null;
-    res.push({ j, w0: w, r, go, held, w: go ? nx.w : w, ph: go && nx.w == null ? nx.ph : null });
+    let nx = go ? next(w) : null, two = false;
+    // 3.9.6: „noch 4+“ am oberen Ende = zwei Stufen, höchstens +10 % (Helms et al. 2016, RIR-basierte Progression)
+    if (go && f === 'a4' && !bw && nx.w != null) { const n2 = next(nx.w); if (n2.w != null && n2.w <= w * 1.1 + 1e-9) { nx = n2; two = true; } }
+    res.push({ j, w0: w, r, go, held, two, w: go ? nx.w : w, ph: go && nx.w == null ? nx.ph : null });
   }
   // Mindestziel: Sätze mit gleichem Gewicht zusammen, Summe + 1, gleichmäßig, Rest nach vorn
   const groups = {};
@@ -1293,7 +1327,9 @@ function progress32(x, h, n, p) {
   const fmtW = v => !bw ? fmtN(v) + ' kg' : v === 0 ? 'Körpergewicht' : v > 0 ? `+${fmtN(v)} kg` : `${fmtN(-v)} kg Abzug`;
   const ups = res.filter(z => z.go && z.w != null).map(z => z.j), unk = res.filter(z => z.ph != null).map(z => z.j), helds = res.filter(z => z.held).map(z => z.j);
   const parts = [];
-  if (ups.length) parts.push(`${!found ? 'Arbeitsgewicht finden: ' : ''}Satz ${setRange(ups)} ${ups.length === 1 ? 'war' : 'waren'} am oberen Ende${res.filter(z => ups.includes(z.j)).every(z => feel(L, Math.min(z.j, ls.length - 1)) === 'locker') ? ' und locker' : ''}, heute eine Stufe mehr.`);
+  const twos = ups.filter(j => res[j].two), ones = ups.filter(j => !res[j].two);
+  if (ones.length) parts.push(`${!found ? 'Arbeitsgewicht finden: ' : ''}Satz ${setRange(ones)} ${ones.length === 1 ? 'war' : 'waren'} am oberen Ende${res.filter(z => ones.includes(z.j)).every(z => easyFeel(feel(L, Math.min(z.j, ls.length - 1)))) ? ' mit Reserve' : ''}, heute eine Stufe mehr.`);
+  if (twos.length) parts.push(`${!found && !ones.length ? 'Arbeitsgewicht finden: ' : ''}Satz ${setRange(twos)} ${twos.length === 1 ? 'war' : 'waren'} am oberen Ende mit noch 4+ Wiederholungen im Tank, heute zwei Stufen mehr.`);
   if (unk.length) parts.push(`Satz ${setRange(unk)}: eine Platte schwerer stecken und das Gewicht eintragen, die App merkt es sich.`);
   if (helds.length) parts.push(`Satz ${setRange(helds)} ${helds.length === 1 ? 'bleibt' : 'bleiben'} bei ${fmtW(W)}, bis die anderen aufgeholt haben.`);
   if (!equal && uneq === 3 && res.some(z => z.go)) parts.push(`Die Sätze sind seit 3 Trainings unterschiedlich schwer. Ab jetzt steigt jeder Satz für sich.`);
@@ -1345,7 +1381,7 @@ function planFor(x, p = cfg.me) {
   const tired = rmOf(last, 'erschoepft') > 0, pain = rmOf(last, 'schmerz') > 0;
   const allTop = full && main.every(j => reps(j) >= x.max);
   const allTop2 = full && main.every(j => reps(j) >= x.max + 2);
-  const allLocker = main.every(j => fl(last, j) === 'locker');
+  const allLocker = main.every(j => easyFeel(fl(last, j)));
   const limits = main.filter(j => fl(last, j) === 'limit');
   const weakBelow = sess => { const ss = sess.sets.filter(s => int(s.r) > 0); if (!ss.length) return false; const M = Math.max(...ss.map(s => num(s.w))); return ss.some(s => num(s.w) === M && int(s.r) < x.min); };
   const below = weakBelow(last), prevBelow = h.length > 1 && weakBelow(h[h.length - 2]);
@@ -1828,7 +1864,7 @@ const canvasBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
    - In die Tabelle gehen nur die schon verschlüsselten Einträge. Ohne den Schlüssel sind sie unlesbar. */
 const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const VAULT = { picking: 0, key: null, raw: null, mode: 'unlock', pin: '', first: '', msg: '', bad: false, entries: null, urls: {}, fails: 0, until: 0, del: null, importData: null, photo: null, photoUrl: null, showKey: null, wantKey: false, restore: null };
+const VAULT = { picking: 0, key: null, raw: null, mode: 'unlock', pin: '', first: '', msg: '', bad: false, entries: null, urls: {}, fails: 0, until: 0, del: null, photo: null, photoUrl: null, showKey: null, wantKey: false, restore: null };
 const vmeta = () => LS.get('vault.' + cfg.me, null);
 const vtoken = () => LS.get('vault.tok.' + cfg.me, null);
 const IDB = {
@@ -1926,7 +1962,7 @@ async function loadVault() {
 }
 function lockVault() {
   Object.values(VAULT.urls).forEach(u => URL.revokeObjectURL(u));
-  Object.assign(VAULT, { key: null, raw: null, entries: null, urls: {}, pin: '', first: '', msg: '', mode: 'unlock', del: null, importData: null, showKey: null, restore: null });
+  Object.assign(VAULT, { key: null, raw: null, entries: null, urls: {}, pin: '', first: '', msg: '', mode: 'unlock', del: null, showKey: null, restore: null });
   if (VAULT.photoUrl) URL.revokeObjectURL(VAULT.photoUrl);
   VAULT.photo = null; VAULT.photoUrl = null;
 }
@@ -1985,13 +2021,6 @@ async function pinComplete() {
     lockVault(); toast('Vault-Code geändert'); location.hash = '#einstellungen'; return;
   }
   if (Date.now() < VAULT.until) return fail(`Zu viele Versuche. Bitte ${Math.ceil((VAULT.until - Date.now()) / 1000)} Sekunden warten.`);
-  if (VAULT.mode === 'import') {
-    const res = await openMeta(pin, VAULT.importData.meta);
-    if (!res) return fail('Falscher Code für dieses Backup.');
-    VAULT.msg = 'Lade Backup …'; render();
-    const n = await importBackup(VAULT.importData, res.dk);
-    VAULT.importData = null; VAULT.mode = 'unlock'; VAULT.msg = ''; await loadVault(); toast(`${n} ${n === 1 ? 'Bild' : 'Bilder'} aus dem Backup geladen`); render(); vaultSync(); return;
-  }
   VAULT.msg = 'Prüfe Code …'; render();
   const res = await openMeta(pin, meta);
   if (!res) { VAULT.fails++; if (VAULT.fails >= 5) { VAULT.until = Date.now() + 30000; VAULT.fails = 0; } return fail('Falscher Code.'); }
@@ -2000,10 +2029,6 @@ async function pinComplete() {
   if (!res.raw) { VAULT.msg = 'Stelle den Vault auf Cloud-Sicherung um …'; render(); await migrateVault(pin); VAULT.msg = ''; }
   if (VAULT.mode === 'old') { VAULT.mode = 'new1'; render(); return; }
   if (VAULT.wantKey) { VAULT.wantKey = false; VAULT.showKey = rkEncode(VAULT.raw); }
-  if (VAULT.importData) {
-    if (VAULT.importData.meta.salt === vmeta().salt) { VAULT.msg = 'Lade Backup …'; render(); const n = await importBackup(VAULT.importData, VAULT.key); VAULT.importData = null; VAULT.msg = ''; toast(`${n} ${n === 1 ? 'Bild' : 'Bilder'} aus dem Backup geladen`); }
-    else { VAULT.mode = 'import'; render(); return; }
-  }
   await loadVault(); render(); vaultSync();
 }
 async function saveVaultEntry(form) {
@@ -2032,42 +2057,6 @@ async function deleteVaultEntry(id) {
   await IDB.del(id);
   if (rec && rec.up) { const t = LS.get('vault.tomb.' + cfg.me, []); t.push(id); LS.set('vault.tomb.' + cfg.me, t); }
   vaultSync();
-}
-async function exportVault() {
-  const meta = vmeta(); if (!meta) return;
-  const recs = await IDB.all(cfg.me);
-  const data = { type: 'hantelbuch-vault', v: 1, person: cfg.me, created: new Date().toISOString(), meta, entries: recs.map(r => ({ id: r.id, created: r.created, miv: r.miv, meta: b64e(new Uint8Array(r.meta)), iiv: r.iiv, img: b64e(new Uint8Array(r.img)) })) };
-  const name = `hantelbuch-vault-${cfg.me.toLowerCase()}-${todayStr()}.json`;
-  const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'BUILT Vault-Backup' }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-  toast(`Backup mit ${recs.length} ${recs.length === 1 ? 'Bild' : 'Bildern'} erstellt`);
-}
-async function importBackup(data, srcKey) {
-  const existing = new Set((await IDB.all(cfg.me)).map(r => r.id));
-  let n = 0;
-  for (const e of data.entries) {
-    if (existing.has(e.id)) continue;
-    const m = await decBytes(srcKey, e.miv, b64d(e.meta));
-    const i = await decBytes(srcKey, e.iiv, b64d(e.img));
-    const em = await encBytes(VAULT.key, m), ei = await encBytes(VAULT.key, i);
-    await IDB.put({ id: e.id, person: cfg.me, created: e.created, miv: em.iv, meta: em.ct.buffer, iiv: ei.iv, img: ei.ct.buffer, up: false });
-    n++;
-  }
-  return n;
-}
-async function readBackupFile(file) {
-  try {
-    const data = JSON.parse(await file.text());
-    if (!data || data.type !== 'hantelbuch-vault' || !data.meta || !Array.isArray(data.entries)) throw new Error();
-    if (!vmeta()) { LS.set('vault.' + cfg.me, data.meta); }
-    VAULT.importData = data;
-    if (!VAULT.key) { toast('Gib den Code ein, mit dem das Backup erstellt wurde.'); VAULT.mode = 'unlock'; location.hash = '#vault'; render(); return; }
-    VAULT.mode = 'import'; location.hash = '#vault'; render();
-  } catch (e) { toast('Diese Datei ist kein Vault-Backup von BUILT.'); }
 }
 
 /* ---------- Vault-Sicherung in der Tabelle ----------
@@ -3388,6 +3377,7 @@ function render() {
   onScroll();
   if (name === 'vault') fillVaultImages();
   if (name === 'training' && TIMER) tmrTick();
+  if (name === 'training') restTick();
   if (name === 'kamera') { const v = $('#cam-v'); if (SPOT.stream && v) { v.srcObject = SPOT.stream; v.classList.toggle('mirror', SPOT.facing === 'user'); v.play().catch(() => {}); } else startCamera(); }
   if (name === 'spot') layoutEditor();
   if (name === 'spots') viewerShow();
@@ -3616,7 +3606,7 @@ function feedWorkout(e) {
       <a class="fi-link" href="#training-log:${encodeURIComponent(e.id)}"><div class="t"><span class="day t-${DAY_TONE[d.day]}">${esc(wlabel(e))}</span><span><b>${me ? 'Du' : nm(p)}</b> ${me ? 'hast' : 'hat'} ${ab ? 'abgebrochen' : 'abgeschlossen'}</span></div>
       <div class="m">${fmtDate(e.ts)} · ${fmtTime(e.ts)} · ${duration(d.start, d.end)}</div></a>
       <div class="fi-l2"><span class="muted">${ab ? `${ab.done} von ${ab.plan} Sätzen` : `${n} ${n === 1 ? 'Satz' : 'Sätze'}`}</span>${d.deload ? '<span class="chip dl">Deload</span>' : ''}${recBtn}${wait}</div>
-      ${open ? `<ul class="rl fi-recs">${prs.map(i => `<li><span class="rn">${esc(i.name.replace(/\s*\(.*\)$/, ''))}</span><span class="rv" style="color:${col}">${esc(i.label)}</span></li>`).join('')}</ul>` : ''}
+      ${open ? `<ul class="rl fi-recs">${prs.map(i => `<li><span class="rn">${esc(i.name.replace(/\s*\(.*\)$/, ''))}</span>${i.labels.map(l => `<span class="rv" style="color:${col}">${esc(l)}</span>`).join('')}</li>`).join('')}</ul>` : ''}
       ${(() => { // Crew-Notizen zu diesem Training gebündelt, private nie
         const k = liveNotes().filter(x => x.workout_id === e.id && x.scope === 'crew' && x.user_id === p).length;
         return k ? `<a class="fi-notes" href="#training-log:${encodeURIComponent(e.id)}">${ICON_CREW14}${me ? 'Du hast' : nm(p) + ' hat'} ${k === 1 ? 'eine Notiz' : k + ' Notizen'} geschrieben</a>` : ''; })()}
@@ -3627,6 +3617,8 @@ function feedWorkout(e) {
 function normalizeDraft(d) {
   if (!d || !Array.isArray(d.items)) return null;
   d.swapIgnored = d.swapIgnored || [];
+  const rs = d.rest;   // 3.9.6: laufende Satzpause
+  d.rest = rs && d.items[rs.i] && d.items[rs.i].sets[rs.j] && d.items[rs.fi] && +rs.total > 0 && +rs.start > 0 ? { i: +rs.i, j: +rs.j, fi: +rs.fi, fj: +rs.fj, total: +rs.total, start: +rs.start } : null;
   const tm = d.tmr;
   TIMER = tm && d.items[tm.i] && d.items[tm.i].sets[tm.j] && tm.total > 0 ? { i: tm.i, j: tm.j, f: tm.f === 'r' ? 'r' : 'w', total: +tm.total, start: +tm.start, acc: +tm.acc || 0, paused: !!tm.paused } : null;
   d.items.forEach(it => {
@@ -3749,12 +3741,22 @@ function exCard(it, i) {
     const st_ = num(s.w) > 0 ? (s.neg ? 'minus' : 'plus') : '';
     return `<div class="field kgf ${st_}" id="wf-${i}-${j}"><button class="sign" data-act="sign" data-i="${i}" data-j="${j}" ${s.done ? 'disabled' : ''} aria-label="${s.neg ? 'Abzug' : 'Zusatzgewicht'}${s.done ? ', gesperrt solange abgehakt' : `, tippen für ${s.neg ? 'Zusatzgewicht' : 'Abzug'}`}">${s.neg ? '−' : '+'}</button><input id="w-${i}-${j}" data-i="${i}" data-j="${j}" data-f="w" inputmode="decimal" autocomplete="off" aria-label="${s.neg ? 'Abzug' : 'Zusatzgewicht'} Satz ${j + 1}" value="${esc(s.w)}" placeholder="0"><span>kg</span></div>`;
   };
-  const feelRow = (s, j) => s.done ? `<div class="sfeel" role="group" aria-label="Wie war Satz ${j + 1}?">${Object.entries(SET_FEEL).map(([k, v]) => `<button data-act="sfeel" data-i="${i}" data-j="${j}" data-v="${k}" aria-pressed="${s.f === k}">${v}</button>`).join('')}</div>` : '';
-  const rows = it.sets.map((s, j) => `<div class="set ${s.done ? 'ok' : ''}">
+  // 3.9.6: Bewertung im Haken. Antippen schiebt die vier Stufen über die Satzzeile, erst eine Stufe hakt ab.
+  const rate = RATE && RATE.i === i ? RATE.j : -1, rest = restOf();
+  const BATTERY = '<svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true"><rect x="1" y="1" width="17" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/><rect x="19.2" y="4.5" width="1.8" height="5" rx=".9" fill="currentColor"/></svg>';
+  const checkBtn = (s, j) => {
+    if (rest && rest.i === i && rest.j === j && !s.done) { const left = restLeft();
+      return `<button class="check rest" data-act="check" data-i="${i}" data-j="${j}" aria-label="Pause läuft, tippen zum Beenden" role="timer"><svg viewBox="0 0 46 46" aria-hidden="true"><path id="rest-p" d="${REST_PATH}" fill="none" stroke="var(--tone)" stroke-width="1.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${-(1 - left / rest.total)}"/></svg><b id="rest-t">${fmtClock(left)}</b></button>`; }
+    if (rate === j) return `<button class="check gk" data-act="check" data-i="${i}" data-j="${j}" aria-label="Bewertung schließen" aria-expanded="true">${BATTERY}</button>`;
+    const lab = s.done && SET_FEEL[s.f] ? `<span class="cv">${SET_FEEL[s.f]}</span>` : ICON.check;
+    return `<button class="check" data-act="check" data-i="${i}" data-j="${j}" aria-label="Satz ${j + 1} ${s.done ? `erledigt${SET_FEEL[s.f] ? ', noch ' + SET_FEEL[s.f] + ' im Tank, tippen zum Ändern' : ''}` : 'bewerten und abhaken'}" aria-pressed="${s.done}">${lab}</button>`;
+  };
+  const rateMask = (s, j) => rate !== j ? '' : `<div class="rmask${RATE.shown ? ' open' : ''}" role="group" aria-label="Wie viele Wiederholungen wären in Satz ${j + 1} noch drin gewesen?">${['a4', 'a2', 'a1', 'lim'].map(k => `<button data-act="rate" data-i="${i}" data-j="${j}" data-v="${k}" aria-pressed="${s.done && SET_FEEL[s.f] === SET_FEEL[k]}">${SET_FEEL[k]}</button>`).join('')}</div>`;
+  const rows = it.sets.map((s, j) => `<div class="set ${s.done ? 'ok' : ''}${rate === j ? ' rating' : ''}">
       <span class="n">${j + 1}</span>${wField(s, j)}
       ${x.type === 'time' ? tField(s, j, 'r') : `<label class="field"><input id="r-${i}-${j}" data-i="${i}" data-j="${j}" data-f="r" inputmode="numeric" autocomplete="off" aria-label="Wiederholungen Satz ${j + 1}" value="${esc(s.r)}" placeholder="${s.t && !draft.deload ? 'mind. ' + s.t : lastReps(j)}"${s.t && !draft.deload ? ' class="rt"' : ''}><span>×</span></label>`}
-      <button class="check" data-act="check" data-i="${i}" data-j="${j}" aria-label="Satz ${j + 1} erledigt" aria-pressed="${s.done}">${ICON.check}</button>
-    </div>${s.lab && x.type !== 'time' ? `<div class="setlab" id="sl-${i}-${j}"><span></span><span class="${s.mk === 'deload' ? 'dl' : ''}${x.type === 'kg' ? ' c' : ''}">${esc(uText(s.lab, u))}</span></div>` : ''}${feelRow(s, j)}`).join('');
+      ${checkBtn(s, j)}${rateMask(s, j)}
+    </div>${s.lab && x.type !== 'time' ? `<div class="setlab" id="sl-${i}-${j}"><span></span><span class="${s.mk === 'deload' ? 'dl' : ''}${x.type === 'kg' ? ' c' : ''}">${esc(uText(s.lab, u))}</span></div>` : ''}`).join('');
   const cols = x.type === 'time' ? `<div class="cols"><span></span><span class="r">Sekunden</span><span></span></div>`
     : x.type === 'tr' ? `<div class="cols"><span></span><span class="r">Zeit</span><span class="r">Wdh.</span><span></span></div>`
     : `<div class="cols"><span></span><span class="r">${x.type === 'bw' ? '± kg' : u}</span><span class="r">Wdh.</span><span></span></div>`;
@@ -3965,6 +3967,54 @@ function whyRow(it, i) {
    Die Restzeit wird aus dem Startzeitpunkt berechnet. Sie stimmt also auch nach gesperrtem Bildschirm,
    einem Sync oder einem Neuladen der App (der Timer steht im gespeicherten Training). */
 let TIMER = null, tmrTO = 0, audioCtx = null;
+/* 3.9.6: Satzpause. Läuft nach dem Abhaken auf dem Haken des nächsten offenen Satzes (auch in der nächsten Übung).
+   Dauer je Bewegung: schwere Grundübungen 3:00, andere Mehrgelenk- und Maschinenübungen 2:00, Isolation 1:30,
+   nach „Limit“ +30 s (Schoenfeld et al. 2016, Grgic et al. 2017: längere Pausen bei schweren Mehrgelenkübungen). */
+const REST_HEAVY = new Set(['kniebeugen', 'frontkniebeugen', 'kreuzheben', 'rdl', 'bankdruecken', 'kh-bankdruecken', 'lh-schraegbank', 'enges-bankdruecken', 'klimmzuege', 'klimmzuege-eng', 'lh-rudern', 't-bar-rudern', 'schulterdruecken', 'military-press', 'beinpresse', 'hackenschmidt', 'hip-thrust']);
+const REST_ISO = new Set(['kabelflys', 'butterfly', 'kh-flys', 'pullover', 'kabel-pullover', 'ueberkopf-trizeps', 'trizeps-seil', 'trizeps-stange', 'french-press', 'kickbacks', 'seitheben', 'seitheben-kabel', 'frontheben', 'reverse-flys', 'facepulls', 'shrugs', 'sz-curls', 'kh-curls', 'hammer-curls', 'schraegbank-curls', 'konzentrationscurls', 'kabel-curls', 'scott-curls', 'reverse-curls', 'handgelenk-curls', 'beinstrecker', 'beinbeuger', 'beinbeuger-sitzend', 'abduktoren', 'adduktoren', 'wadenheben', 'wadenheben-sitzend', 'hyperextensions', 'beinheben', 'knieheben', 'plank', 'seitstuetz', 'crunches', 'kabel-crunch', 'russian-twist', 'ab-wheel', 'pallof', 'holzhacker']);
+function restSec(x, f) {
+  const id = REST_HEAVY.has(x.id) || REST_ISO.has(x.id) ? x.id : (x.from && x.from.id) || x.id;
+  const base = REST_HEAVY.has(id) ? 180 : REST_ISO.has(id) || x.type === 'tr' || x.type === 'time' ? 90 : 120;
+  return base + (f === 'lim' ? 30 : 0);
+}
+let RATE = null, restTO = 0;   // RATE = offene Bewertung {i, j}
+// Solange die Bewertung offen ist, reagiert nur sie: ein Tipp daneben schließt sie, ohne etwas anderes auszulösen.
+['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(type => document.addEventListener(type, e => {
+  if (!RATE) return;
+  const card = document.querySelector(`[data-card="${RATE.i}"]`), row = card && card.querySelectorAll('.set')[RATE.j];
+  if (!row) { RATE = null; return; }
+  const m = row.querySelector('.rmask'), c = row.querySelector('.check');
+  if ((m && m.contains(e.target)) || (c && c.contains(e.target))) return;
+  if (e.cancelable) e.preventDefault(); e.stopPropagation();
+  if (type === 'click') { const i = RATE.i, rr = () => rerenderCard(i); RATE = null; view === 'bearbeiten' ? withEd(rr) : rr(); }
+}, { capture: true, passive: false }));
+const restOf = () => (draft && !draft.edit && draft.rest) || null;
+function restLeft() { const r = restOf(); return r ? Math.max(0, r.total - (Date.now() - r.start) / 1000) : 0; }
+function restNext(i, j) {
+  const it = draft.items[i]; for (let k = j + 1; k < it.sets.length; k++) if (!it.sets[k].done) return { i, j: k };
+  for (let a = i + 1; a < draft.items.length; a++) { const k = draft.items[a].sets.findIndex(z => !z.done); if (k >= 0) return { i: a, j: k }; }
+  return null;
+}
+function restStart(i, j) {
+  const old = restOf(); restClear(false);
+  const n = restNext(i, j); if (!n) { if (old) rerenderCard(old.i); return; }
+  draft.rest = { i: n.i, j: n.j, fi: i, fj: j, total: restSec(draft.items[i].ex, draft.items[i].sets[j].f), start: Date.now() };
+  saveDraft(); if (old && old.i !== n.i) rerenderCard(old.i); if (n.i !== i) rerenderCard(n.i); restTick();
+}
+function restClear(render = true) {
+  clearTimeout(restTO); const r = draft && draft.rest; if (!r) return;
+  draft.rest = null; saveDraft(); if (render) rerenderCard(r.i);
+}
+const REST_PATH = 'M23 .75H32.25A13.25 13.25 0 0 1 45.25 14V32A13.25 13.25 0 0 1 32 45.25H14A13.25 13.25 0 0 1 .75 32V14A13.25 13.25 0 0 1 14 .75H23Z';
+function restTick() {
+  clearTimeout(restTO); const r = restOf(); if (!r) return;
+  const left = restLeft();
+  if (left <= 0) { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {} restClear(); return; }
+  const p = document.getElementById('rest-p'), t = document.getElementById('rest-t');
+  if (p) p.setAttribute('stroke-dashoffset', String(-(1 - left / r.total)));
+  if (t) t.textContent = fmtClock(left);
+  restTO = setTimeout(restTick, 250);
+}
 const tmrFieldOf = it => (it.ex.type === 'time' ? 'r' : 'w');
 function tmrLeft() { if (!TIMER) return 0; return Math.max(0, TIMER.total - TIMER.acc - (TIMER.paused ? 0 : (Date.now() - TIMER.start) / 1000)); }
 function fmtClock(sec) { const v = Math.max(0, Math.ceil(sec)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); }
@@ -4126,7 +4176,7 @@ function finishTraining() {
     if ((it.note || '').trim()) addNote({ ...base, scope: 'private', body: it.note });
     if (k === 'crew' && (it.cnote || '').trim()) addNote({ ...base, scope: 'crew', body: it.cnote });
   });
-  draft = null; saveDraft(); $('#modal').innerHTML = ''; notesSync();
+  RATE = null; clearTimeout(restTO); draft = null; saveDraft(); $('#modal').innerHTML = ''; notesSync();
   const imp = improvements(e);
   if (imp.length) toast(`${imp.length} ${imp.length === 1 ? 'Steigerung' : 'Steigerungen'} gespeichert`);
   location.hash = '#geschafft:' + e.id;
@@ -4779,7 +4829,7 @@ function viewExercise(id) {
   const friendsHere = friendsList().filter(f => !ppl.includes(f) && (s.hist[f] && (s.hist[f][id] || []).length));
   const plusFr = vlCands().length + 1 > ppl.length || friendsList().length ? `<button type="button" class="frbtn" data-act="vl-friends" data-id="${esc(id)}">+ Freunde</button>` : '';
   const basis = kg || type === 'bw' ? 'geschätzte Maximalkraft' : type === 'tr' ? 'Wdh. pro Minute' : 'Sekunden';
-  const sessLine = h => { const ft = feelText(h); return `<div class="v">${fmtSets(h.type, h.sets)}</div>${ft ? `<div class="small muted">${esc(ft)}</div>` : ''}`; };
+  const sessLine = h => { const ft = feelText(h); return `<div class="v">${fmtSets(h.type, h.sets)}</div>${ft ? `<div class="small muted ftx"><svg width="18" height="11" viewBox="0 0 22 14" fill="none" aria-label="Noch im Tank"><rect x="1" y="1" width="17" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><rect x="19.2" y="4.5" width="1.8" height="5" rx=".9" fill="currentColor"/></svg>${esc(ft)}</div>` : ''}`; };
   // Liste wie die Tabelle: ohne Auswahl nur du, sonst die gewählten Personen
   const sessions = rowsP.flatMap(p => (s.hist[p][id] || []).filter(h => !g || h.type !== 'kg' || h.g === g)).sort((a, b) => b.ts.localeCompare(a.ts));
   const gLab = k => `${GEAR_CHIP[k] || 'Ohne Angabe'} · ${Math.round(gcount[k] || 0)} ${Math.round(gcount[k] || 0) === 1 ? 'Einheit' : 'Einheiten'}`;
@@ -4832,11 +4882,11 @@ function viewWorkout(id) {
       <div class="mono muted small">${fmtDate(e.ts)}, ${fmtTime(d.start)}–${fmtTime(d.end)} · ${duration(d.start, d.end)}${d.deload ? ' · Deload' : ''}</div>
       ${e.abort ? `<span class="chip" style="align-self:flex-start">Abgebrochen · ${e.abort.done} von ${e.abort.plan} Sätzen</span>` : ''}
       ${(() => { const prs = imp.filter(i => i.pr), rest = imp.filter(i => !i.pr), col = TONE_HEX[DAY_TONE[d.day]];
-        return (prs.length ? `<section class="card wrecs" style="border-color:${col}"><span class="wrecs-h" style="color:${col}">${ICON.trophy}${prs.length === 1 ? 'Rekord' : prs.length + ' Rekorde'}</span><ul class="rl">${prs.map(i => `<li><span class="rn">${esc(i.name)}</span><span class="rv" style="color:${col}">${esc(i.label)}</span></li>`).join('')}</ul></section>` : '')
-          + (rest.length ? `<div class="chips">${rest.map(i => `<span class="chip">${esc(i.name)} ${esc(i.label)}</span>`).join('')}</div>` : ''); })()}</div>
+        return (prs.length ? `<section class="card wrecs" style="border-color:${col}"><span class="wrecs-h" style="color:${col}">${ICON.trophy}${prs.length === 1 ? 'Rekord' : prs.length + ' Rekorde'}</span><ul class="rl">${prs.map(i => `<li><span class="rn">${esc(i.name)}</span>${i.labels.map(l => `<span class="rv" style="color:${col}">${esc(l)}</span>`).join('')}</li>`).join('')}</ul></section>` : '')
+          + (rest.length ? `<section class="card wrecs wsteps"><span class="wrecs-h">${ICON.trendUp}Steigerungen</span><ul class="rl">${rest.map(i => `<li><span class="rn">${esc(i.name)}</span>${i.labels.map(l => `<span class="rv">${esc(l)}</span>`).join('')}</li>`).join('')}</ul></section>` : ''); })()}</div>
     ${d.edited ? `<span class="small muted">Nachträglich bearbeitet${d.editedBy && d.editedBy !== e.person ? ` von ${d.editedBy === cfg.me ? 'dir' : esc(d.editedBy)}` : ''} am ${fmtDate(d.edited)}, ${fmtTime(d.edited)}</span>` : ''}
     <section class="card">${d.entries.map(en => `<a class="sess" href="#uebung:${encodeURIComponent(en.exId)}"><div class="top"><b style="color:var(--fg)">${esc(en.name)}${en.from ? ` <span class="small muted" style="font-weight:400">statt ${esc(en.from.name)}</span>` : ''}</b><span class="mono">${en.sets.length} ${en.sets.length === 1 ? 'Satz' : 'Sätze'}</span></div>
-      ${(() => { const ft = feelText(en); return `<div class="v">${fmtSets(en.type, en.sets)}</div>${ft ? `<div class="small muted">${esc(ft)}</div>` : ''}`; })()}${workoutNotes(e, en)}</a>`).join('')}</section>
+      ${(() => { const ft = feelText(en); return `<div class="v">${fmtSets(en.type, en.sets)}</div>${ft ? `<div class="small muted ftx"><svg width="18" height="11" viewBox="0 0 22 14" fill="none" aria-label="Noch im Tank"><rect x="1" y="1" width="17" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><rect x="19.2" y="4.5" width="1.8" height="5" rx=".9" fill="currentColor"/></svg>${esc(ft)}</div>` : ''}`; })()}${workoutNotes(e, en)}</a>`).join('')}</section>
     ${e.person === cfg.me ? (wDelAsk === e.id
       ? `<section class="card"><b>Training endgültig löschen?</b><span class="small muted">Es verschwindet aus deinem Verlauf, der Statistik und der Rotation, auch bei deinen Buddies.</span><div class="btnrow"><button class="btn small danger" data-act="w-del-yes" data-id="${esc(e.id)}">Löschen</button><button class="btn small ghost" data-act="w-del-no">Abbrechen</button></div></section>`
       : `<div class="btnrow"><button class="btn glass" data-act="w-edit" data-id="${esc(e.id)}">Bearbeiten</button><button class="btn ghost danger-t" data-act="w-del" data-id="${esc(e.id)}">Löschen</button></div>`)
@@ -5004,7 +5054,7 @@ async function setAvatar(file) {
 }
 
 /* ---------- Vault ---------- */
-const PIN_TITLE = { unlock: 'Gib deinen Code ein', set1: 'Lege einen 4-stelligen Code fest', set2: 'Code zur Bestätigung wiederholen', old: 'Aktuellen Code eingeben', new1: 'Neuen 4-stelligen Code eingeben', new2: 'Neuen Code wiederholen', import: 'Code des Backups eingeben' };
+const PIN_TITLE = { unlock: 'Gib deinen Code ein', set1: 'Lege einen 4-stelligen Code fest', set2: 'Code zur Bestätigung wiederholen', old: 'Aktuellen Code eingeben', new1: 'Neuen 4-stelligen Code eingeben', new2: 'Neuen Code wiederholen' };
 function pinPad() {
   const mode = VAULT.mode;
   const dots = [0, 1, 2, 3].map(i => `<i class="${i < VAULT.pin.length ? 'on' : ''}"></i>`).join('');
@@ -5036,7 +5086,7 @@ function viewRestore() {
   </div>`;
 }
 function viewVault() {
-  if (!vmeta() && !VAULT.importData) { if (VAULT.mode !== 'set2') VAULT.mode = 'set1'; return pinPad(); }
+  if (!vmeta()) { if (VAULT.mode !== 'set2') VAULT.mode = 'set1'; return pinPad(); }
   if (!VAULT.key || VAULT.mode !== 'unlock') return pinPad();
   if (VAULT.showKey) return viewRecoveryKey();
   const list = VAULT.entries || [];
@@ -6006,7 +6056,6 @@ function viewSettings() {
       ${hasVault ? `<button class="row" data-act="v-change">Vault-Code ändern<span class="v">• • • •</span></button>
       <button class="row" data-act="v-showkey">Wiederherstellungsschlüssel<span class="v"${vmeta().saved ? '' : ' style="color:var(--warn)"'}>${vmeta().saved ? 'anzeigen' : 'noch nicht notiert'}</span></button>
       <div class="row">Sicherung im Konto<span class="v">${vaultCloudText()}</span></div>
-      <button class="row" data-act="v-export">Backup als Datei<span class="v">sichern</span></button>
       <a class="row" href="#vault-wiederherstellen">Mit anderem Schlüssel wiederherstellen<span class="v">ersetzen</span></a>` : `<a class="row" href="#vault">Vault einrichten<span class="v">Code festlegen</span></a>
       <a class="row" href="#vault-wiederherstellen">Vault wiederherstellen<span class="v">mit Schlüssel</span></a>`}
     </div>
@@ -6489,7 +6538,9 @@ const actions = {
   'why-rm': t => { const it = draft.items[+t.dataset.i], k = it.rm.length - 1; if (k < 0) return; it.rm[k] = it.rm[k] === t.dataset.v ? '' : t.dataset.v; saveDraft(); rerenderCard(+t.dataset.i); },
   'why-add': t => { const it = draft.items[+t.dataset.i], l = [...it.sets].reverse().find(x => x.add); if (!l) return; l.a = l.a === t.dataset.v ? '' : t.dataset.v; saveDraft(); rerenderCard(+t.dataset.i); },
   check: t => {
-    const i = +t.dataset.i, j = +t.dataset.j, x = draft.items[i].ex;
+    const i = +t.dataset.i, j = +t.dataset.j, x = draft.items[i].ex, r = restOf();
+    if (RATE && RATE.i === i && RATE.j === j) { RATE = null; rerenderCard(i); return; }
+    if (r && r.i === i && r.j === j && !draft.items[i].sets[j].done) { restClear(); return; }
     if (TIMER && TIMER.i === i && TIMER.j === j) tmrStop();
     const s = readSetInputs(i, j);
     if (!s.done && x.type === 'tr') {
@@ -6498,7 +6549,18 @@ const actions = {
     }
     if (!s.done && x.type === 'kg' && !num(s.w)) { toast('Trag zuerst das Gewicht ein.'); const w = document.getElementById(`w-${i}-${j}`); if (w) w.focus(); return; }
     if (!s.done && !int(s.r)) { const mine = lastAny(cfg.me, x.id, xg(x)); s.r = String(draft.deload ? x.min : s.t || (mine && mine.type === x.type && mine.sets[j] ? mine.sets[j].r : x.max)); }
-    s.done = !s.done; saveDraft(); rerenderCard(i);
+    // Reine Zeit-Übungen ohne Bewertung wie bisher
+    if (x.type === 'time') { s.done = !s.done; saveDraft(); if (s.done && !draft.edit) restStart(i, j); rerenderCard(i); return; }
+    RATE = { i, j }; saveDraft(); rerenderCard(i);
+    requestAnimationFrame(() => { const m = document.querySelector(`[data-card="${i}"] .rmask`); if (m) requestAnimationFrame(() => { m.classList.add('open'); if (RATE) RATE.shown = true; }); });
+  },
+  rate: t => {
+    const i = +t.dataset.i, j = +t.dataset.j, s = draft.items[i].sets[j], first = !s.done, r = restOf();
+    s.done = true; s.f = t.dataset.v; RATE = null; saveDraft();
+    if (!draft.edit && (first || (r && r.fi === i && r.fj === j))) {
+      if (first) restStart(i, j); else { r.total = restSec(draft.items[i].ex, s.f); saveDraft(); }
+    }
+    rerenderCard(i); restTick();
   },
   sign: t => {
     const i = +t.dataset.i, j = +t.dataset.j, it = draft.items[i];
@@ -6508,7 +6570,6 @@ const actions = {
     propagateDown(i, j);
     saveDraft(); rerenderCard(i);
   },
-  sfeel: t => { const i = +t.dataset.i, s = draft.items[i].sets[+t.dataset.j]; s.f = s.f === t.dataset.v ? '' : t.dataset.v; saveDraft(); rerenderCard(i); },
   wu: t => { const it = draft.items[+t.dataset.i]; it.wu[0] = !it.wu[0]; saveDraft(); rerenderCard(+t.dataset.i); },
   'plateau-down': t => {
     const i = +t.dataset.i, it = draft.items[i], x = it.ex, step = stepOf(x);
@@ -6559,7 +6620,7 @@ const actions = {
   'finish-ask': () => finishSheet(),
   'finish-yes': () => finishTraining(),
   'discard-ask': () => discardSheet(),
-  'discard-yes': () => { TIMER = null; clearTimeout(tmrTO); draft = null; saveDraft(); $('#modal').innerHTML = ''; toast('Training verworfen'); location.hash = '#start'; },
+  'discard-yes': () => { TIMER = null; clearTimeout(tmrTO); RATE = null; clearTimeout(restTO); draft = null; saveDraft(); $('#modal').innerHTML = ''; toast('Training verworfen'); location.hash = '#start'; },
   'bw-save': () => {
     if (!hasConsent('health')) { healthSheet(() => actions['bw-save'](), 'bw'); return; }
     const el = $('#bw-in'), v = num(el && el.value), fe = $('#bw-from');
@@ -6791,7 +6852,6 @@ const actions = {
   'v-showkey': () => { lockVault(); VAULT.wantKey = true; location.hash = '#vault'; render(); },
   'v-del-yes': async t => { await deleteVaultEntry(t.dataset.id); if (VAULT.urls[t.dataset.id]) { URL.revokeObjectURL(VAULT.urls[t.dataset.id]); delete VAULT.urls[t.dataset.id]; } VAULT.del = null; await loadVault(); toast('Bild gelöscht'); render(); },
   'v-change': () => { lockVault(); VAULT.mode = 'old'; location.hash = '#vault'; render(); },
-  'v-export': () => exportVault(),
   'acct-copy': () => { try { navigator.clipboard.writeText('#' + PROFILES[cfg.me].buddy_id); toast('Buddy-ID kopiert'); } catch (e) {} },
   // 3.9.5: Abmelden fragt im Sheet nach. Offene Einträge werden vorher gesendet; geht das nicht, warnt das Sheet.
   'logout-ask': () => logoutSheet(false),
@@ -6951,7 +7011,6 @@ document.addEventListener('submit', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if ((t.id === 'av-file' || t.id === 'av-file2') && t.files[0]) setAvatar(t.files[0]);
-  if (t.id === 'v-import' && t.files[0]) readBackupFile(t.files[0]);
   if (t.id === 'stats-tgl') { setConsent('analytics', t.checked).then(ok => { if (!ok) t.checked = !t.checked; else toast(t.checked ? 'Danke fürs Mithelfen' : 'Statistik ausgeschaltet'); }); }
   if (t.id === 'fb-meta') FB.meta = t.checked;
   if (t.dataset.chg === 'vl-gear') { vlGear[t.dataset.id] = t.value; render(); }
@@ -7132,6 +7191,7 @@ function checkUpdate() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') stopCamera(); else if (view === 'kamera') startCamera();
   if (document.visibilityState === 'visible' && TIMER) tmrTick();
+  if (document.visibilityState === 'visible' && view === 'training') restTick();
   if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (draft) saveDraft(); if ((VAULT.key || VAULT.photo) && Date.now() - VAULT.picking > 180000) { lockVault(); if (view.startsWith('vault')) location.hash = '#profil'; } return; }
   checkUpdate();
   const away = Date.now() - hiddenAt;
