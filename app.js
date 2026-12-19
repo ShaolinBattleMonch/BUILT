@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.6';
+const APP_VERSION = '3.9.7';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -233,10 +233,10 @@ const musSwatches = tk => `<div class="msw"><span><i style="background:${TONE_HE
 function musBlock(x, tk) {
   const m = musOf(x);
   if (!musOrder(m).length) return `<div class="small muted">Für diese Übung sind noch keine Muskeln hinterlegt. Ergänzen unter Plan → Bibliothek.</div>`;
-  return `<div class="musbox"><button type="button" class="musfigs" data-act="mus-full" data-ex="${esc(x.id)}" data-tone="${tk}" aria-label="Muskeln im Vollbild öffnen">
+  return `<div class="musbox"><div class="musfigs zs" data-max="5"><div class="zw">
       <span class="mcol">${bodyFig('front', tk, m)}<span class="eyebrow">Vorne</span></span>
-      <span class="mcol">${bodyFig('back', tk, m)}<span class="eyebrow">Hinten</span></span>
-      <span class="mexp">${ICON.expand}</span></button>
+      <span class="mcol">${bodyFig('back', tk, m)}<span class="eyebrow">Hinten</span></span></div>
+      <button type="button" class="zpl" data-zreset>1,0×</button></div>
     ${musSwatches(tk)}${musLegend(m, tk)}</div>`;
 }
 // Übung zu einer Kennung finden (laufendes Training, Builder, Pläne)
@@ -291,18 +291,6 @@ function attachZoom(stage, wrap, pill, onTap) {
   };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
   return { reset: () => { sc = 1; tx = ty = 0; apply(); } };
-}
-function openMusFull(x, tk) {
-  const m = musOf(x), order = musOrder(m);
-  const chips = order.map((k, i) => `<span class="mchip${m.p.includes(k) ? '' : ' soft'}" style="background:${m.p.includes(k) ? TONE_HEX[tk] : musSoft(tk)};color:${m.p.includes(k) && tk !== 'm' ? '#000' : '#fff'}"><b>${i + 1}</b>${esc(BODY.names[k][0])}</span>`).join('');
-  $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet full musfull" role="dialog" aria-modal="true" aria-label="Muskeln: ${esc(x.name)}">
-    <div class="mf-top"><button class="iconbtn glass" data-act="mclose" aria-label="Schließen">${ICON.x}</button><div class="mf-t"><span class="eyebrow" style="color:${TONE_HEX[tk] || '#fff'}">Muskeln</span><b>${esc(x.name)}</b></div><span style="width:44px"></span></div>
-    <div class="mf-ctl"><div class="seg2" role="group" aria-label="Ansicht"><button data-act="mf-side" data-v="f" aria-pressed="true">Vorne</button><button data-act="mf-side" data-v="b" aria-pressed="false">Hinten</button></div><span class="zpill" id="mf-z">1,0×</span></div>
-    <div class="zstage" id="mf-stage"><div class="zwrap" id="mf-wrap"><div class="flip" id="mf-flip"><div class="face">${bodyFig('front', tk, m, { w: 230, lr: 8 })}</div><div class="face bk">${bodyFig('back', tk, m, { w: 230, lr: 8 })}</div></div></div></div>
-    <div class="small muted" style="text-align:center">2 Finger zum Zoomen · doppelt tippen setzt zurück</div>
-    <div class="mchips">${chips || '<span class="small muted">Keine Muskeln hinterlegt.</span>'}</div>
-  </div></div>`;
-  attachZoom($('#mf-stage'), $('#mf-wrap'), $('#mf-z'));
 }
 /* Muskel-Editor im Plan-Builder: 1× tippen Haupt, 2× Neben, 3× aus */
 let musEd = null;
@@ -3492,8 +3480,9 @@ function viewStart() {
     ${syncLine()}
     <div class="sec-title"><h2>Neuigkeiten${week.length > 3 ? ` <span class="mono muted sec-n">3 von ${week.length}</span>` : ''}</h2>${s.feed.length ? '<a href="#verlauf">Alle</a>' : ''}</div>
     <section class="card" style="padding:4px 16px">${feed.length ? `<div class="feed">${feed.map(feedItem).join('')}</div>` : (s.feed.length ? '<div class="empty">Diese Woche noch nichts Neues. Alles Ältere findest du im Verlauf.</div>' : '<div class="empty">Hier erscheinen eure Trainings, Steigerungen und Skips.</div>')}</section>
-    ${flameList()}
-    ${progressCard()}`;
+    ${hubCard()}
+    ${progressCard()}
+    ${flameList()}`;
 }
 /* Sheet „Pause eintragen“: Grund, Zeitraum (Schnellauswahl oder Kalender), Teilen */
 let PZS = null;
@@ -4734,6 +4723,254 @@ function crewProgress(p, ids) {
   const pts = [...byDay.values()];
   return { pct: avg(per.map(r => r.pct)), n: per.length, pts };
 }
+/* ---------- 3.9.7: Analysekern und Hub „Dein Körper“ (nur für dich selbst, rechnet auf dem Gerät) ----------
+   Sätze pro Muskelgruppe und Woche aus den letzten 14 Tagen: Hauptmuskel zählt 1, Hilfsmuskel 0,5.
+   Unter 6 Sätzen pro Woche fehlt oft der Wachstumsreiz, mehr bringt bis etwa 10+ zusätzlich, aber abnehmend
+   (Schoenfeld, Ogborn & Krieger 2017; Baz-Valle et al. 2022; Pelland et al. 2024).
+   Kleine Muskeln höchstens 4, große höchstens 8 harte Sätze pro Training, der Rest gehört auf einen anderen Tag
+   (abnehmender Nutzen pro Einheit, Remmert et al. 2023). */
+const HUB_GR = { 'Obere Brust': ['brust_o'], 'Untere Brust': ['brust_u', 'serratus'], 'Vordere Schulter': ['schulter_v'], 'Seitliche Schulter': ['schulter_s'], 'Hintere Schulter': ['schulter_h', 'rotatoren'], 'Nacken': ['nacken'], 'Oberer Rücken': ['trapez_mu', 'rhomboiden', 'teres'], 'Latissimus': ['latissimus'], 'Unterer Rücken': ['ruecken_u'], 'Bizeps': ['bizeps', 'brachialis'], 'Unterarme': ['brachiorad', 'ua_beuger', 'ua_strecker'], 'Trizeps': ['trizeps_l', 'trizeps_s'], 'Gerader Bauch': ['bauch'], 'Schräge Bauchmuskeln': ['bauch_s'], 'Hüftbeuger': ['hueftbeuger'], 'Gesäß': ['gluteus'], 'Seitliches Gesäß': ['gluteus_m'], 'Quadrizeps': ['quad_rf', 'quad_vl', 'quad_vm'], 'Adduktoren': ['adduktoren'], 'Beinbeuger': ['hams_a', 'hams_i'], 'Waden': ['waden', 'soleus'], 'Schienbein': ['schienbein'] };
+const HUB_OF = {}; Object.entries(HUB_GR).forEach(([g, ks]) => ks.forEach(k => { HUB_OF[k] = g; }));
+const HUB_SMALL = new Set(['Seitliche Schulter', 'Hintere Schulter', 'Nacken', 'Bizeps', 'Unterarme', 'Trizeps', 'Waden', 'Schienbein', 'Hüftbeuger', 'Seitliches Gesäß', 'Adduktoren', 'Schräge Bauchmuskeln']);
+const HUB_MIN = 6, hubGoal = g => (HUB_SMALL.has(g) ? 8 : 10), hubCap = g => (HUB_SMALL.has(g) ? 4 : 8);
+const HUB_C = { c: TONE_HEX.c, y: TONE_HEX.y, m: TONE_HEX.m, g: MUS_BASE };
+const HUB_LBL = { c: 'Läuft', y: 'Auffällig', m: 'Handeln', g: 'Nicht trainiert', n: 'Zu wenig Daten' };
+const AKKU_C = ['#ff4d3d', '#fff200', '#3fd16b'];
+let hubView = 'front';
+const hubSince = days => Date.now() - days * 864e5;
+const hubDone = en => en.sets.filter(s => int(s.r) > 0);
+function hubData() {
+  const S = st(); if (S.__hub) return S.__hub;
+  const p = cfg.me, all = S.workouts.filter(w => w.person === p), d14 = hubSince(14), d56 = hubSince(56);
+  const recent = all.filter(w => new Date(w.ts) >= d14), base = all.filter(w => new Date(w.ts) < d14 && new Date(w.ts) >= d56);
+  const G = {}; Object.keys(HUB_GR).forEach(g => { G[g] = { vol: 0, pSets: 0, ex: {}, pain: 0 }; });
+  const roleOf = (m, g) => (m.p.some(k => HUB_OF[k] === g) ? 1 : m.s.some(k => HUB_OF[k] === g) ? 0.5 : 0);
+  recent.forEach(w => w.data.entries.forEach(en => {
+    const m = musOf({ id: en.exId, name: en.name }), n = hubDone(en).length;
+    if (!n) return;
+    Object.keys(HUB_GR).forEach(g => {
+      const r = roleOf(m, g); if (!r) return;
+      const o = G[g]; o.vol += n * r; if (r === 1) o.pSets += n;
+      const e = o.ex[en.exId] = o.ex[en.exId] || { id: en.exId, name: en.name, type: en.type, role: r, n: 0, days: new Set() };
+      e.n += n; e.days.add(w.data.day);
+      if (r === 1 && (en.rm || []).includes('schmerz')) o.pain++;
+    });
+  }));
+  Object.entries(G).forEach(([g, o]) => {
+    o.week = Math.round(o.vol / 2 * 2) / 2;
+    o.plat = []; let enough = false;
+    Object.values(o.ex).forEach(e => {
+      const hs = (S.hist[p][e.id] || []), last = hs[hs.length - 1], ns = normalSessions(p, e.id, e.type, last && last.type === 'kg' ? last.g || '' : '');
+      if (ns.length >= 2) enough = true;
+      if (e.role === 1 && !isTimed(e.type) && isPlateau(ns, null, p)) o.plat.push(e);
+    });
+    // Grau: unter 2 Sätzen pro Woche, auch wenn ein Muskel nur nebenbei mitarbeitet
+    o.st = o.week < 2 ? 'g' : !enough ? 'n' : (o.plat.length || o.pain) ? 'm' : o.week < HUB_MIN ? 'y' : 'c';
+  });
+  S.__hub = { G, recent, base, akku: hubAkku(p, recent, base) };
+  return S.__hub;
+}
+/* Erholung: letzte 2 Wochen gegen deine 6 Wochen davor. Vier Signale: Leistung fällt, mehr Sätze am Limit als sonst,
+   letzter Satz bricht unter die Spanne ein, „Erschöpft“/„Schmerzen“ beim Streichen eines Satzes. Notizen zählen nicht.
+   Leistungsabfall und steigende Anstrengung bei gleicher Last als Ermüdungszeichen: Zourdos et al. 2016, Helms et al. 2016. */
+function hubAkku(p, recent, base) {
+  if (recent.length < 2) return null;
+  const S = st(), exMin = id => { for (const pl of [planOf(p, 'mine'), planOf(p)]) for (const d of PD(pl)) { const x = pl[d].exercises.find(y => y.id === id); if (x) return int(x.min); } return 0; };
+  const perf = []; const ids = new Set(recent.flatMap(w => w.data.entries.map(en => en.exId)));
+  ids.forEach(id => {
+    const hs = (S.hist[p][id] || []).filter(h => !h.deload && !isTimed(h.type) && hubDone(h).length);
+    const r = hs.filter(h => new Date(h.ts) >= hubSince(14)), b = hs.filter(h => new Date(h.ts) < hubSince(14) && new Date(h.ts) >= hubSince(56));
+    if (!r.length || b.length < 2) return;
+    const av = a => a.reduce((x, h) => x + sessionStrength(h, null, p, undefined, true), 0) / a.length, vb = av(b);
+    if (vb > 0) perf.push({ id, name: r[r.length - 1].name, ch: av(r) / vb - 1 });
+  });
+  const pAvg = perf.length ? perf.reduce((a, x) => a + x.ch, 0) / perf.length : 0;
+  const limSets = [], drop = [], said = [];
+  let fr = 0, fb = 0, lb = 0;
+  recent.forEach(w => w.data.entries.forEach(en => {
+    const h = { sets: en.sets, feel: en.feel }, done = en.sets.map((s, j) => j).filter(j => int(en.sets[j].r) > 0);
+    done.forEach(j => { const f = setFeel(h, j); if (f) { fr++; if (f === 'limit') limSets.push({ w, en, j }); } });
+    const mn = exMin(en.exId), lj = done[done.length - 1];
+    if (mn && lj != null && !isTimed(en.type) && int(en.sets[lj].r) < mn) drop.push({ w, en, j: lj, mn });
+    (en.rm || []).forEach(r => { if (r === 'erschoepft' || r === 'schmerz') said.push({ w, en, r }); });
+  }));
+  base.forEach(w => w.data.entries.forEach(en => { const h = { sets: en.sets, feel: en.feel }; en.sets.forEach((s, j) => { if (int(s.r) > 0) { const f = setFeel(h, j); if (f) { fb++; if (f === 'limit') lb++; } } }); }));
+  const share = fr ? limSets.length / fr : 0, normal = fb >= 10 ? lb / fb : 0.15;
+  const cl = v => Math.max(0, Math.min(1, v));
+  const sc = { perf: cl(-pAvg / 0.05), lim: cl((share - normal) / 0.25), drop: cl(drop.length / 3), said: cl(said.length / 3) };
+  const tired = Math.round(100 * (0.35 * sc.perf + 0.30 * sc.lim + 0.15 * sc.drop + 0.20 * sc.said));
+  return { tired, akku: 100 - tired, perf, pAvg, limSets, share, normal, fr, drop, said, sc };
+}
+const akkuWord = a => (a > 66.6 ? 'Erholt' : a > 33.3 ? 'Etwas müde' : 'Erholung nötig');
+const akkuCol = a => AKKU_C[a > 66.6 ? 2 : a > 33.3 ? 1 : 0];
+const sigCol = v => AKKU_C[v >= 0.66 ? 0 : v >= 0.33 ? 1 : 2];
+function hubFig(view, sel) {
+  const { G } = hubData();
+  const paths = BODY[view].map(([k, d]) => {
+    const g = HUB_OF[k], s = G[g] ? G[g].st : 'g', dim = sel && g !== sel ? ' opacity=".28"' : '', ring = sel && g === sel;
+    if (s === 'n') return `<path data-m="${k}" d="${d}" fill="rgba(0,0,0,0)" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-dasharray="2 1.6"${dim}/>`;
+    return `<path data-m="${k}" d="${d}" fill="${HUB_C[s]}" stroke="${ring ? '#fff' : '#8a8a92'}" stroke-width="${ring ? 1.4 : 0.7}"${dim}/>`;
+  }).join('');
+  return `<svg viewBox="${sel ? '0 40 200 400' : '12 42 176 398'}" role="img" aria-label="${view === 'front' ? 'Vorderseite' : 'Rückseite'}"><path d="${BODY.sil}" fill="#1b1b1f" stroke="rgba(255,255,255,.18)" stroke-width="1"/>${paths}</svg>`;
+}
+const akkuSvg = a => `<svg width="52" height="28" viewBox="0 0 52 28" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="44" height="25" rx="6" stroke="#fff" stroke-opacity=".7" stroke-width="2"/><rect x="47.5" y="9" width="3" height="10" rx="1.5" fill="#fff" fill-opacity=".7"/>${a == null ? '' : `<rect x="5" y="5" width="${Math.max(2, Math.round(38 * a / 100))}" height="18" rx="3" fill="${akkuCol(a)}"/>`}</svg>`;
+function hubCard() {
+  if (!st().workouts.some(w => w.person === cfg.me)) return '';
+  const { G, akku } = hubData(), cnt = k => Object.values(G).filter(o => o.st === k).length;
+  const er = akku ? `<button class="er glass" data-act="hub-erm">${akkuSvg(akku.akku)}<span class="ew"><span>Akku ${akku.akku} %</span><b>${akkuWord(akku.akku)}</b></span><span class="chev">›</span></button>`
+    : `<div class="er glass">${akkuSvg(null)}<span class="ew"><span>Akku</span><b>Noch zu wenig Trainings</b></span></div>`;
+  const lg = [['m', 'handeln'], ['y', 'auffällig'], ['c', 'läuft'], ['g', 'nicht trainiert'], ['n', 'zu wenig Daten']].filter(([k]) => cnt(k)).map(([k, t]) => `<span><i ${k === 'n' ? 'class="n"' : `style="background:${HUB_C[k]}"`}></i>${cnt(k)} ${t}</span>`).join('');
+  return `<section class="card hub" id="hub"><div style="display:flex;flex-direction:column;gap:2px"><b>Dein Körper</b><span class="small muted">Stand heute · letzte 14 Tage</span></div>${er}
+    <div class="figwrap"><button class="check flipb" data-act="hub-flip" aria-label="${hubView === 'front' ? 'Rückseite zeigen' : 'Vorderseite zeigen'}">${ICON.swap.replace('width="15" height="15"', 'width="20" height="20"')}</button>
+      <div class="zs hubzs" data-tap="hub" data-max="5"><div class="zw"><div class="hubfig">${hubFig(hubView)}</div></div><button type="button" class="zpl" data-zreset>1,0×</button></div></div>
+    <div class="lg">${lg}</div><span class="small muted" style="text-align:center">Muskel antippen · 2 Finger zoomen</span></section>`;
+}
+function hubSpark(p, id) {
+  const hs = (st().hist[p][id] || []).filter(h => !h.deload && new Date(h.ts) >= hubSince(56) && hubDone(h).length);
+  const v = hs.map(h => sessionStrength(h, null, p, undefined, true)).filter(x => x > 0);
+  if (v.length < 2) return { svg: '<span></span>', pc: '–' };
+  const W = 70, H = 26, mn = Math.min(...v), mx = Math.max(...v), Y = x => H - 3 - (x - mn) / ((mx - mn) || 1) * (H - 6);
+  const ch = v[v.length - 1] / v[0] - 1, pc = `${ch > 0.004 ? '+' : ch < -0.004 ? '−' : '±'}${Math.abs(Math.round(ch * 100))} %`;
+  return { ch, pc, svg: `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${v.map((x, i) => `${(i / (v.length - 1) * (W - 4) + 2).toFixed(1)},${Y(x).toFixed(1)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>` };
+}
+const hubX = `<button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button>`;
+const hubPill = s => `<span class="stp" style="color:${s === 'g' || s === 'n' ? 'var(--dim)' : HUB_C[s]}"><i ${s === 'n' ? 'class="n"' : `style="background:${HUB_C[s]}"`}></i>${HUB_LBL[s]}</span>`;
+const fmtSet = v => String(v).replace('.', ',');
+function hubMus(g) {
+  const { G } = hubData(), o = G[g], s = o.st, p = cfg.me, goal = hubGoal(g), col = s === 'g' || s === 'n' ? '#8a8a92' : HUB_C[s];
+  const view = BODY.front.some(([k]) => HUB_OF[k] === g) && (hubView === 'front' || !BODY.back.some(([k]) => HUB_OF[k] === g)) ? 'front' : 'back';
+  const exs = Object.values(o.ex).sort((a, b) => b.role - a.role || b.n - a.n);
+  const daysTxt = e => [...e.days].map(d => esc(dl(d, p))).join(', ');
+  const rows = exs.map(e => { const sp = hubSpark(p, e.id); return `<div class="ex"><span>${esc(e.name)}<small>${e.role === 1 ? 'Hauptmuskel' : 'Hilfsmuskel, zählt halb'} · ${e.n} ${e.n === 1 ? 'Satz' : 'Sätze'} an ${daysTxt(e)}</small></span><span style="color:${col}">${sp.svg}</span><span class="pc" style="color:${col}">${sp.pc}</span></div>`; }).join('');
+  let why = '', tip = '', btn = '';
+  const plan = '<button class="btn small" data-act="hub-plan">Im Plan anpassen</button>';
+  if (s === 'g') {
+    why = o.week ? `Weniger als 2 Sätze pro Woche. ${exs.map(e => esc(e.name)).join(' und ')} ${exs.length === 1 ? 'trifft' : 'treffen'} ihn nur am Rand.` : 'In den letzten 14 Tagen nicht trainiert.';
+    const lib = Object.values(st().lib || {}).filter(L => !L.del && !L.into && L.p.some(k => HUB_OF[k] === g)).slice(0, 4);
+    if (lib.length) tip = `Passende Übungen aus der Bibliothek: ${lib.map(L => esc(L.name)).join(', ')}.`;
+    btn = plan;
+  } else if (s === 'n') {
+    why = 'Erst ein Training mit diesem Muskel. Ab dem zweiten kann der Trainer ihn einschätzen.';
+  } else if (s === 'm') {
+    why = o.pain ? `Du hast ${o.pain === 1 ? 'einmal' : o.pain + '-mal'} „Schmerzen“ angegeben, als du einen Satz gestrichen hast.` : `${o.plat.map(e => esc(e.name)).join(' und ')} seit 3 Trainings ohne Fortschritt.`;
+    tip = o.pain ? 'Gewicht reduzieren oder die Übung tauschen. Halten die Schmerzen an, lass das bitte ärztlich abklären.' : 'Erst mehr aus dem Limit holen (Ziel: Bewertung „1“), sonst die Übung wechseln, damit der Muskel einen neuen Reiz bekommt.';
+    btn = plan;
+  } else if (s === 'y') {
+    const miss = Math.ceil(HUB_MIN - o.week), cap = hubCap(g);
+    why = `Nur ${fmtSet(o.week)} ${o.week === 1 ? 'Satz' : 'Sätze'} pro Woche. Unter ${HUB_MIN} fehlt oft der Reiz zum Wachsen.`;
+    tip = `Noch ${miss} ${miss === 1 ? 'Satz' : 'Sätze'} pro Woche bis zum Minimum. Am besten an einem zweiten Trainingstag, pro Training höchstens ${cap} harte Sätze für diesen Muskel.`;
+    btn = plan;
+  } else why = `${fmtSet(o.week)} Sätze pro Woche, kein Stillstand.`;
+  const bar = `<div class="bx glass"><div class="rowbetween"><span class="eyebrow">Sätze pro Woche</span><b class="mono">${fmtSet(o.week)} von ${goal}</b></div><div class="vb"><i style="width:${Math.min(100, o.week / goal * 100)}%;background:${col}"></i><u style="left:${HUB_MIN / goal * 100}%"></u></div><div class="vbl"><span>0</span><span style="position:absolute;right:${100 - HUB_MIN / goal * 100}%">${HUB_MIN} Minimum</span><span style="margin-left:auto">${goal} Ziel</span></div></div>`;
+  sheet(`<div class="rowbetween"><span class="eyebrow">Dein Körper · ${view === 'front' ? 'Vorne' : 'Hinten'}</span>${hubX}</div>
+    <div class="hs"><div class="mini"><div>${hubFig(view, g)}</div><div style="display:flex;flex-direction:column;gap:6px"><h2 style="margin:0">${esc(g)}</h2>${hubPill(s)}<span>${why}</span></div></div>
+    ${s === 'g' && !o.week ? '' : bar}
+    ${rows ? `<div class="bx glass"><span class="eyebrow">Übungen · Kraft 8 Wochen</span>${rows}</div>` : ''}
+    ${tip ? `<div class="bx glass"><span class="eyebrow">Vorschlag</span><span>${tip}</span>${btn ? `<div class="btnrow">${btn}</div>` : ''}</div>` : ''}</div>`);
+}
+function gauge(v, w) {
+  const cx = 80, cy = 78, r = 62, P = t => [cx + r * Math.cos(Math.PI * (1 - t)), cy - r * Math.sin(Math.PI * (1 - t))];
+  const arc = (a, b, c) => { const [x1, y1] = P(a), [x2, y2] = P(b); return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${c}" stroke-width="11" fill="none"/>`; };
+  const t = v / 100, nx = cx + (r - 20) * Math.cos(Math.PI * (1 - t)), ny = cy - (r - 20) * Math.sin(Math.PI * (1 - t));
+  return `<svg viewBox="0 0 160 92" width="${w}" aria-hidden="true">${arc(0, 0.328, AKKU_C[2])}${arc(0.338, 0.661, AKKU_C[1])}${arc(0.671, 1, AKKU_C[0])}<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#fff"/></svg>`;
+}
+function hubErm() {
+  const a = hubData().akku; if (!a) return;
+  const t = (k, key, v, s) => `<button type="button" class="glass sgt" data-act="hub-sig" data-v="${key}"><span class="k"><i style="background:${sigCol(a.sc[key])}"></i>${k}</span><b>${v}</b><span class="small muted">${s}</span><span class="chev">›</span></button>`;
+  const pct = x => `${x > 0.004 ? '+' : x < -0.004 ? '−' : '±'}${Math.abs(Math.round(x * 100))} %`;
+  const tip = a.akku > 66.6 ? 'Alles im grünen Bereich. Der Trainer steigert ganz normal.' : a.akku > 33.3 ? 'Diese Woche lieber Gewichte halten: kein Doppelsprung bei „4+“, keine zusätzlichen Sätze.' : 'Dein Körper braucht Erholung. Eine leichtere Woche (Deload) bringt dich schneller wieder nach vorn.';
+  sheet(`<div class="rowbetween"><span class="eyebrow">Dein Körper · Erholung</span>${hubX}</div>
+    <div class="hs"><div style="display:flex;flex-direction:column;align-items:center;gap:4px">${gauge(a.tired, 220)}<span class="eyebrow">Ermüdung ${a.tired} % · Akku ${a.akku} %</span><h2 style="margin:0">${akkuWord(a.akku)}</h2><span class="small muted" style="text-align:center">Letzte 2 Wochen verglichen mit deinen 6 Wochen davor</span></div>
+    <div class="sg">${t('Leistung', 'perf', a.perf.length ? pct(a.pAvg) : '–', a.perf.length ? `bei ${a.perf.length} ${a.perf.length === 1 ? 'Übung' : 'Übungen'}` : 'noch kein Vergleich')}${t('Limit', 'lim', `${Math.round(a.share * 100)} %`, `deiner Sätze, normal ${Math.round(a.normal * 100)}\u00a0%`)}${t('Eingebrochen', 'drop', a.drop.length ? `${a.drop.length} ${a.drop.length === 1 ? 'Satz' : 'Sätze'}` : 'keine', 'letzter Satz unter der Spanne')}${t('Angaben', 'said', a.said.length ? `${a.said.length}×` : 'keine', '„Erschöpft“ oder „Schmerzen“')}</div>
+    <div class="bx glass"><span class="eyebrow">Vorschlag</span><span>${tip}</span></div>
+    <span class="why">Tippe auf ein Signal, um die Übungen und Sätze dahinter zu sehen.</span></div>`);
+}
+function hubSig(k) {
+  const a = hubData().akku; if (!a) return;
+  const p = cfg.me, back = `<button type="button" class="iconbtn" data-act="hub-erm" aria-label="Zurück" style="width:38px;height:38px">${ICON.left}</button>`;
+  const dayHead = w => `<span class="d">${esc(new Date(w.ts).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }))} · ${esc(dl(w.data.day, p))}</span>`;
+  const setTxt = (en, js) => js.map(j => { const s = en.sets[j]; return en.type === 'kg' ? `${fmtN(toU(num(s.w), unitAll()))} ${unitAll()} × ${int(s.r)}` : `${int(s.r)}${en.type === 'time' ? ' s' : ' Wdh.'}`; }).join(', ');
+  const satz = js => `Satz ${js.map(j => j + 1).join(js.length > 2 ? ', ' : ' und ').replace(/, (\d+)$/, ' und $1')}`;
+  const group = list => { const byW = new Map(); list.forEach(x => { const m = byW.get(x.w.id) || { w: x.w, ens: new Map() }; const e = m.ens.get(x.en.exId) || { en: x.en, js: [], extra: x.r }; if (x.j != null) e.js.push(x.j); m.ens.set(x.en.exId, e); byW.set(x.w.id, m); });
+    return [...byW.values()].reverse().map(m => dayHead(m.w) + [...m.ens.values()].map(e => `<div class="r"><span>${esc(e.en.name)}<small>${e.js.length ? satz(e.js) : REM_WHY[e.extra] || ''}</small></span><span class="w">${e.js.length ? setTxt(e.en, e.js) : ''}</span></div>`).join('')).join(''); };
+  let title = '', sub = '', body = '';
+  if (k === 'lim') { title = `${Math.round(a.share * 100)} % am Limit`; sub = `${a.limSets.length} von ${a.fr} bewerteten Sätzen in den letzten 2 Wochen. Normal sind bei dir ${Math.round(a.normal * 100)} %.`; body = group(a.limSets); }
+  else if (k === 'drop') { title = a.drop.length ? `${a.drop.length} ${a.drop.length === 1 ? 'Satz' : 'Sätze'} eingebrochen` : 'Nichts eingebrochen'; sub = 'Letzter Satz einer Übung unter der Wiederholungsspanne.'; body = group(a.drop); }
+  else if (k === 'said') { title = a.said.length ? `${a.said.length}× angegeben` : 'Keine Angaben'; sub = '„Erschöpft“ oder „Schmerzen“ beim Streichen eines Satzes. Notizen zählen nicht.'; body = group(a.said.map(x => ({ ...x, j: null }))); }
+  else { title = a.perf.length ? `Leistung ${a.pAvg > 0 ? '+' : a.pAvg < 0 ? '−' : '±'}${Math.abs(Math.round(a.pAvg * 100))} %` : 'Noch kein Vergleich'; sub = 'Geschätzte Kraft aus Gewicht × Wiederholungen, letzte 2 Wochen gegen die 6 Wochen davor.';
+    body = a.perf.slice().sort((x, y) => x.ch - y.ch).map(x => `<div class="r"><span>${esc(x.name)}</span><span class="w" style="color:${x.ch < -0.02 ? AKKU_C[0] : 'inherit'}">${x.ch > 0.004 ? '+' : x.ch < -0.004 ? '−' : '±'}${Math.abs(Math.round(x.ch * 100))} %</span></div>`).join(''); }
+  sheet(`<div class="rowbetween">${back}<span class="eyebrow">Erholung · ${{ perf: 'Leistung', lim: 'Limit', drop: 'Eingebrochen', said: 'Angaben' }[k]}</span>${hubX}</div>
+    <div class="hs"><div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0">${title}</h2><span class="small muted">${sub}</span></div>
+    ${body ? `<div class="bx glass sl">${body}</div>` : ''}</div>`);
+}
+
+/* Zoom direkt in der Figur: 2 Finger zoomen, vergrößert mit 1 Finger verschieben, bei 1× scrollt die Seite normal.
+   Ganz herausgezoomt sitzt die Figur wieder in der Mitte. Gilt für den Hub und die Muskeln in den Übungskarten. */
+const ZS = new WeakMap();
+let zsTouchAt = 0;
+function zsState(stage) { let z = ZS.get(stage); if (!z) { z = { sc: 1, tx: 0, ty: 0, g: null }; ZS.set(stage, z); } return z; }
+function zsApply(stage, anim) {
+  const z = zsState(stage), wrap = stage.querySelector('.zw'), W = stage.clientWidth, H = stage.clientHeight, MAX = +stage.dataset.max || 4;
+  z.sc = Math.min(MAX, Math.max(1, z.sc)); z.tx = Math.min(0, Math.max(W * (1 - z.sc), z.tx)); z.ty = Math.min(0, Math.max(H * (1 - z.sc), z.ty));
+  wrap.classList.toggle('anim', !!anim); wrap.style.transform = z.sc > 1.001 ? `translate(${z.tx}px,${z.ty}px) scale(${z.sc})` : '';
+  stage.style.setProperty('--zs', z.sc); stage.classList.toggle('zoomed', z.sc > 1.001);
+  const pl = stage.querySelector('.zpl'); if (pl) pl.textContent = z.sc.toFixed(1).replace('.', ',') + '× · zurück';
+}
+function zsReset(stage) { const z = zsState(stage); z.sc = 1; z.tx = z.ty = 0; zsApply(stage, true); }
+function zsTap(stage, x, y) {
+  const el = document.elementFromPoint(x, y), m = el && el.closest && el.closest('[data-m]');
+  if (stage.dataset.tap === 'hub' && m && HUB_OF[m.dataset.m]) hubMus(HUB_OF[m.dataset.m]);
+}
+const zsLoc = (stage, t) => { const r = stage.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
+document.addEventListener('touchstart', e => {
+  const stage = e.target.closest && e.target.closest('.zs'); if (!stage) return;
+  zsTouchAt = Date.now();
+  if (e.target.closest('[data-zreset]')) return;
+  const z = zsState(stage);
+  if (e.touches.length >= 2) {
+    e.preventDefault(); const a = zsLoc(stage, e.touches[0]), b = zsLoc(stage, e.touches[1]);
+    z.g = { pinch: true, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, s: z.sc, tx: z.tx, ty: z.ty }; return;
+  }
+  const p = zsLoc(stage, e.touches[0]);
+  z.g = { pinch: false, x: p.x, y: p.y, tx: z.tx, ty: z.ty, t: Date.now(), moved: false, cx: e.touches[0].clientX, cy: e.touches[0].clientY, pan: z.sc > 1.001 };
+  if (z.g.pan) e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', e => {
+  const stage = e.target.closest && e.target.closest('.zs'); if (!stage) return;
+  const z = zsState(stage), g = z.g; if (!g) return;
+  if (g.pinch && e.touches.length >= 2) {
+    e.preventDefault(); const a = zsLoc(stage, e.touches[0]), b = zsLoc(stage, e.touches[1]);
+    const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ns = Math.min(+stage.dataset.max || 4, Math.max(1, g.s * d / g.d));
+    z.tx = mx - (g.mx - g.tx) * ns / g.s; z.ty = my - (g.my - g.ty) * ns / g.s; z.sc = ns; zsApply(stage);
+  } else if (!g.pinch) {
+    const p = zsLoc(stage, e.touches[0]), dx = p.x - g.x, dy = p.y - g.y;
+    if (Math.abs(dx) + Math.abs(dy) > 8) g.moved = true;
+    if (g.pan) { e.preventDefault(); z.tx = g.tx + dx; z.ty = g.ty + dy; zsApply(stage); }
+  }
+}, { passive: false });
+const zsEnd = e => {
+  const stage = e.target.closest && e.target.closest('.zs'); if (!stage) return;
+  const z = zsState(stage), g = z.g; if (!g) return;
+  if (g.pinch) { if (e.touches.length < 2) { if (z.sc < 1.08) zsReset(stage); z.g = null; } return; }
+  if (e.type === 'touchend' && !g.moved && Date.now() - g.t < 400 && !e.target.closest('[data-zreset]')) { e.preventDefault(); zsTap(stage, g.cx, g.cy); }
+  z.g = null;
+};
+document.addEventListener('touchend', zsEnd, { passive: false }); document.addEventListener('touchcancel', zsEnd);
+// Mac/PC: Trackpad-Zoom (Strg + Scrollen), Ziehen mit der Maus, Klick auf einen Muskel
+document.addEventListener('wheel', e => {
+  const stage = e.target.closest && e.target.closest('.zs'); if (!stage) return;
+  const z = zsState(stage); if (!e.ctrlKey && z.sc <= 1.001) return;
+  e.preventDefault(); const p = zsLoc(stage, e);
+  if (e.ctrlKey) { const ns = Math.min(+stage.dataset.max || 4, Math.max(1, z.sc * Math.exp(-e.deltaY * 0.01))); z.tx = p.x - (p.x - z.tx) * ns / z.sc; z.ty = p.y - (p.y - z.ty) * ns / z.sc; z.sc = ns; }
+  else { z.tx -= e.deltaX; z.ty -= e.deltaY; }
+  zsApply(stage);
+}, { passive: false });
+let zsMd = null;
+document.addEventListener('mousedown', e => { if (Date.now() - zsTouchAt < 800) return; const stage = e.target.closest && e.target.closest('.zs'); if (!stage || e.target.closest('[data-zreset]')) return; const z = zsState(stage); zsMd = { stage, x: e.clientX, y: e.clientY, tx: z.tx, ty: z.ty, moved: false }; });
+document.addEventListener('mousemove', e => { if (!zsMd) return; const z = zsState(zsMd.stage), dx = e.clientX - zsMd.x, dy = e.clientY - zsMd.y; if (Math.abs(dx) + Math.abs(dy) > 6) zsMd.moved = true; if (zsMd.moved && z.sc > 1.001) { z.tx = zsMd.tx + dx; z.ty = zsMd.ty + dy; zsApply(zsMd.stage); } });
+document.addEventListener('mouseup', e => { if (!zsMd) return; const m = zsMd; zsMd = null; if (!m.moved && Date.now() - zsTouchAt > 800) zsTap(m.stage, e.clientX, e.clientY); });
+document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('[data-zreset]'); if (r) { e.stopPropagation(); zsReset(r.closest('.zs')); } }, true);
+
 function progressCard() {
   const s = st(), me = cfg.me, ppl = [me, ...crewMates()];
   if (!hasCrew() && partner()) ppl.push(partner());
@@ -6606,7 +6843,6 @@ const actions = {
   'gear-fix': t => { const i = +t.dataset.i, it = draft.items[i], g = t.dataset.v; addEvent('gear_fix', { exId: it.ex.id, from: xg(it.ex), to: g }, `${it.ex.name}: ${gearLabel(xg(it.ex))} → ${gearLabel(g)}, Verlauf korrigiert`); closeModal(); applyExGear(i, g); toast('Gerät korrigiert, dein Verlauf bleibt'); },
   'gear-today': t => { const i = +t.dataset.i; closeModal(); applyExGear(i, t.dataset.v); toast('Nur heute an diesem Gerät'); },
   'swap-open': t => (draft && draft.edit ? edPickForm(+t.dataset.i) : swapForm(+t.dataset.i)),
-  'mus-full': t => { const x = exById(t.dataset.ex); if (x) openMusFull(x, t.dataset.tone); },
   'mf-side': t => { const f = $('#mf-flip'); if (!f) return; f.classList.toggle('turned', t.dataset.v === 'b'); document.querySelectorAll('[data-act="mf-side"]').forEach(b => b.setAttribute('aria-pressed', String(b === t))); },
   'mus-edit': () => openMusEditor(),
   'me-side': t => { musEd.view = t.dataset.v; musEdRender(); },
@@ -6803,6 +7039,10 @@ const actions = {
   },
   'cam-del-yes': async t => { $('#modal').innerHTML = ''; await deleteSpot(t.dataset.id, '#kamera'); },
   mclose: () => closeModal(),
+  'hub-erm': () => hubErm(),
+  'hub-sig': t => hubSig(t.dataset.v),
+  'hub-flip': () => { hubView = hubView === 'front' ? 'back' : 'front'; const h = $('#hub'); if (h) h.outerHTML = hubCard(); },
+  'hub-plan': () => { closeModal(); location.hash = '#plan'; },
   'unit-set': t => { const v = t.dataset.v; if (unitAll() === v) return; addEvent('gym', { unit: v }, `Einheit: ${v}`); render(); toast(v === 'lb' ? 'Gewichte jetzt in lb. Gespeichert wird weiter in kg.' : 'Gewichte jetzt in kg'); },
   'set-edit': t => { const k = t.dataset.k; SET_EDIT = SET_EDIT === k ? '' : k; render(); const i = $('#se-in'); if (i) i.focus(); },
   'set-save': t => {
