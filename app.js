@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.7';
+const APP_VERSION = '3.9.8';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -230,13 +230,28 @@ function musLegend(m, tk) {
   return `<ol class="mleg">${order.map((k, i) => { const main = m.p.includes(k); return `<li><span class="mnum">${i + 1}</span><span class="mn">${esc(BODY.names[k][0])} <small>${esc(BODY.names[k][1])}</small></span><span class="mrole${main ? ' main' : ''}" style="${main ? `color:${TONE_HEX[tk] || '#fff'}` : ''}">${main ? 'Haupt' : 'Neben'}</span></li>`; }).join('')}</ol>`;
 }
 const musSwatches = tk => `<div class="msw"><span><i style="background:${TONE_HEX[tk] || '#fff'}"></i>Hauptmuskel</span><span><i style="background:${musSoft(tk)}"></i>Nebenmuskel</span></div>`;
+// 3.9.8: Vorne + Hinten als EIN SVG (Zoom über viewBox statt CSS-Skalierung → kein riesiges Bild im Speicher, iOS stürzte ab)
+function musPair(m, tk) {
+  const tone = TONE_HEX[tk] || '#ffffff', soft = musSoft(tk), order = musOrder(m);
+  const fig = view => {
+    const v = view === 'front' ? 'f' : 'b', list = BODY[view];
+    const paths = list.map(([k, dd]) => `<path class="m" data-m="${k}" d="${dd}" fill="${m.p.includes(k) ? tone : m.s.includes(k) ? soft : MUS_BASE}"/>`).join('');
+    const lines = view === 'front' ? '<path class="ln" d="M86,146H114M85,166H115M86,186H114M100,127V216"/>' : '<path class="ln" d="M100,150V214"/>';
+    const ox = view === 'front' ? 0 : 210;
+    const labs = list.filter(([k]) => order.includes(k) && (!LABEL_VIEW[k] || LABEL_VIEW[k] === view)).map(([k, , x, y]) => {
+      const rx = BODY.right[v].includes(k) ? 200 - x : x;
+      return `<g class="ml" data-x="${rx + ox}" data-y="${y}" transform="translate(${rx + ox},${y})"><circle r="8.6"/><text dy=".35em">${order.indexOf(k) + 1}</text></g>`;
+    }).join('');
+    return { g: `<g transform="translate(${ox},0)"><path d="${BODY.sil}" fill="#38383d"/><ellipse cx="100" cy="30" rx="17" ry="22" fill="#38383d"/>${paths}${lines}</g><text class="mey" x="${ox + 100}" y="456">${view === 'front' ? 'VORNE' : 'HINTEN'}</text>`, labs };
+  };
+  const f = fig('front'), b = fig('back');
+  const aria = esc(order.map((k, i) => `${i + 1} ${BODY.names[k][0]}`).join(', '));
+  return `<div class="musfigs zs" data-max="4"><svg class="mpair" viewBox="0 0 410 462" data-vb="0 0 410 462" role="img" aria-label="Vorne und hinten: ${aria}">${f.g}${b.g}${f.labs}${b.labs}</svg><button type="button" class="zpl" data-zreset>1,0×</button></div>`;
+}
 function musBlock(x, tk) {
   const m = musOf(x);
   if (!musOrder(m).length) return `<div class="small muted">Für diese Übung sind noch keine Muskeln hinterlegt. Ergänzen unter Plan → Bibliothek.</div>`;
-  return `<div class="musbox"><div class="musfigs zs" data-max="5"><div class="zw">
-      <span class="mcol">${bodyFig('front', tk, m)}<span class="eyebrow">Vorne</span></span>
-      <span class="mcol">${bodyFig('back', tk, m)}<span class="eyebrow">Hinten</span></span></div>
-      <button type="button" class="zpl" data-zreset>1,0×</button></div>
+  return `<div class="musbox">${musPair(m, tk)}
     ${musSwatches(tk)}${musLegend(m, tk)}</div>`;
 }
 // Übung zu einer Kennung finden (laufendes Training, Builder, Pläne)
@@ -484,7 +499,7 @@ function viewDone(id) {
     : `<h1 class="display done-k t-${DAY_TONE[d]}">${esc(wlabel(w))}</h1>
        <div class="done-s">${esc(w.data.title)}</div>
        <div class="mono muted small done-l">${n < g ? `${n} von ${g} diese Woche · noch ${rest === 1 ? 'eins' : wort(rest)} bis zur Wochenflamme` : `${n}. Training diese Woche · Wochenflamme schon sicher`}${pzCut ? ' · Ziel wegen Pause angepasst' : ''}</div>`;
-  const abTxt = w.abort ? `<div class="mono small done-ab">Abgebrochen · ${w.abort.done} von ${w.abort.plan} Sätzen</div>` : '';
+  const skN = wSkipped(w), abTxt = w.abort ? `<div class="mono small done-ab">Abgebrochen · ${w.abort.done} von ${w.abort.plan} Sätzen</div>` : skN ? `<div class="mono small muted">Abgeschlossen · ${skN} ${skN === 1 ? 'Satz' : 'Sätze'} ausgelassen</div>` : '';
   // Leiste: Trainings und Pausentage der Woche nach Datum, dann leere Plätze bis zum Ziel. Scrollt, sobald sie nicht mehr auf den Bildschirm passt.
   const mon = dateKey(wk), wdays = new Set(week.map(x => dateKey(x.ts)));
   const items = week.map(x => ({ k: dateKey(x.ts), x }));
@@ -509,6 +524,8 @@ function weekStart() { const d = new Date(); return new Date(d.getFullYear(), d.
 // Tageskürzel (z. B. B&T) und Tagesfarbe
 const dl = (d, p, k) => { p = p || cfg.me; const pl = (k === 'mine' ? planOf(p, 'mine') : st().plans[p] || {})[d] || planOf(p, 'mine')[d]; return (pl && pl.short) || DAY_SHORT[d]; };
 // Kürzel eines Trainings: ab 3.0 im Training gespeichert (Mein Plan anderer ist nicht sichtbar), sonst aus dem Plan
+// 3.9.8: ausgelassene (gestrichene) Sätze eines Trainings, Grund bleibt privat
+const wSkipped = w => (w.data.entries || []).concat(w.data.out || []).reduce((a, en) => a + (en.rm ? en.rm.length : 0), 0);
 const wlabel = w => (w && w.data && w.data.short) || dl(w.data.day, w.person, w.data.plan);
 const dayChip = (d, p, extra = '', k) => `<span class="day t-${DAY_TONE[d]} ${extra}">${esc(dl(d, p, k))}</span>`;
 // Avatar: Profilbild oder Glas mit weißem Buchstaben
@@ -709,12 +726,19 @@ function buildState() {
       if (!DAYS.includes(d.day)) return;
       d.title = str(d.title, 40); d.entries = (Array.isArray(d.entries) ? d.entries : []).map(cleanEntry);
       d.deload = !!d.deload; d.deloadSkipped = !!d.deloadSkipped;
+      d.out = (Array.isArray(d.out) ? d.out : []).slice(0, 25).map(o => ({ exId: str(o && o.exId, 60), name: str(o && o.name, 60), rm: (Array.isArray(o && o.rm) ? o.rm : []).slice(0, 10).map(r => (REM_WHY[r] ? r : '')) })).filter(o => o.exId && o.rm.length);   // 3.9.8: komplett ausgelassene Übungen
       if (isNaN(new Date(d.start))) d.start = e.ts;
       if (isNaN(new Date(d.end))) d.end = e.ts;
-      d.plan = d.plan === 'mine' ? 'mine' : 'crew';
-      { // Abgebrochen: weniger Sätze als geplant. Neue Trainings speichern die geplante Zahl, alte rechnen mit dem Plan dieses Tages.
+      // 3.9.6/3.9.7 speicherten versehentlich die Satzzahl unter „plan“ (überschrieb mine/crew). Ab 3.9.8: Satzzahl in „pn“.
+      const rawPlan = d.plan, oldN = typeof rawPlan === 'number' ? rawPlan : 0;
+      if (oldN) {   // Plan-Art aus den Übungen zurückgewinnen: welcher Plan dieses Tages passt besser?
+        const ids = new Set(d.entries.map(en => en.exId)), hit = P => { const x = P && P[d.day]; return x ? x.exercises.filter(y => ids.has(y.id)).length : -1; };
+        d.plan = s.mine[e.person] && hit(s.mine[e.person]) > hit(s.plans[e.person]) ? 'mine' : 'crew';
+      } else d.plan = rawPlan === 'mine' ? 'mine' : 'crew';
+      { // Abgebrochen: weniger Sätze als geplant. Neue Trainings speichern die geplante Zahl (mit − Satz), alte rechnen mit dem Plan dieses Tages minus gestrichene Sätze.
         const pl = (d.plan === 'mine' && s.mine[e.person] ? s.mine[e.person] : s.plans[e.person])[d.day];
-        const planned = int(d.plan) || (pl ? pl.exercises.reduce((a, x) => a + (d.deload ? Math.ceil((+x.sets || 1) / 2) : (+x.sets || 0)), 0) : 0);
+        const rmN = d.entries.concat(d.out).reduce((a, en) => a + (en.rm ? en.rm.length : 0), 0);
+        const planned = int(d.pn) || oldN || (pl ? Math.max(0, pl.exercises.reduce((a, x) => a + (d.deload ? Math.ceil((+x.sets || 1) / 2) : (+x.sets || 0)), 0) - rmN) : 0);
         const doneN = d.entries.reduce((a, en) => a + en.sets.filter(st_ => int(st_.r) > 0).length, 0);
         e.abort = planned > 0 && doneN < planned ? { done: doneN, plan: planned } : null;
       }
@@ -3283,6 +3307,7 @@ function ovlBase(v) { return v === 'bibliothek' ? 'plan' : v === 'notizen' ? (NO
 function planPage() { return head('Plan') + `<main class="view">${viewPlan()}</main>` + tabbar('plan'); }
 function planTone() { return pkind() === 'crew' && !hasCrew() ? '' : DAY_TONE[builder.day] || ''; }
 function ovlWrap(inner, name) { const opening = name !== view && !OVL_VIEWS.includes(view); return `<div class="ovl${opening ? ' in' : ''}"${opening ? ' data-rim-fx' : ''} data-noswipe>${inner.replace(' id="head"', '')}</div>`; }
+const SCROLL_MEM = {}; let LAST_H = '';
 function render() {
   const app = $('#app');
   if (!cfg.me || ONB.relogin || ONB.post) { document.body.dataset.tone = ''; setPage(viewSetup(), ''); return; }
@@ -3346,12 +3371,15 @@ function render() {
   const sameBase = ovlBase(name) === ovlBase(view);
   try { RIM.nav = !sameBase; } catch (e) {}   // Randlicht: echter Seitenwechsel → langsame Überblendung (Overlay öffnen/schließen zählt nicht)
   const oldOvl = name !== view && OVL_VIEWS.includes(view) && !OVL_VIEWS.includes(name) ? $('#page .ovl') : null;
+  if (LAST_H && LAST_H !== h) SCROLL_MEM[LAST_H] = { y: app.scrollTop, t: Date.now() };
+  LAST_H = h;
   const keepTop = app.scrollTop, ovPrev = name === view ? $('#page .ovl') : null, ovTop = ovPrev ? ovPrev.scrollTop : 0;
   setPage(html, tone);
   if (ovPrev) { const o = $('#page .ovl'); if (o) o.scrollTop = ovTop; }   // Overlay behält beim Neuaufbau seine Scroll-Position
   if (oldOvl && sameBase) { oldOvl.classList.remove('in'); oldOvl.classList.add('out'); oldOvl.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); oldOvl.setAttribute('data-rim-skip', ''); app.appendChild(oldOvl); setTimeout(() => oldOvl.remove(), 240); }
   if (name !== view) {
-    if (sameBase) app.scrollTop = keepTop; else app.scrollTop = 0;
+    const mem = SCROLL_MEM[h];   // 3.9.8: zurück auf eine Seite → dort weiter, wo man war (10 Min. gemerkt)
+    app.scrollTop = sameBase ? keepTop : mem && Date.now() - mem.t < 6e5 ? mem.y : 0;
     view = name;
     if (name === 'notizen' && NOTE_FOCUS) { const c = document.getElementById('nc-' + NOTE_FOCUS.ex); if (c) { c.scrollIntoView({ block: 'center' }); NOTE_FOCUS.t = Date.now(); } }
     if (name === 'scanner') startScan();
@@ -3683,7 +3711,30 @@ function viewTraining() {
     <main class="view notab">${draft.items.map((it, i) => exCard(it, i)).join('')}
       <button class="btn glass addex" data-act="tr-add">${ICON.plus} Übung hinzufügen</button></main>
     ${timerBar()}
-    <div class="trainbar"><button class="btn primary" data-act="finish-ask">Training abschließen</button><button class="btn x" data-act="discard-ask" aria-label="Training verwerfen">${ICON.x}</button></div>`;
+    ${trainBar()}`;
+}
+// 3.9.8: „Werte eintragen“ – die Leiste zeigt, wie viele Sätze noch offen sind; X beendet das Nachtragen
+let FILL = null;
+const openSets = () => draft.items.reduce((a, it) => a + (it.removed && !hasEntries(it) ? 0 : it.sets.filter(x => setOpen(it, x)).length), 0);
+function trainBar() {
+  if (FILL) { const n = openSets(); return `<div class="trainbar fillbar"><button class="btn glass fillcnt" data-act="fill-go" data-rim>${n} von ${FILL.total || n} offen</button><button class="btn x" data-act="fill-end" aria-label="Nachtragen beenden">${ICON.x}</button></div>`; }
+  return `<div class="trainbar"><button class="btn primary" data-act="finish-ask">Training abschließen</button><button class="btn x" data-act="discard-ask" aria-label="Training verwerfen">${ICON.x}</button></div>`;
+}
+function fillTarget() {
+  for (let i = 0; i < draft.items.length; i++) { const it = draft.items[i]; if (it.removed && !hasEntries(it)) continue; for (let j = 0; j < it.sets.length; j++) if (setOpen(it, it.sets[j])) return { i, j, f: it.ex.type === 'kg' && !num(it.sets[j].w) ? 'w' : 'r' }; }
+  return null;
+}
+function fillMark(go) {
+  if (!FILL || !draft) return;
+  document.querySelectorAll('.fillme').forEach(e => e.classList.remove('fillme', 'blink'));
+  const tb = $('.trainbar'), t = fillTarget();
+  if (!t) { FILL = null; if (tb) tb.outerHTML = trainBar(); finishSheet(); return; }
+  if (tb) { if (!tb.classList.contains('fillbar')) tb.outerHTML = trainBar(); else { const c = tb.querySelector('.fillcnt'); const n = `${openSets()} von ${FILL.total} offen`; if (c.textContent !== n) c.textContent = n; } }
+  const inp = document.getElementById(`${t.f}-${t.i}-${t.j}`) || document.getElementById(`r-${t.i}-${t.j}`), fld = inp && (inp.closest('.field') || inp);
+  if (!fld) return;
+  const key = `${t.i}-${t.j}-${t.f}`, moved = FILL.key !== key; FILL.key = key;
+  fld.classList.add('fillme'); if (moved || go) { void fld.offsetWidth; fld.classList.add('blink'); }
+  if (moved || go) { const a = $('#app'), r = fld.getBoundingClientRect(); a.scrollTo({ top: a.scrollTop + r.top - innerHeight * 0.38, behavior: 'smooth' }); }
 }
 function pendingSwapFor(it) {
   if (!draft || draft.edit || it.swappedFrom || it.removed) return null;
@@ -3756,10 +3807,10 @@ function exCard(it, i) {
   const dot = !draft.edit && gs.length > 1 && !(st().gpref[me] || {})[x.id] && !GEAR_SEEN.has(x.id);
   const tags = [it.swappedFrom ? `<span class="tag">${draft.edit ? 'statt' : 'Heute statt'} ${esc(it.swappedFrom.name)}${it.swapBy && it.swapBy !== me ? ` · von ${esc(it.swapBy)}` : ''}</span>` : '', it.removed ? '<span class="tag warn">Nicht mehr im Plan</span>' : '', x.personal ? '<span class="tag">Nur ich</span>' : '', kgTag].join('');
   return `<article class="ex glass ${it.sets.length && it.sets.every(s => s.done) ? 'done' : ''} ${it.removed ? 'gone' : ''}" data-card="${i}" data-swaphint="${sw ? esc(sw.id) : ''}">
-    <div class="ex-head"><div class="nm"><h3>${esc(x.name)}</h3>${g && g !== 'bw' ? `<span class="tgt gsub">${esc(gearLabel(g))}</span>` : ''}<span class="tgt">${it.sets.length}×${x.min}–${x.max}${unit || ' Wdh.'}${it.extra ? '<span class="tag xtag">Heute extra</span>' : ''}</span>
+    <div class="ex-head"><div class="nm"><h3>${esc(x.name)}</h3>${g && g !== 'bw' ? `<span class="tgt gsub">${esc(gearLabel(g))}</span>` : ''}<span class="tgt">${it.sets.length ? `${it.sets.length}×${x.min}–${x.max}${unit || ' Wdh.'}` : 'Heute ausgelassen'}${it.extra ? '<span class="tag xtag">Heute extra</span>' : ''}</span>
       ${tags ? `<div class="tags">${tags}</div>` : ''}</div>
       <div class="exbtns">${x.type === 'kg' && !it.removed ? `<button class="platebtn cfgbtn${it.cfg ? ' on' : ''}" data-act="excfg" data-i="${i}" aria-expanded="${!!it.cfg}" aria-label="Übung einstellen${dot ? ', noch nicht eingestellt' : ''}">${ICON.tune}${dot ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>` : ''}${pl && !it.removed ? `<button class="platebtn" data-act="mentor" data-i="${i}" aria-label="Scheiben-Mentor: Scheiben je Seite">${ICON.plate}</button>` : ''}</div></div>
-    ${hint ? `<div class="exhint">${whyText(uText(hint, u), it, u)}${it.kind === 'plateau' && !draft.deload ? `<div class="btnrow"><button class="btn small" data-act="plateau-down" data-i="${i}">Heute −10 %</button></div><span class="small muted">Oder im Plan die Spanne anheben, z. B. ${x.min}–${x.max} → ${x.min + 2}–${x.max + 2}.</span>` : ''}</div>` : ''}
+    ${hint && it.sets.length ? `<div class="exhint">${whyText(uText(hint, u), it, u)}${it.kind === 'plateau' && !draft.deload ? `<div class="btnrow"><button class="btn small" data-act="plateau-down" data-i="${i}">Heute −10 %</button></div><span class="small muted">Oder im Plan die Spanne anheben, z. B. ${x.min}–${x.max} → ${x.min + 2}–${x.max + 2}.</span>` : ''}</div>` : ''}
     ${sw ? `<div class="swaphint"><span><b>${nm(sw.person)}</b> hat heute ${esc(sw.data.fromName)} durch <b>${esc(sw.data.to.name)}</b> getauscht.</span><div class="btnrow"><button class="btn small primary" data-act="swap-follow" data-i="${i}" data-id="${esc(sw.id)}">Auch tauschen</button><button class="btn small ghost" data-act="swap-ignore" data-id="${esc(sw.id)}">Nein</button></div></div>` : ''}
     ${firstQ ? `<div class="gearq glass" data-rim><div class="rowbetween"><b>An welchem Gerät trainierst du?</b><button type="button" class="qbtn" data-act="gear-help" data-i="${i}" aria-label="Welches Gerät? Erklärung">?</button></div><div class="chips">${gearChips(gs, g, i)}</div></div>` : ''}
     <div class="howrow"><details class="how"><summary>Ausführung & Video</summary><div class="body">
@@ -3771,8 +3822,8 @@ function exCard(it, i) {
     ${x.type === 'kg' && it.cfg ? `<div class="cfgbox glass" data-rim><span class="eyebrow">Einheit</span><span class="uswitch" role="group" aria-label="Einheit für ${esc(x.name)}"><button type="button" data-act="unit-ex" data-i="${i}" data-v="kg" aria-pressed="${u === 'kg'}">KG</button><button type="button" data-act="unit-ex" data-i="${i}" data-v="lb" aria-pressed="${u === 'lb'}">LB</button></span>
       ${gs.length > 1 ? `<span class="eyebrow">Gerät</span><div class="chips">${gearChips(gs, g, i, true)}</div>` : ''}
       ${usesEmpty(x) ? `<span class="eyebrow">Leergewicht</span>${baseChip(x, i, true)}` : ''}</div>` : ''}
-    <div class="sets ${x.type}">${it.cfg && usesEmpty(x) ? '' : baseChip(x, i)}${cols}${warm}${rows}</div>
-    <div class="cardacts"><button class="addset" data-act="addset" data-i="${i}">+ Satz</button><button class="addset" data-act="delset" data-i="${i}" ${it.sets.length <= 1 ? 'disabled' : ''}>− Satz</button><span class="sp"></span>${it.removed ? '' : `<button class="addset" data-act="swap-open" data-i="${i}">${ICON.swap} ${draft.edit ? 'Tauschen' : 'Heute tauschen'}</button>`}</div>
+    ${it.sets.length ? `<div class="sets ${x.type}">${it.cfg && usesEmpty(x) ? '' : baseChip(x, i)}${cols}${warm}${rows}</div>` : ''}
+    <div class="cardacts"><button class="addset" data-act="addset" data-i="${i}">+ Satz</button><button class="addset" data-act="delset" data-i="${i}" ${it.sets.some(x => !x.done) ? '' : 'disabled'}>− Satz</button><span class="sp"></span>${it.removed ? '' : `<button class="addset" data-act="swap-open" data-i="${i}">${ICON.swap} ${draft.edit ? 'Tauschen' : 'Heute tauschen'}</button>`}</div>
     ${whyRow(it, i)}
     ${draft.edit ? (it.note ? `<label class="note"><span>Notiz</span><textarea id="note-${i}" data-note="${i}" rows="2">${esc(it.note)}</textarea></label>` : '') : notesBlock(x.id, draft.plan === 'mine' ? 'mine' : 'crew') + noteInput(it, i)}
     ${!draft.edit ? '' : it.ask ? `<div class="btnrow"><button class="btn small danger" data-act="ed-rmex-yes" data-i="${i}">${esc(x.name)} entfernen</button><button class="btn small ghost" data-act="ed-rmex-no" data-i="${i}">Abbrechen</button></div>` : `<button class="lnk danger-t" data-act="ed-rmex" data-i="${i}" style="align-self:flex-start">Übung aus dem Training entfernen</button>`}
@@ -3947,9 +3998,9 @@ function saveEmpty(x, kg, from) {
 // Grund für + / − Satz: kleine Chips, optional. Ohne Auswahl gilt neutral.
 function whyRow(it, i) {
   const out = [];
-  if (it.rm && it.rm.length) out.push(`<div class="why" role="group" aria-label="Warum weniger Sätze?"><span class="eyebrow">${it.rm.length} ${it.rm.length === 1 ? 'Satz' : 'Sätze'} weniger · warum?</span><div class="chips">${Object.entries(REM_WHY).map(([k, v]) => `<button class="pchip" data-act="why-rm" data-i="${i}" data-v="${k}" aria-pressed="${it.rm[it.rm.length - 1] === k}">${v}</button>`).join('')}</div></div>`);
+  if (it.rm && it.rm.length) out.push(`<div class="why" role="group" aria-label="Warum weniger Sätze?"><span class="eyebrow">${it.sets.length ? '' : 'Alle '}${it.rm.length} ${it.rm.length === 1 ? 'Satz' : 'Sätze'} ausgelassen · warum?</span><div class="chips scroll">${Object.entries(REM_WHY).map(([k, v]) => `<button class="pchip" data-act="why-rm" data-i="${i}" data-v="${k}" aria-pressed="${it.rm[it.rm.length - 1] === k}">${v}</button>`).join('')}</div></div>`);
   const added = it.sets.filter(s => s.add);
-  if (added.length) { const la = added[added.length - 1]; out.push(`<div class="why" role="group" aria-label="Warum mehr Sätze?"><span class="eyebrow">${added.length} ${added.length === 1 ? 'Satz' : 'Sätze'} mehr · warum?</span><div class="chips">${Object.entries(ADD_WHY).map(([k, v]) => `<button class="pchip" data-act="why-add" data-i="${i}" data-v="${k}" aria-pressed="${la.a === k}">${v}</button>`).join('')}</div></div>`); }
+  if (added.length) { const la = added[added.length - 1]; out.push(`<div class="why" role="group" aria-label="Warum mehr Sätze?"><span class="eyebrow">${added.length} ${added.length === 1 ? 'Satz' : 'Sätze'} mehr · warum?</span><div class="chips scroll">${Object.entries(ADD_WHY).map(([k, v]) => `<button class="pchip" data-act="why-add" data-i="${i}" data-v="${k}" aria-pressed="${la.a === k}">${v}</button>`).join('')}</div></div>`); }
   return out.join('');
 }
 /* ---------- Timer für Zeit-Übungen ----------
@@ -4076,6 +4127,7 @@ function rerenderCard(i) {
   const el = document.querySelector(`[data-card="${i}"]`);
   if (el) { const d = el.querySelector('details.how'); const open = d && d.open; el.outerHTML = exCard(draft.items[i], i); if (open) document.querySelector(`[data-card="${i}"] details.how`).open = true; }
   updateTrainHead();
+  if (FILL) fillMark();
 }
 function updateTrainHead() {
   const { done, tot } = workCount();
@@ -4128,23 +4180,25 @@ function finishSheet() {
   const sets = entries.reduce((a, en) => a + en.sets.length, 0);
   const vol = entries.filter(en => en.type === 'kg').reduce((a, en) => a + en.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
   const empty = draft.items.filter(it => !it.removed && !entries.some(en => en.exId === it.ex.id)).map(it => it.ex.name);
-  const { plan } = plannedSets(), open = draft.items.filter(it => !(it.removed && !hasEntries(it))).map(it => ({ name: it.ex.name, done: it.sets.filter(x => x.done || int(x.r) > 0).length, n: it.sets.length })).filter(o => o.done < o.n);
-  const abort = sets < plan;
+  const { plan, done } = plannedSets(), open = draft.items.filter(it => !(it.removed && !hasEntries(it))).map(it => ({ name: it.ex.name, done: it.sets.filter(x => !setOpen(it, x)).length, n: it.sets.length })).filter(o => o.done < o.n);
+  const abort = done < plan;
   sheet(`<h2>${abort ? 'Training beenden?' : 'Training abschließen?'}</h2>
-    <dl class="kv"><dt>Sätze</dt><dd class="${abort ? 'warn' : ''}">${abort ? `${sets} von ${plan}` : sets}</dd><dt>Volumen</dt><dd>${fmtN(Math.round(toU(vol, unitAll())))} ${unitAll()}</dd><dt>Dauer</dt><dd>${duration(draft.start, new Date().toISOString())}</dd></dl>
-    ${abort ? `<div class="abortbox"><span class="eyebrow">Noch ${plan - sets} ${plan - sets === 1 ? 'Satz' : 'Sätze'} offen</span><div class="openlist">${open.map(o => `<div><span>${esc(o.name)}</span><span>${o.done} von ${o.n}</span></div>`).join('')}</div></div>
+    <dl class="kv"><dt>Sätze</dt><dd class="${abort ? 'warn' : ''}">${abort ? `${done} von ${plan}` : sets}</dd><dt>Volumen</dt><dd>${fmtN(Math.round(toU(vol, unitAll())))} ${unitAll()}</dd><dt>Dauer</dt><dd>${duration(draft.start, new Date().toISOString())}</dd></dl>
+    ${abort ? `<div class="abortbox"><span class="eyebrow">Noch ${plan - done} ${plan - done === 1 ? 'Satz' : 'Sätze'} offen</span><div class="openlist">${open.map(o => `<div><span>${esc(o.name)}</span><span>${o.done} von ${o.n}</span></div>`).join('')}</div></div>
       <div class="small muted">Wird als abgebrochen gespeichert. Für deine Flammen zählt es ganz normal. Offene Übungen rechnen beim nächsten Mal mit dem letzten vollständigen Training weiter.</div>` : (empty.length ? `<div class="small muted">Ohne Eintrag: ${esc(empty.join(', '))}</div>` : '')}
     ${sets ? '' : '<div class="err">Trage mindestens einen Satz ein.</div>'}
-    <div class="btnrow"><button class="btn primary" data-act="finish-yes" ${sets ? '' : 'disabled'}>Speichern</button><button class="btn ghost" data-act="mclose">Weiter trainieren</button></div>`);
+    <div class="btnrow">${abort ? `<button class="btn primary" data-act="fill-start">Werte eintragen</button><button class="btn ghost" data-act="finish-yes" ${sets ? '' : 'disabled'}>Jetzt beenden</button>` : `<button class="btn primary" data-act="finish-yes" ${sets ? '' : 'disabled'}>Speichern</button><button class="btn ghost" data-act="mclose">Weiter trainieren</button>`}</div>`);
 }
 function discardSheet() {
   sheet(`<h2>Training verwerfen?</h2><p class="muted" style="margin:0">Alle Einträge dieses Trainings gehen verloren. Deine Rotation bleibt unverändert.</p>
     <div class="btnrow"><button class="btn danger" data-act="discard-yes">Verwerfen</button><button class="btn ghost" data-act="mclose">Abbrechen</button></div>`);
 }
 // Geplante Sätze dieses Trainings (mit + / − Satz angepasst). Weniger erledigte Sätze = abgebrochen.
+// 3.9.8 (Manu): offen = Gewicht oder Wiederholungen fehlen (bei Körpergewicht/Zeit nur die Wiederholungen bzw. Zeit). Gestrichene Sätze zählen nie.
+const setOpen = (it, x) => !(x.done || (int(x.r) > 0 && (it.ex.type !== 'kg' || num(x.w))));
 function plannedSets() {
   let plan = 0, done = 0;
-  draft.items.forEach(it => { if (it.removed && !hasEntries(it)) return; plan += it.sets.length; done += it.sets.filter(x => x.done || int(x.r) > 0).length; });
+  draft.items.forEach(it => { if (it.removed && !hasEntries(it)) return; plan += it.sets.length; done += it.sets.filter(x => !setOpen(it, x)).length; });
   return { plan, done };
 }
 function finishTraining() {
@@ -4158,7 +4212,7 @@ function finishTraining() {
   const { plan } = plannedSets();
   const k = draft.plan === 'mine' ? 'mine' : 'crew';
   endPauseToday();
-  const e = addEvent('workout', { day: draft.day, plan: k, date: todayStr(), short: dl(draft.day, null, k), title: draft.title, start: draft.start, end, deload: !!draft.deload, deloadSkipped: !!draft.deloadSkipped, swaps, entries, plan }, summary + (n < plan ? ` · abgebrochen (${n} von ${plan} Sätzen)` : ''));
+  const e = addEvent('workout', { day: draft.day, plan: k, date: todayStr(), short: dl(draft.day, null, k), title: draft.title, start: draft.start, end, deload: !!draft.deload, deloadSkipped: !!draft.deloadSkipped, swaps, entries, pn: plan, out: draft.items.filter(it => !it.sets.length && it.rm && it.rm.length).map(it => ({ exId: it.ex.id, name: it.ex.name, rm: it.rm.slice() })) }, summary + (n < plan ? ` · abgebrochen (${n} von ${plan} Sätzen)` : ''));
   // Notizen aus dem Training: privat und (im Crew-Plan) für die Crew
   draft.items.forEach(it => {
     const base = { plan: k, exId: it.ex.id, day: draft.day, workoutId: e.id, ts: end };
@@ -4736,6 +4790,41 @@ const HUB_MIN = 6, hubGoal = g => (HUB_SMALL.has(g) ? 8 : 10), hubCap = g => (HU
 const HUB_C = { c: TONE_HEX.c, y: TONE_HEX.y, m: TONE_HEX.m, g: MUS_BASE };
 const HUB_LBL = { c: 'Läuft', y: 'Auffällig', m: 'Handeln', g: 'Nicht trainiert', n: 'Zu wenig Daten' };
 const AKKU_C = ['#ff4d3d', '#fff200', '#3fd16b'];
+let hubLg = null;   // 3.9.8: Legende antippen → erst alle Muskeln der Farbe auf dieser Seite, dann einzeln der Reihe nach
+const hubSide = g => ({ f: HUB_GR[g].some(k => FRONT_IDS.has(k)), b: HUB_GR[g].some(k => BACK_IDS.has(k)) });
+function hubBlink(gs) {
+  const set = new Set(gs);
+  document.querySelectorAll('#hub .hubfig [data-m]').forEach(el => { el.classList.remove('blink'); if (set.has(HUB_OF[el.dataset.m])) { void el.getBoundingClientRect(); el.classList.add('blink'); } });
+}
+// 3.9.8: Drehen tauscht nur die Figur (vorher wurde die ganze Karte neu gebaut; auf dem iPhone klemmte danach das Scrollen)
+function hubSwap() {
+  const h = $('#hub'); if (!h) return;
+  const st_ = h.querySelector('.hubzs'), fig = h.querySelector('.hubfig'), b = h.querySelector('[data-act="hub-flip"]');
+  if (st_) { const z = zsState(st_); z.sc = 1; z.tx = z.ty = 0; z.g = null; st_.classList.remove('zoomed'); }
+  if (fig) fig.innerHTML = hubFig(hubView);
+  if (b) b.setAttribute('aria-label', hubView === 'front' ? 'Rückseite zeigen' : 'Vorderseite zeigen');
+  if (!hubLg) { h.querySelectorAll('.lgb.on').forEach(x => x.classList.remove('on')); const c = $('#hubcap'); if (c) c.textContent = 'Farbe oder Muskel antippen · 2 Finger zoomen'; }
+}
+function hubLegend(k) {
+  const { G } = hubData(), on = g => hubView === 'front' ? hubSide(g).f : hubSide(g).b;
+  const gs = Object.keys(G).filter(g => G[g].st === k).sort((a, b) => (hubSide(b).f - hubSide(a).f));
+  if (!gs.length) return;
+  let pick, cap;
+  if (!hubLg || hubLg.k !== k) {
+    if (!gs.some(on)) hubView = hubView === 'front' ? 'back' : 'front';
+    pick = gs.filter(on); hubLg = { k, i: -1 };
+    cap = `${HUB_LBL[k]}: ${pick.length} ${hubView === 'front' ? 'vorne' : 'hinten'}${gs.length > pick.length ? ` · ${gs.length - pick.length} ${hubView === 'front' ? 'hinten' : 'vorne'}` : ''} · weiter tippen für einzeln`;
+  } else {
+    hubLg.i = (hubLg.i + 1) % gs.length; const g = gs[hubLg.i];
+    if (!on(g)) hubView = hubView === 'front' ? 'back' : 'front';
+    pick = [g]; cap = `${g} · ${hubLg.i + 1} von ${gs.length} · Muskel antippen für Details`;
+  }
+  hubLg.cap = cap;
+  const h = $('#hub'), flip = h && h.querySelector('[data-act="hub-flip"]') && h.querySelector('.hubfig svg') && (h.querySelector('.hubfig svg').getAttribute('aria-label') === 'Vorderseite') !== (hubView === 'front');
+  if (h && flip) hubSwap();
+  if (h) { h.querySelectorAll('.lgb').forEach(b => b.classList.toggle('on', b.dataset.k === k)); const c = $('#hubcap'); if (c) c.textContent = cap; }
+  hubBlink(pick);
+}
 let hubView = 'front';
 const hubSince = days => Date.now() - days * 864e5;
 const hubDone = en => en.sets.filter(s => int(s.r) > 0);
@@ -4794,6 +4883,7 @@ function hubAkku(p, recent, base) {
     if (mn && lj != null && !isTimed(en.type) && int(en.sets[lj].r) < mn) drop.push({ w, en, j: lj, mn });
     (en.rm || []).forEach(r => { if (r === 'erschoepft' || r === 'schmerz') said.push({ w, en, r }); });
   }));
+  recent.forEach(w => (w.data.out || []).forEach(en => en.rm.forEach(r => { if (r === 'erschoepft' || r === 'schmerz') said.push({ w, en, r }); })));
   base.forEach(w => w.data.entries.forEach(en => { const h = { sets: en.sets, feel: en.feel }; en.sets.forEach((s, j) => { if (int(s.r) > 0) { const f = setFeel(h, j); if (f) { fb++; if (f === 'limit') lb++; } } }); }));
   const share = fr ? limSets.length / fr : 0, normal = fb >= 10 ? lb / fb : 0.15;
   const cl = v => Math.max(0, Math.min(1, v));
@@ -4811,7 +4901,7 @@ function hubFig(view, sel) {
     if (s === 'n') return `<path data-m="${k}" d="${d}" fill="rgba(0,0,0,0)" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-dasharray="2 1.6"${dim}/>`;
     return `<path data-m="${k}" d="${d}" fill="${HUB_C[s]}" stroke="${ring ? '#fff' : '#8a8a92'}" stroke-width="${ring ? 1.4 : 0.7}"${dim}/>`;
   }).join('');
-  return `<svg viewBox="${sel ? '0 40 200 400' : '12 42 176 398'}" role="img" aria-label="${view === 'front' ? 'Vorderseite' : 'Rückseite'}"><path d="${BODY.sil}" fill="#1b1b1f" stroke="rgba(255,255,255,.18)" stroke-width="1"/>${paths}</svg>`;
+  return `<svg viewBox="${sel ? '0 40 200 400' : '12 42 176 398'}"${sel ? '' : ' data-vb="12 42 176 398"'} role="img" aria-label="${view === 'front' ? 'Vorderseite' : 'Rückseite'}"><path d="${BODY.sil}" fill="#1b1b1f" stroke="rgba(255,255,255,.18)" stroke-width="1"/>${paths}</svg>`;
 }
 const akkuSvg = a => `<svg width="52" height="28" viewBox="0 0 52 28" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="44" height="25" rx="6" stroke="#fff" stroke-opacity=".7" stroke-width="2"/><rect x="47.5" y="9" width="3" height="10" rx="1.5" fill="#fff" fill-opacity=".7"/>${a == null ? '' : `<rect x="5" y="5" width="${Math.max(2, Math.round(38 * a / 100))}" height="18" rx="3" fill="${akkuCol(a)}"/>`}</svg>`;
 function hubCard() {
@@ -4819,11 +4909,11 @@ function hubCard() {
   const { G, akku } = hubData(), cnt = k => Object.values(G).filter(o => o.st === k).length;
   const er = akku ? `<button class="er glass" data-act="hub-erm">${akkuSvg(akku.akku)}<span class="ew"><span>Akku ${akku.akku} %</span><b>${akkuWord(akku.akku)}</b></span><span class="chev">›</span></button>`
     : `<div class="er glass">${akkuSvg(null)}<span class="ew"><span>Akku</span><b>Noch zu wenig Trainings</b></span></div>`;
-  const lg = [['m', 'handeln'], ['y', 'auffällig'], ['c', 'läuft'], ['g', 'nicht trainiert'], ['n', 'zu wenig Daten']].filter(([k]) => cnt(k)).map(([k, t]) => `<span><i ${k === 'n' ? 'class="n"' : `style="background:${HUB_C[k]}"`}></i>${cnt(k)} ${t}</span>`).join('');
+  const lg = [['m', 'handeln'], ['y', 'auffällig'], ['c', 'läuft'], ['g', 'nicht trainiert'], ['n', 'zu wenig Daten']].filter(([k]) => cnt(k)).map(([k, t]) => `<button type="button" class="lgb${hubLg && hubLg.k === k ? ' on' : ''}" data-act="hub-lg" data-k="${k}"><i ${k === 'n' ? 'class="n"' : `style="background:${HUB_C[k]}"`}></i>${cnt(k)} ${t}</button>`).join('');
   return `<section class="card hub" id="hub"><div style="display:flex;flex-direction:column;gap:2px"><b>Dein Körper</b><span class="small muted">Stand heute · letzte 14 Tage</span></div>${er}
     <div class="figwrap"><button class="check flipb" data-act="hub-flip" aria-label="${hubView === 'front' ? 'Rückseite zeigen' : 'Vorderseite zeigen'}">${ICON.swap.replace('width="15" height="15"', 'width="20" height="20"')}</button>
-      <div class="zs hubzs" data-tap="hub" data-max="5"><div class="zw"><div class="hubfig">${hubFig(hubView)}</div></div><button type="button" class="zpl" data-zreset>1,0×</button></div></div>
-    <div class="lg">${lg}</div><span class="small muted" style="text-align:center">Muskel antippen · 2 Finger zoomen</span></section>`;
+      <div class="zs hubzs" data-tap="hub" data-max="4"><div class="hubfig">${hubFig(hubView)}</div><button type="button" class="zpl" data-zreset>1,0×</button></div></div>
+    <div class="lg">${lg}</div><span class="small muted hubcap" id="hubcap" style="text-align:center">${hubLg && hubLg.cap ? esc(hubLg.cap) : 'Farbe oder Muskel antippen · 2 Finger zoomen'}</span></section>`;
 }
 function hubSpark(p, id) {
   const hs = (st().hist[p][id] || []).filter(h => !h.deload && new Date(h.ts) >= hubSince(56) && hubDone(h).length);
@@ -4874,15 +4964,33 @@ function gauge(v, w) {
   const t = v / 100, nx = cx + (r - 20) * Math.cos(Math.PI * (1 - t)), ny = cy - (r - 20) * Math.sin(Math.PI * (1 - t));
   return `<svg viewBox="0 0 160 92" width="${w}" aria-hidden="true">${arc(0, 0.328, AKKU_C[2])}${arc(0.338, 0.661, AKKU_C[1])}${arc(0.671, 1, AKKU_C[0])}<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#fff"/></svg>`;
 }
+// 3.9.8: Was tun? Je Signal ein konkreter, verständlicher Rat (nur Rat an dich, der Trainer ändert dadurch nichts automatisch)
+const hubTop = (list, f) => { const c = new Map(); list.forEach(x => c.set(f(x), (c.get(f(x)) || 0) + 1)); return [...c.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]); };
+function sigTip(a, k) {
+  const sv = a.said.filter(x => x.r === 'erschoepft'), sp = a.said.filter(x => x.r === 'schmerz');
+  if (k === 'perf') { const w = a.perf.slice().sort((x, y) => x.ch - y.ch)[0];
+    return a.sc.perf >= 0.33 ? `Du schaffst gerade weniger als sonst${w ? `, am deutlichsten bei ${w.name}` : ''}. Steigere in den nächsten Trainings nicht, sondern halte die Gewichte. Achte auf Schlaf und genug Essen.` : a.perf.length ? 'Du bist so stark wie in den Wochen davor oder stärker. Nichts zu tun.' : ''; }
+  if (k === 'lim') return a.sc.lim >= 0.33 ? 'Mehr Sätze als sonst gingen bis ans Limit. Hör in den nächsten Trainings eine Wiederholung früher auf, dann erholst du dich schneller.' : 'Du gehst nicht öfter ans Limit als sonst. Nichts zu tun.';
+  if (k === 'drop') { const n = hubTop(a.drop, x => x.en.name)[0];
+    return a.drop.length ? `Im letzten Satz hast du die Spanne nicht mehr geschafft${n ? `, vor allem bei ${n}` : ''}. Mach vor dem letzten Satz 30 Sekunden länger Pause. Bricht es wieder ein, nimm im letzten Satz eine Stufe weniger.` : 'Kein Satz ist eingebrochen. Nichts zu tun.'; }
+  if (k === 'said') { const t = [];
+    if (sv.length) t.push(`Erschöpft: Bei ${hubTop(sv, x => x.en.name).slice(0, 2).join(' und ')} war früher Schluss. Mach dort erst mal nicht mehr Sätze als jetzt. Häuft sich das, hilft eine leichtere Woche.`);
+    if (sp.length) t.push(`Schmerzen: Bei ${hubTop(sp, x => x.en.name).slice(0, 2).join(' und ')}. Nimm dort weniger Gewicht oder tausch die Übung. Bleibt der Schmerz, lass ihn ärztlich abklären.`);
+    return t.join('<br><br>') || 'Du hast keinen Satz wegen Erschöpfung oder Schmerzen gestrichen. Nichts zu tun.'; }
+  return '';
+}
 function hubErm() {
   const a = hubData().akku; if (!a) return;
-  const t = (k, key, v, s) => `<button type="button" class="glass sgt" data-act="hub-sig" data-v="${key}"><span class="k"><i style="background:${sigCol(a.sc[key])}"></i>${k}</span><b>${v}</b><span class="small muted">${s}</span><span class="chev">›</span></button>`;
+  const t = (k, key, v, s) => `<button type="button" class="glass sgk" data-act="hub-sig" data-v="${key}"><span class="k"><i style="background:${sigCol(a.sc[key])}"></i>${k}</span><b>${v}</b><span class="s">${s}</span><span class="chev">›</span></button>`;
   const pct = x => `${x > 0.004 ? '+' : x < -0.004 ? '−' : '±'}${Math.abs(Math.round(x * 100))} %`;
-  const tip = a.akku > 66.6 ? 'Alles im grünen Bereich. Der Trainer steigert ganz normal.' : a.akku > 33.3 ? 'Diese Woche lieber Gewichte halten: kein Doppelsprung bei „4+“, keine zusätzlichen Sätze.' : 'Dein Körper braucht Erholung. Eine leichtere Woche (Deload) bringt dich schneller wieder nach vorn.';
+  const sv = a.said.filter(x => x.r === 'erschoepft').length, sp = a.said.filter(x => x.r === 'schmerz').length;
+  const bad = ['perf', 'lim', 'drop', 'said'].filter(k => a.sc[k] >= 0.33).sort((x, y) => a.sc[y] - a.sc[x]);
+  const head = a.akku > 66.6 ? 'Du bist gut erholt. Trainier weiter wie geplant.' : a.akku > 33.3 ? 'Du bist etwas müde. Steigere diese Woche nicht und mach keine zusätzlichen Sätze.' : 'Du brauchst Erholung. Trainier eine Woche leichter (Deload): gleiche Übungen, etwa halb so viele Sätze und etwas weniger Gewicht.';
+  const tip = head + (bad.length ? `<br><br>${sigTip(a, bad[0])}` : '');
   sheet(`<div class="rowbetween"><span class="eyebrow">Dein Körper · Erholung</span>${hubX}</div>
     <div class="hs"><div style="display:flex;flex-direction:column;align-items:center;gap:4px">${gauge(a.tired, 220)}<span class="eyebrow">Ermüdung ${a.tired} % · Akku ${a.akku} %</span><h2 style="margin:0">${akkuWord(a.akku)}</h2><span class="small muted" style="text-align:center">Letzte 2 Wochen verglichen mit deinen 6 Wochen davor</span></div>
-    <div class="sg">${t('Leistung', 'perf', a.perf.length ? pct(a.pAvg) : '–', a.perf.length ? `bei ${a.perf.length} ${a.perf.length === 1 ? 'Übung' : 'Übungen'}` : 'noch kein Vergleich')}${t('Limit', 'lim', `${Math.round(a.share * 100)} %`, `deiner Sätze, normal ${Math.round(a.normal * 100)}\u00a0%`)}${t('Eingebrochen', 'drop', a.drop.length ? `${a.drop.length} ${a.drop.length === 1 ? 'Satz' : 'Sätze'}` : 'keine', 'letzter Satz unter der Spanne')}${t('Angaben', 'said', a.said.length ? `${a.said.length}×` : 'keine', '„Erschöpft“ oder „Schmerzen“')}</div>
-    <div class="bx glass"><span class="eyebrow">Vorschlag</span><span>${tip}</span></div>
+    <div class="sg">${t('Leistung', 'perf', a.perf.length ? pct(a.pAvg) : '–', a.perf.length ? `bei ${a.perf.length} ${a.perf.length === 1 ? 'Übung' : 'Übungen'}` : 'noch kein Vergleich')}${t('Limit', 'lim', `${a.limSets.length} von ${a.fr}`, `Sätzen am Limit, sonst ${Math.round(a.normal * 100)}\u00a0%`)}${t('Eingebrochen', 'drop', a.drop.length ? `${a.drop.length} ${a.drop.length === 1 ? 'Satz' : 'Sätze'}` : 'keine', 'letzter Satz unter der Spanne')}${t('Angaben', 'said', a.said.length ? `${a.said.length} ${a.said.length === 1 ? 'Satz' : 'Sätze'}` : 'keine', a.said.length ? `${sv}× erschöpft · ${sp}× Schmerzen` : 'gestrichen wegen Erschöpfung oder Schmerzen')}</div>
+    <div class="bx glass"><span class="eyebrow">Was tun?</span><span>${tip}</span></div>
     <span class="why">Tippe auf ein Signal, um die Übungen und Sätze dahinter zu sehen.</span></div>`);
 }
 function hubSig(k) {
@@ -4893,15 +5001,19 @@ function hubSig(k) {
   const satz = js => `Satz ${js.map(j => j + 1).join(js.length > 2 ? ', ' : ' und ').replace(/, (\d+)$/, ' und $1')}`;
   const group = list => { const byW = new Map(); list.forEach(x => { const m = byW.get(x.w.id) || { w: x.w, ens: new Map() }; const e = m.ens.get(x.en.exId) || { en: x.en, js: [], extra: x.r }; if (x.j != null) e.js.push(x.j); m.ens.set(x.en.exId, e); byW.set(x.w.id, m); });
     return [...byW.values()].reverse().map(m => dayHead(m.w) + [...m.ens.values()].map(e => `<div class="r"><span>${esc(e.en.name)}<small>${e.js.length ? satz(e.js) : REM_WHY[e.extra] || ''}</small></span><span class="w">${e.js.length ? setTxt(e.en, e.js) : ''}</span></div>`).join('')).join(''); };
+  const box = (h, inner) => inner ? `<span class="eyebrow">${h}</span><div class="bx glass sl">${inner}</div>` : '';
   let title = '', sub = '', body = '';
-  if (k === 'lim') { title = `${Math.round(a.share * 100)} % am Limit`; sub = `${a.limSets.length} von ${a.fr} bewerteten Sätzen in den letzten 2 Wochen. Normal sind bei dir ${Math.round(a.normal * 100)} %.`; body = group(a.limSets); }
-  else if (k === 'drop') { title = a.drop.length ? `${a.drop.length} ${a.drop.length === 1 ? 'Satz' : 'Sätze'} eingebrochen` : 'Nichts eingebrochen'; sub = 'Letzter Satz einer Übung unter der Wiederholungsspanne.'; body = group(a.drop); }
-  else if (k === 'said') { title = a.said.length ? `${a.said.length}× angegeben` : 'Keine Angaben'; sub = '„Erschöpft“ oder „Schmerzen“ beim Streichen eines Satzes. Notizen zählen nicht.'; body = group(a.said.map(x => ({ ...x, j: null }))); }
-  else { title = a.perf.length ? `Leistung ${a.pAvg > 0 ? '+' : a.pAvg < 0 ? '−' : '±'}${Math.abs(Math.round(a.pAvg * 100))} %` : 'Noch kein Vergleich'; sub = 'Geschätzte Kraft aus Gewicht × Wiederholungen, letzte 2 Wochen gegen die 6 Wochen davor.';
-    body = a.perf.slice().sort((x, y) => x.ch - y.ch).map(x => `<div class="r"><span>${esc(x.name)}</span><span class="w" style="color:${x.ch < -0.02 ? AKKU_C[0] : 'inherit'}">${x.ch > 0.004 ? '+' : x.ch < -0.004 ? '−' : '±'}${Math.abs(Math.round(x.ch * 100))} %</span></div>`).join(''); }
+  if (k === 'lim') { title = `${a.limSets.length} von ${a.fr} Sätzen am Limit`; sub = `Das sind ${Math.round(a.share * 100)} % deiner bewerteten Sätze der letzten 2 Wochen. Sonst sind es bei dir ${Math.round(a.normal * 100)} %.`; body = box('Sätze am Limit', group(a.limSets)); }
+  else if (k === 'drop') { title = a.drop.length ? `${a.drop.length} ${a.drop.length === 1 ? 'Satz' : 'Sätze'} eingebrochen` : 'Nichts eingebrochen'; sub = 'Im letzten Satz einer Übung weniger Wiederholungen geschafft, als die Spanne vorgibt.'; body = box('Eingebrochene Sätze', group(a.drop)); }
+  else if (k === 'said') { const sv = a.said.filter(x => x.r === 'erschoepft'), sp = a.said.filter(x => x.r === 'schmerz');
+    title = a.said.length ? 'Gestrichene Sätze' : 'Keine Angaben'; sub = 'Sätze, die du mit „− Satz“ wegen Erschöpfung oder Schmerzen gestrichen hast. Notizen zählen nicht.';
+    body = box(`Erschöpft · ${sv.length}×`, group(sv.map(x => ({ ...x, j: null })))) + box(`Schmerzen · ${sp.length}×`, group(sp.map(x => ({ ...x, j: null })))); }
+  else { title = a.perf.length ? `Leistung ${a.pAvg > 0 ? '+' : a.pAvg < 0 ? '−' : '±'}${Math.abs(Math.round(a.pAvg * 100))} %` : 'Noch kein Vergleich'; sub = 'Deine geschätzte Kraft aus Gewicht und Wiederholungen, letzte 2 Wochen gegen die 6 Wochen davor.';
+    body = box('Je Übung', a.perf.slice().sort((x, y) => x.ch - y.ch).map(x => `<div class="r"><span>${esc(x.name)}</span><span class="w" style="color:${x.ch < -0.02 ? AKKU_C[0] : 'inherit'}">${x.ch > 0.004 ? '+' : x.ch < -0.004 ? '−' : '±'}${Math.abs(Math.round(x.ch * 100))} %</span></div>`).join('')); }
+  const tip = sigTip(a, k);
   sheet(`<div class="rowbetween">${back}<span class="eyebrow">Erholung · ${{ perf: 'Leistung', lim: 'Limit', drop: 'Eingebrochen', said: 'Angaben' }[k]}</span>${hubX}</div>
     <div class="hs"><div style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0">${title}</h2><span class="small muted">${sub}</span></div>
-    ${body ? `<div class="bx glass sl">${body}</div>` : ''}</div>`);
+    ${tip ? `<div class="bx glass"><span class="eyebrow">Was tun?</span><span>${tip}</span></div>` : ''}${body}</div>`);
 }
 
 /* Zoom direkt in der Figur: 2 Finger zoomen, vergrößert mit 1 Finger verschieben, bei 1× scrollt die Seite normal.
@@ -4909,14 +5021,33 @@ function hubSig(k) {
 const ZS = new WeakMap();
 let zsTouchAt = 0;
 function zsState(stage) { let z = ZS.get(stage); if (!z) { z = { sc: 1, tx: 0, ty: 0, g: null }; ZS.set(stage, z); } return z; }
-function zsApply(stage, anim) {
-  const z = zsState(stage), wrap = stage.querySelector('.zw'), W = stage.clientWidth, H = stage.clientHeight, MAX = +stage.dataset.max || 4;
-  z.sc = Math.min(MAX, Math.max(1, z.sc)); z.tx = Math.min(0, Math.max(W * (1 - z.sc), z.tx)); z.ty = Math.min(0, Math.max(H * (1 - z.sc), z.ty));
-  wrap.classList.toggle('anim', !!anim); wrap.style.transform = z.sc > 1.001 ? `translate(${z.tx}px,${z.ty}px) scale(${z.sc})` : '';
-  stage.style.setProperty('--zs', z.sc); stage.classList.toggle('zoomed', z.sc > 1.001);
-  const pl = stage.querySelector('.zpl'); if (pl) pl.textContent = z.sc.toFixed(1).replace('.', ',') + '× · zurück';
+function zsDraw(stage, sc, tx, ty) {
+  const sr = stage.getBoundingClientRect();
+  stage.querySelectorAll('svg[data-vb]').forEach(svg => {
+    let [vx, vy, vw, vh] = svg.dataset.vb.split(' ').map(Number);
+    const r = svg.getBoundingClientRect(), x0 = r.left - sr.left, y0 = r.top - sr.top, w = r.width || 1, h = r.height || 1;
+    if (vw / vh < w / h) { const n = vh * w / h; vx -= (n - vw) / 2; vw = n; } else { const n = vw * h / w; vy -= (n - vh) / 2; vh = n; }
+    const k = vw / w, f = v => Math.round(v * 100) / 100;
+    svg.setAttribute('viewBox', `${f(vx + ((x0 - tx) / sc - x0) * k)} ${f(vy + ((y0 - ty) / sc - y0) * k)} ${f(vw / sc)} ${f(vh / sc)}`);
+    svg.querySelectorAll('.ml').forEach(g => g.setAttribute('transform', `translate(${g.dataset.x},${g.dataset.y}) scale(${f(1 / sc)})`));
+  });
 }
-function zsReset(stage) { const z = zsState(stage); z.sc = 1; z.tx = z.ty = 0; zsApply(stage, true); }
+function zsApply(stage) {
+  const z = zsState(stage), W = stage.clientWidth, H = stage.clientHeight, MAX = +stage.dataset.max || 4;
+  z.sc = Math.min(MAX, Math.max(1, z.sc)); z.tx = Math.min(0, Math.max(W * (1 - z.sc), z.tx)); z.ty = Math.min(0, Math.max(H * (1 - z.sc), z.ty));
+  zsDraw(stage, z.sc, z.tx, z.ty);
+  const on = z.sc > 1.001; if (stage.classList.contains('zoomed') !== on) stage.classList.toggle('zoomed', on);
+  const pl = stage.querySelector('.zpl'), t = z.sc.toFixed(1).replace('.', ',') + '× · zurück';
+  if (pl && pl.textContent !== t) pl.textContent = t;   // nur bei Änderung (Randlicht rechnet sonst bei jeder Bewegung neu)
+}
+function zsReset(stage) {
+  const z = zsState(stage), f0 = { sc: z.sc, tx: z.tx, ty: z.ty }; z.sc = 1; z.tx = z.ty = 0;
+  const t0 = performance.now(), step = n => {
+    const p = Math.min(1, (n - t0) / 220), e = 1 - Math.pow(1 - p, 3);
+    if (p < 1 && !z.g) { zsDraw(stage, f0.sc + (1 - f0.sc) * e, f0.tx * (1 - e), f0.ty * (1 - e)); requestAnimationFrame(step); } else if (!z.g) zsApply(stage);
+  };
+  requestAnimationFrame(step);
+}
 function zsTap(stage, x, y) {
   const el = document.elementFromPoint(x, y), m = el && el.closest && el.closest('[data-m]');
   if (stage.dataset.tap === 'hub' && m && HUB_OF[m.dataset.m]) hubMus(HUB_OF[m.dataset.m]);
@@ -4957,6 +5088,11 @@ const zsEnd = e => {
 };
 document.addEventListener('touchend', zsEnd, { passive: false }); document.addEventListener('touchcancel', zsEnd);
 // Mac/PC: Trackpad-Zoom (Strg + Scrollen), Ziehen mit der Maus, Klick auf einen Muskel
+// Seiten-Zoom aus (Manu 20.12.): Zoomen und Verschieben nur in den eigenen Feldern (.zs Körper, Muskel-Editor, Spot-Editor: Bild/Text mit 2 Fingern skalieren).
+// iOS ignoriert user-scalable=no → Gesten und Mehrfinger-Bewegungen außerhalb abfangen.
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !(e.target.closest && e.target.closest('.zs, .zstage, .sp-stage'))) e.preventDefault(); }, { passive: false });
+document.addEventListener('wheel', e => { if (e.ctrlKey && !(e.target.closest && e.target.closest('.zs, .zstage, .sp-stage'))) e.preventDefault(); }, { passive: false });
 document.addEventListener('wheel', e => {
   const stage = e.target.closest && e.target.closest('.zs'); if (!stage) return;
   const z = zsState(stage); if (!e.ctrlKey && z.sc <= 1.001) return;
@@ -5117,7 +5253,7 @@ function viewWorkout(id) {
   return `<div style="display:flex;flex-direction:column;gap:8px"><span class="who">${avatar(e.person, 28)}${e.person === cfg.me ? 'Du' : nm(e.person)}</span>
       <h1 class="kurz" style="font-size:64px;color:${TONE_HEX[DAY_TONE[d.day]]}">${esc(wlabel(e))}</h1><div style="font-size:18px;font-weight:600">${esc(d.title)}</div>
       <div class="mono muted small">${fmtDate(e.ts)}, ${fmtTime(d.start)}–${fmtTime(d.end)} · ${duration(d.start, d.end)}${d.deload ? ' · Deload' : ''}</div>
-      ${e.abort ? `<span class="chip" style="align-self:flex-start">Abgebrochen · ${e.abort.done} von ${e.abort.plan} Sätzen</span>` : ''}
+      ${e.abort ? `<span class="chip" style="align-self:flex-start">Abgebrochen · ${e.abort.done} von ${e.abort.plan} Sätzen</span>` : wSkipped(e) ? `<span class="chip" style="align-self:flex-start">Abgeschlossen · ${wSkipped(e)} ${wSkipped(e) === 1 ? 'Satz' : 'Sätze'} ausgelassen</span>` : ''}
       ${(() => { const prs = imp.filter(i => i.pr), rest = imp.filter(i => !i.pr), col = TONE_HEX[DAY_TONE[d.day]];
         return (prs.length ? `<section class="card wrecs" style="border-color:${col}"><span class="wrecs-h" style="color:${col}">${ICON.trophy}${prs.length === 1 ? 'Rekord' : prs.length + ' Rekorde'}</span><ul class="rl">${prs.map(i => `<li><span class="rn">${esc(i.name)}</span>${i.labels.map(l => `<span class="rv" style="color:${col}">${esc(l)}</span>`).join('')}</li>`).join('')}</ul></section>` : '')
           + (rest.length ? `<section class="card wrecs wsteps"><span class="wrecs-h">${ICON.trendUp}Steigerungen</span><ul class="rl">${rest.map(i => `<li><span class="rn">${esc(i.name)}</span>${i.labels.map(l => `<span class="rv">${esc(l)}</span>`).join('')}</li>`).join('')}</ul></section>` : ''); })()}</div>
@@ -6829,9 +6965,13 @@ const actions = {
   },
   // − Satz: ein zusätzlicher Satz verschwindet einfach, ein geplanter wird gestrichen (Grund optional)
   delset: t => {
-    const i = +t.dataset.i, it = draft.items[i]; if (it.sets.length <= 1) return; it.sets.forEach((s, j) => readSetInputs(i, j));
-    if (TIMER && TIMER.i === i && TIMER.j === it.sets.length - 1) tmrEnd(null);
-    const l = it.sets.pop(); if (!l.add) it.rm.push('');
+    // 3.9.8: streicht den untersten noch nicht abgehakten Satz, auch den letzten (dann „Alle Sätze ausgelassen“)
+    const i = +t.dataset.i, it = draft.items[i]; it.sets.forEach((s, j) => readSetInputs(i, j));
+    let j = it.sets.length - 1; while (j >= 0 && it.sets[j].done) j--;
+    if (j < 0) { toast('Abgehakte Sätze bleiben stehen.'); return; }
+    if (TIMER && TIMER.i === i) { if (TIMER.j === j) tmrEnd(null); else if (TIMER.j > j) TIMER.j--; }
+    if (RATE && RATE.i === i) RATE = null;
+    const l = it.sets.splice(j, 1)[0]; if (!l.add) it.rm.push('');
     saveDraft(); rerenderCard(i);
   },
   'tr-add': () => trainExForm('add'),
@@ -6854,7 +6994,10 @@ const actions = {
   },
   'swap-ignore': t => { draft.swapIgnored.push(t.dataset.id); saveDraft(); render(); },
   'finish-ask': () => finishSheet(),
-  'finish-yes': () => finishTraining(),
+  'finish-yes': () => { FILL = null; finishTraining(); },
+  'fill-start': () => { closeModal(); FILL = { total: openSets() }; const tb = $('.trainbar'); if (tb) tb.outerHTML = trainBar(); fillMark(true); },
+  'fill-go': () => { if (FILL) { FILL.key = null; fillMark(true); } },
+  'fill-end': () => { FILL = null; document.querySelectorAll('.fillme').forEach(e => e.classList.remove('fillme', 'blink')); const tb = $('.trainbar'); if (tb) tb.outerHTML = trainBar(); finishSheet(); },   // X → zurück zur Auswahl Werte eintragen / Jetzt beenden
   'discard-ask': () => discardSheet(),
   'discard-yes': () => { TIMER = null; clearTimeout(tmrTO); RATE = null; clearTimeout(restTO); draft = null; saveDraft(); $('#modal').innerHTML = ''; toast('Training verworfen'); location.hash = '#start'; },
   'bw-save': () => {
@@ -7041,7 +7184,8 @@ const actions = {
   mclose: () => closeModal(),
   'hub-erm': () => hubErm(),
   'hub-sig': t => hubSig(t.dataset.v),
-  'hub-flip': () => { hubView = hubView === 'front' ? 'back' : 'front'; const h = $('#hub'); if (h) h.outerHTML = hubCard(); },
+  'hub-lg': t => hubLegend(t.dataset.k),
+  'hub-flip': () => { hubView = hubView === 'front' ? 'back' : 'front'; hubLg = null; hubSwap(); },
   'hub-plan': () => { closeModal(); location.hash = '#plan'; },
   'unit-set': t => { const v = t.dataset.v; if (unitAll() === v) return; addEvent('gym', { unit: v }, `Einheit: ${v}`); render(); toast(v === 'lb' ? 'Gewichte jetzt in lb. Gespeichert wird weiter in kg.' : 'Gewichte jetzt in kg'); },
   'set-edit': t => { const k = t.dataset.k; SET_EDIT = SET_EDIT === k ? '' : k; render(); const i = $('#se-in'); if (i) i.focus(); },
