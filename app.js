@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.9';
+const APP_VERSION = '3.9.9.1';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -5032,7 +5032,7 @@ function hubSwapStep(g, exId, soft) {
   const P = hubPlan(g), lib = st().lib || {}, tid = libTarget(lib, exId);
   for (const o of P.D) {
     const e = o.ex.find(y => libTarget(lib, y.x.id) === tid); if (!e) continue;
-    const cur = gearOf(e.x), gs = (LIB_GEARS[tid] || []).filter(z => z !== cur), gentle = ['st', 'pm', 'ca'];
+    const cur = myGear(e.x) || gearOf(e.x), gs = (LIB_GEARS[tid] || []).filter(z => z !== cur), gentle = ['st', 'pm', 'ca'];
     const gName = z => (GEAR.find(q => q[0] === z) || [0, z])[1];
     const gPick = soft ? gs.find(z => gentle.includes(z)) : gs[0];
     if (gPick && e.x.type === 'kg') return { kind: 'gear', k: P.k, d: o.d, id: e.x.id, gear: gPick, txt: `${P.short(o.d)} · ${e.x.name}`, sub: `${gName(cur) || 'Gerät'} → ${gName(gPick)}` };
@@ -5071,6 +5071,22 @@ function hubMark(g, steps, idx) {
   idx.forEach(i => { if (o.steps[i]) o.steps[i].done = true; });
   all[g] = o; hubDoneSave(all);
 }
+// Tausch gilt je Übung, nicht je Muskel: Eine getauschte Übung (Gerät oder Übung) bekommt in keinem Muskel einen neuen Tausch,
+// bis sie 3 Trainings damit hinter sich hat. Gerätewechsel setzt auch dein Gerät für diese Bewegung (eigene Verlaufslinie je Gerät).
+function hubLockSwap(sp) {
+  if (sp.kind !== 'gear' && sp.kind !== 'replace') return;
+  sp.locked = true;
+  const all = hubDoneAll(), L = all._ex = all._ex || {}, tid = libTarget(st().lib || {}, sp.id);
+  L[tid] = { ts: sp.tsFrom || new Date().toISOString(), step: { ...sp, done: true, hub: undefined }, nid: sp.kind === 'replace' ? sp.sel : tid };
+  hubDoneSave(all);
+  if (sp.kind === 'gear' && myGear({ id: tid, type: 'kg' }) !== sp.gear) addEvent('gear_pref', { exId: tid, g: sp.gear }, `${sp.txt.split(' · ').pop()}: ${gearLabel(sp.gear)}`);
+}
+function hubSwapLocked(exId) {
+  const all = hubDoneAll(), L = (all._ex || {})[libTarget(st().lib || {}, exId)]; if (!L) return null;
+  const n = st().workouts.filter(w => w.person === cfg.me && new Date(w.ts) > new Date(L.ts) && w.data.entries.some(en => libTarget(st().lib || {}, en.exId) === L.nid && hubDone(en).length)).length;
+  if (n >= HUB_WAIT) { delete all._ex[libTarget(st().lib || {}, exId)]; hubDoneSave(all); return null; }
+  return { ...L, n };
+}
 // Einen Schritt direkt in den Plan schreiben (für „Alle übernehmen“), wie das Formular es täte
 function hubApplyStep(sp) {
   const w = builder.work[sp.d]; if (!w) return false;
@@ -5091,7 +5107,7 @@ function hubApplyAll(g) {
   if (builder && builder.kind === k && builderDirty()) { toast('Im Plan gibt es noch ungespeicherte Änderungen. Speichere oder verwirf sie zuerst.'); return; }
   builder = null; ensureBuilder();
   const days = new Set(), ok = [];
-  open.forEach(([s, i]) => { if (hubApplyStep(s)) { days.add(s.d); ok.push(i); } });
+  open.forEach(([s, i]) => { if (hubApplyStep(s)) { days.add(s.d); ok.push(i); hubLockSwap(s); } });
   days.forEach(d => { builder.day = d; markDirty(); savePlan(); });
   hubMark(g, steps, ok);
   toast(ok.length === 1 ? 'Im Plan gespeichert.' : `${ok.length} Änderungen im Plan gespeichert.`);
@@ -5120,6 +5136,10 @@ function hubGo(sp) {
 }
 const hubStepRows = steps => steps.map((sp, n) => `<div class="ex hstep${sp.done ? ' hok' : ''}"><span>${esc(sp.txt)}<small>${esc(sp.sub)}</small></span>${sp.done ? `<button class="btn small hdone" disabled>${ICON.check}${sp.kind === 'add' ? 'Hinzugefügt' : sp.kind === 'sets' ? 'Übernommen' : 'Getauscht'}</button>` : `<button class="btn small" data-act="hub-go" data-n="${n}">${sp.kind === 'add' ? 'Hinzufügen' : sp.kind === 'sets' ? 'Übernehmen' : 'Tauschen'}</button>`}</div>`).join('');
 function hubMus(g) {
+  // 3.9.9.1: Tausche aus 3.9.9 nachziehen (Sperre je Übung + dein Gerät setzen)
+  { const all = hubDoneAll(), todo = [];
+    Object.entries(all).forEach(([k, o]) => { if (k !== '_ex' && o && o.steps) o.steps.forEach(x => { if (x.done && !x.locked && (x.kind === 'gear' || x.kind === 'replace')) { x.locked = true; todo.push({ ...x, tsFrom: o.ts }); } }); });
+    if (todo.length) { hubDoneSave(all); todo.forEach(x => hubLockSwap(x)); } }
   const { G } = hubData(), o = G[g], s = o.st, p = cfg.me, goal = hubGoal(g), col = s === 'g' || s === 'n' ? '#8a8a92' : HUB_C[s];
   const view = BODY.front.some(([k]) => HUB_OF[k] === g) && (hubView === 'front' || !BODY.back.some(([k]) => HUB_OF[k] === g)) ? 'front' : 'back';
   const exs = Object.values(o.ex).sort((a, b) => b.role - a.role || b.n - a.n);
@@ -5144,11 +5164,12 @@ function hubMus(g) {
     why = o.pain ? `Du hast ${o.pain === 1 ? 'einmal' : o.pain + '-mal'} „Schmerzen“ angegeben, als du einen Satz gestrichen hast.` : `${o.plat.map(e => esc(e.name)).join(' und ')} seit 3 Trainings ohne Fortschritt.`;
     if (o.pain) {
       const pe = exs.find(e => e.role === 1 && st().workouts.some(w => w.person === p && new Date(w.ts) >= hubSince(14) && w.data.entries.some(en => en.exId === e.id && (en.rm || []).includes('schmerz')))) || exs[0];
-      const sp = pe && hubSwapStep(g, pe.id, true); if (sp) steps = [sp];
+      const lk = pe && hubSwapLocked(pe.id), sp = lk ? lk.step : pe && hubSwapStep(g, pe.id, true); if (sp) steps = [sp];
       tip = `Nimm bei ${pe ? esc(pe.name) : 'der Übung'} nächstes Mal eine Stufe weniger${sp ? ' oder tausch auf eine schonendere Variante' : ''}. Halten die Schmerzen an, lass das bitte ärztlich abklären.`;
     } else {
-      const e = o.plat[0];
-      if (e && hubLowEffort(e.id, e.type)) tip = `Geh bei ${esc(e.name)} in den letzten Sätzen bis „1“, dann steigert der Trainer wieder.`;
+      const e = o.plat[0], lk = e && hubSwapLocked(e.id);
+      if (lk) { steps = [lk.step]; tip = `Getauscht am ${new Date(lk.ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} Nächster Vorschlag nach ${HUB_WAIT} Trainings damit (noch ${HUB_WAIT - lk.n}).`; }
+      else if (e && hubLowEffort(e.id, e.type)) tip = `Geh bei ${esc(e.name)} in den letzten Sätzen bis „1“, dann steigert der Trainer wieder.`;
       else { const sp = e && hubSwapStep(g, e.id, false); if (sp) { steps = [sp]; tip = 'Tausch die Übung gegen eine Variante derselben Bewegung. Der Muskel bekommt den gleichen Reiz, nur neu:'; }
         else { tip = 'Erst mehr aus dem Limit holen (Ziel: Bewertung „1“), sonst die Übung wechseln, damit der Muskel einen neuen Reiz bekommt.'; btn = plan; } }
     }
@@ -6555,7 +6576,7 @@ function submitExercise(form) {
   const hub = PK && PK.hub, hstep = hub && HUB_STEPS.indexOf(HUB_STEPS.find(x => x.d === PK.day && (x.sel === L.id || x.id === (old && old.id))));
   PK = null; $('#modal').innerHTML = ''; markDirty();
   // 3.9.9: Aus einem Vorschlag geöffnet → gleich speichern und zurück zu den Vorschlägen des Muskels
-  if (hub) { savePlan(); if (hstep >= 0) hubMark(hub.g, HUB_STEPS, [hstep]); const back = () => hubMus(hub.g); window.addEventListener('hashchange', back, { once: true }); location.hash = '#start'; return; }
+  if (hub) { savePlan(); if (hstep >= 0) { hubLockSwap(HUB_STEPS[hstep]); hubMark(hub.g, HUB_STEPS, [hstep]); } const back = () => hubMus(hub.g); window.addEventListener('hashchange', back, { once: true }); location.hash = '#start'; return; }
   render();
 }
 /* ---------- Einstellungen & Einrichtung ---------- */
