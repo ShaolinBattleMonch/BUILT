@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.9.2';
+const APP_VERSION = '3.9.9.3';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -52,6 +52,12 @@ const RIR = { a4: 4, a2: 2.5, a1: 1, lim: 0, locker: 2.5, passt: 1, limit: 0 }; 
 const LIB_MIN_SCRIPT = 5;          // ab dieser Skript-Version liegt die Bibliothek als Blatt in der Tabelle
 const OLD_PRESETS = [{ name: 'Dips, Klimmzüge', pct: 100 }, { name: 'Liegestütze', pct: 65 }, { name: 'Knie-Liegestütze', pct: 50 }, { name: 'Beinheben', pct: 35 }, { name: 'Nur Wiederholungen', pct: 0 }];
 const PAUSE_DAYS = 21;
+// 3.9.9.3: Zeitübungen bewerten nach Sekunden, die noch drin gewesen wären (gleiche Schlüssel wie bei Wiederholungen)
+const TIME_FEEL = { a4: '+15s', a2: '5–10s', a1: '5s', lim: 'Limit', locker: '5–10s', passt: '5s', limit: 'Limit' };
+const feelLab = (type, f) => (type === 'time' ? TIME_FEEL : SET_FEEL)[f] || '';
+// 3.9.9.3: Übungen je Seite. SIDE_HOLD: Halteübung, der Timer läuft links, 7 s Wechsel, rechts. PER_SIDE: Wiederholungen je Seite.
+const SIDE_HOLD = new Set(['seitstuetz', 'seitstuetz-knie', 'seitstuetz-stern', 'seitstuetz-erhoeht', 'copenhagen', 'plank-bein', 'plank-diagonal', 'l-sit-einbein']), SIDE_SWITCH = 7;
+const PER_SIDE = new Set([...SIDE_HOLD, 'seitstuetz-hueftheben', 'kh-rudern', 'konzentrationscurls', 'bulgarian', 'step-ups']);
 const DELOAD_WEEKS = 8;
 const DELOAD_WEEKS_PLATEAU = 4;
 
@@ -103,8 +109,40 @@ EX_LIB.push(
   ['rudern-koerper', 'Rudern am Körper (Australian Pull-ups)', 'bw', 'latissimus,rhomboiden', 'trapez_mu,schulter_h,bizeps,brachialis'],
   ['kniebeuge-bw', 'Kniebeuge ohne Gewicht', 'bw', 'quad_vl,quad_vm', 'gluteus,adduktoren'],
   ['sprungkniebeugen', 'Sprungkniebeugen', 'bw', 'quad_vl,quad_vm,gluteus', 'waden,quad_rf'],
-  ['glute-bridge', 'Glute Bridge', 'bw', 'gluteus', 'hams_a,hams_i,ruecken_u']
+  ['glute-bridge', 'Glute Bridge', 'bw', 'gluteus', 'hams_a,hams_i,ruecken_u'],
+  // 3.9.9.3: leichtere und schwerere Varianten der Halteübungen (Stufen in VAR_NEXT)
+  ['plank-knie', 'Plank auf den Knien', 'time', 'bauch', 'bauch_s,schulter_v'],
+  ['plank-bein', 'Plank mit gehobenem Bein', 'time', 'bauch', 'bauch_s,gluteus,schulter_v'],
+  ['plank-diagonal', 'Bird-Dog-Plank (Arm und Bein diagonal)', 'time', 'bauch,bauch_s', 'gluteus,schulter_v,ruecken_u'],
+  ['plank-erhoeht', 'Plank mit erhöhten Füßen', 'time', 'bauch', 'bauch_s,schulter_v,quad_rf'],
+  ['seitstuetz-knie', 'Seitstütz auf den Knien', 'time', 'bauch_s', 'gluteus_m'],
+  ['seitstuetz-stern', 'Seitstütz mit gehobenem Bein (Stern)', 'time', 'bauch_s,gluteus_m', 'bauch'],
+  ['seitstuetz-erhoeht', 'Seitstütz mit erhöhten Füßen', 'time', 'bauch_s', 'gluteus_m,bauch,adduktoren'],
+  ['seitstuetz-hueftheben', 'Seitstütz mit Hüftheben', 'bw', 'bauch_s', 'gluteus_m,bauch'],
+  ['copenhagen', 'Copenhagen Plank', 'time', 'adduktoren,bauch_s', 'gluteus_m,bauch'],
+  ['tuck-sit', 'Tuck-Sit an der Dipstation', 'time', 'hueftbeuger,bauch', 'bauch_s,trizeps_l,trapez_mu'],
+  ['l-sit-einbein', 'L-Sit einbeinig', 'time', 'hueftbeuger,bauch', 'quad_rf,bauch_s,trizeps_l,trapez_mu'],
+  ['v-sit', 'V-Sit an der Dipstation', 'time', 'hueftbeuger,bauch', 'quad_rf,bauch_s,trizeps_l,latissimus,trapez_mu']
 );
+// 3.9.9.3: nächste Stufe einer Halteübung, angeboten am oberen Ende der Spanne (lieber schwerer als länger halten)
+const VAR_NEXT = { 'plank-knie': 'plank', plank: 'plank-bein', 'plank-bein': 'plank-diagonal', 'plank-diagonal': 'plank-erhoeht',
+  'seitstuetz-knie': 'seitstuetz', seitstuetz: 'seitstuetz-stern', 'seitstuetz-stern': 'seitstuetz-erhoeht', 'seitstuetz-erhoeht': 'copenhagen',
+  'tuck-sit': 'l-sit-einbein', 'l-sit-einbein': 'l-sit', 'l-sit': 'v-sit' };
+const VAR_PREV = Object.fromEntries(Object.entries(VAR_NEXT).map(([a, b]) => [b, a]));
+const VAR_CUE = {
+  'plank-knie': 'Wie die Plank, aber auf den Knien. Knie, Hüfte und Schultern in einer Linie.',
+  'plank-bein': 'Plank, ein Bein gestreckt eine Handbreit anheben, Hüfte bleibt gerade. Zur Hälfte das Bein wechseln.',
+  'plank-diagonal': 'Plank, einen Arm nach vorne und das andere Bein nach hinten strecken. Becken ruhig halten. Zur Hälfte die Seite wechseln.',
+  'plank-erhoeht': 'Plank mit den Füßen auf einer Bank oder Box. Bauch und Po fest, kein Hohlkreuz.',
+  'seitstuetz-knie': 'Seitstütz auf Unterarm und Knien, Knie gebeugt. Hüfte hoch, Körper in einer Linie.',
+  'seitstuetz-stern': 'Seitstütz, das obere Bein gestreckt anheben und halten. Hüfte nicht absinken lassen.',
+  'seitstuetz-erhoeht': 'Seitstütz mit den Füßen auf einer Bank. Unterarm unter der Schulter.',
+  'seitstuetz-hueftheben': 'Aus dem Seitstütz die Hüfte langsam absenken und wieder anheben. Wiederholungen je Seite.',
+  copenhagen: 'Seitstütz, das obere Bein liegt auf der Bank (Knie oder Fuß), das untere Bein hängt frei oder wird angehoben. Kräftigt die Adduktoren.',
+  'tuck-sit': 'Im Stütz an der Dipstation die Knie zur Brust ziehen und halten. Schultern nach unten drücken.',
+  'l-sit-einbein': 'Im Stütz ein Bein gestreckt nach vorne, das andere angehockt. Zur Hälfte wechseln.',
+  'v-sit': 'Wie der L-Sit, die gestreckten Beine aber höher als die Hüfte anheben.'
+};
 // 3.9.3: Namen bis 3.9.2. Wer eine Bibliotheks-Übung nur angepasst hat (Ausführung o. Ä.), bekommt trotzdem den neuen Bewegungsnamen.
 const LIB_OLD_NAME = {"bankdruecken": "Bankdrücken (Langhantel)", "schraegbank": "Schrägbankdrücken (Kurzhantel, 30°)", "brustpresse": "Brustpresse (Maschine)", "dips": "Dips (Brust-Fokus)", "kabelflys": "Kabelzug-Flys", "butterfly": "Butterfly (Maschine)", "pullover": "Pullover (Kurzhantel)", "ueberkopf-trizeps": "Überkopf-Trizepsstrecken am Kabel", "trizeps-seil": "Trizepsdrücken am Kabel (Seil)", "trizeps-stange": "Trizepsdrücken am Kabel (Stange)", "french-press": "French Press (SZ-Stange)", "schulterdruecken": "Schulterdrücken (Kurzhantel)", "military-press": "Schulterdrücken stehend (Langhantel)", "seitheben": "Seitheben (Kurzhantel)", "facepulls": "Face Pulls am Kabel", "shrugs": "Shrugs (Kurzhantel)", "latzug": "Latzug (breiter Griff)", "latzug-eng": "Latzug eng (neutraler Griff)", "lh-rudern": "Langhantelrudern vorgebeugt", "kh-rudern": "Kurzhantelrudern einarmig", "kabelrudern": "Kabelrudern sitzend (enger Griff)", "kabel-pullover": "Kabel-Pullover (gestreckte Arme)", "sz-curls": "Langhantel-Curls (SZ-Stange)", "hammer-curls": "Hammer-Curls (Kurzhantel)", "scott-curls": "Scott-Curls (Preacher)", "kniebeugen": "Kniebeugen (Langhantel)", "beinbeuger": "Beinbeuger", "abduktoren": "Abduktoren (Maschine)", "adduktoren": "Adduktoren (Maschine)", "holzhacker": "Holzhacker am Kabel"};
 const LIB_BY_ID = Object.fromEntries(EX_LIB.map(e => [e[0], e]));
@@ -123,11 +161,11 @@ function libMuscles(id, name) {
 // Standard-Sätze und -Spanne für Muskelaufbau (max. 15 Wdh., außer Bauch und Zeit)
 const LIB_BIG = new Set(['bankdruecken', 'lh-schraegbank', 'military-press', 'klimmzuege', 'klimmzuege-eng', 'lh-rudern', 't-bar-rudern', 'kreuzheben', 'kniebeugen', 'frontkniebeugen']);
 const LIB_MULTI = new Set(['kh-bankdruecken', 'schraegbank', 'negativbank', 'brustpresse', 'dips', 'enges-bankdruecken', 'schulterdruecken', 'latzug', 'latzug-eng', 'kh-rudern', 'kabelrudern', 'maschinenrudern', 'hackenschmidt', 'goblet-squat', 'beinpresse', 'ausfallschritte', 'bulgarian', 'step-ups', 'rdl', 'hip-thrust', 'hyperextensions', 'liegestuetze', 'bankdips', 'aufrechtes-rudern', 'kb-swings', 'knie-liegestuetze', 'schraege-liegestuetze', 'erhoehte-liegestuetze', 'diamant-liegestuetze', 'pike-liegestuetze', 'rudern-koerper', 'kniebeuge-bw', 'glute-bridge', 'sprungkniebeugen']);
-const LIB_CORE = new Set(['tibialis', 'beinheben', 'knieheben', 'crunches', 'kabel-crunch', 'russian-twist', 'ab-wheel', 'pallof', 'holzhacker', 'beinheben-stuetz', 'knieheben-stuetz']);
+const LIB_CORE = new Set(['seitstuetz-hueftheben', 'tibialis', 'beinheben', 'knieheben', 'crunches', 'kabel-crunch', 'russian-twist', 'ab-wheel', 'pallof', 'holzhacker', 'beinheben-stuetz', 'knieheben-stuetz']);
 const LIB_SYN = { bankdruecken: 'Bench Press', kniebeugen: 'Squat', kreuzheben: 'Deadlift', klimmzuege: 'Pull-ups', 'klimmzuege-eng': 'Chin-ups', latzug: 'Lat Pulldown', 'beinheben-stuetz': "Captain's Chair", 'rudern-koerper': 'Inverted Row', rdl: 'RDL', 'military-press': 'Overhead Press', 'hip-thrust': 'Glute', 'l-sit': 'L-Sitz', burpees: 'Kondition', 'kb-swings': 'Kettlebell' };
 function seedRange(id, type) {
   if (type === 'tr') return [3, 30, 45];
-  if (type === 'time') return id === 'l-sit' ? [3, 15, 30] : [3, 30, 60];
+  if (type === 'time') return ['l-sit', 'tuck-sit', 'l-sit-einbein', 'v-sit'].includes(id) ? [3, 15, 30] : [3, 30, 60];
   if (LIB_BIG.has(id)) return [4, 6, 10];
   if (LIB_MULTI.has(id)) return [3, 8, 12];
   if (LIB_CORE.has(id)) return [3, 10, 20];
@@ -138,7 +176,7 @@ const LIB_SEED = (() => {
   const cue = {};
   Object.values(DEFAULT_PLAN).forEach(d => d.exercises.forEach(x => { cue[x.id] = x.cue; }));
   const o = {};
-  EX_LIB.forEach(e => { const [sets, min, max] = seedRange(e[0], e[2]); o[e[0]] = { id: e[0], name: e[1], type: e[2], p: csvMus(e[3]), s: csvMus(e[4]).filter(k => !csvMus(e[3]).includes(k)), kond: KOND.has(e[0]), sets, min, max, cue: cue[e[0]] || '', video: '', syn: LIB_SYN[e[0]] || '', hidden: false, del: false, into: '', ts: '', by: '', seed: true }; });
+  EX_LIB.forEach(e => { const [sets, min, max] = seedRange(e[0], e[2]); o[e[0]] = { id: e[0], name: e[1], type: e[2], p: csvMus(e[3]), s: csvMus(e[4]).filter(k => !csvMus(e[3]).includes(k)), kond: KOND.has(e[0]), sets, min, max, cue: cue[e[0]] || VAR_CUE[e[0]] || '', video: '', syn: LIB_SYN[e[0]] || '', hidden: false, del: false, into: '', ts: '', by: '', seed: true }; });
   return o;
 })();
 const TYPE_BY_LABEL = Object.fromEntries(Object.entries(TYPE_LABEL).map(([k, v]) => [normName(v), k]));
@@ -588,6 +626,7 @@ const ICON = {
   left: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
   right: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  stairs: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h6v-7h6V6h6"/></svg>',
   swap: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg>',
   sync: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>',
   lock: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
@@ -676,7 +715,7 @@ function cleanEntry(en) {
     })
   };
   if (Array.isArray(en.rm) && en.rm.length) o.rm = en.rm.slice(0, 10).map(r => (REM_WHY[r] ? r : ''));
-  if (type === 'tr' && int(en.tt)) o.tt = int(en.tt);
+  if (isTimed(type) && int(en.tt)) o.tt = int(en.tt);
   if (type === 'kg' && (GEAR_KEYS.includes(en.g) || en.g === 'ma')) o.g = en.g;
   if (type === 'kg' && en.e) o.e = 1;
   if (en.from && typeof en.from === 'object' && en.from.id) o.from = { id: str(en.from.id, 64), name: str(en.from.name, 80) };
@@ -1015,7 +1054,7 @@ function fmtSets(type, sets) {
 }
 // Bewertungen pro Satz als Text („Passt · Am Limit · –“); alte Einträge haben eine Bewertung pro Übung
 function feelText(en) {
-  if (en.sets && en.sets.some(s => s.f)) return en.sets.map(s => SET_FEEL[s.f] || '–').join(' · ');
+  if (en.sets && en.sets.some(s => s.f)) return en.sets.map(s => feelLab(en.type, s.f) || '–').join(' · ');
   return en.feel ? FEEL[en.feel] : '';
 }
 // 3.9.3: Vergleich und Steigerung je Geräte-Art. Mit Gerät (g) zählen nur Einträge an dieser Art.
@@ -1133,6 +1172,45 @@ function planTr(x, h, n) {
   const stuck = top.length === 3 && evalOf(top[2]).length && Math.min(...evalOf(top[2]).map(st_ => int(st_.r))) <= Math.min(...evalOf(top[0]).map(st_ => int(st_.r)));
   if (stuck && allLocker) return mk(T, 'hold', `Bei ${x.max} s und alle Sätze locker. Zeit für eine längere Spanne im Plan oder eine schwerere Variante.`);
   return mk(T, 'hold', `Bei ${x.max} s angekommen. Ziel: ${minR + 1} Wdh. im schwächsten Satz.`);
+}
+/* 3.9.9.3: Reine Zeitübungen (Plank, Seitstütz, L-Sit …): Zielzeit steigt, wenn alle Sätze voll gehalten wurden.
+   „5–10s“ übrig → +5 s, alle „+15s“ → +10 s, „5s“ oder „Limit“ → halten, Abbruch vor Ablauf zählt als Limit,
+   zweimal nicht geschafft → −5 s. Oben in der Spanne: schwerere Variante statt immer länger halten (McGill 2010, Core-Training).
+   Feste Sekunden-Schritte belegt keine Studie; +5 s ist ein vorsichtiger Startwert, der mit der Rückrechnung geprüft wird. */
+function planTime(x, h, n) {
+  const mk = (t, kind, hint, lab = '', m = '') => ({ kind, hint, base: t, tt: t, sets: Array.from({ length: n }, () => ({ w: null, mk: m, lab })) });
+  const both = SIDE_HOLD.has(x.id) ? ' je Seite' : '';
+  if (!h.length) return mk(x.min, 'new', `Erstes Mal: ${x.min} s${both} pro Satz.`);
+  const evalOf = sess => sess.sets.filter(st_ => int(st_.r) > 0);
+  // Zielzeit des Trainings: gespeichert ab 3.9.9.3, vorher der längste Satz
+  const tOf = sess => int(sess.tt) || Math.max(0, ...evalOf(sess).map(st_ => int(st_.r)));
+  const okOf = sess => { const ss = evalOf(sess), t = tOf(sess); return ss.length > 0 && ss.every(st_ => int(st_.r) >= t - 1); };
+  const last = h[h.length - 1], ls = evalOf(last);
+  if (!ls.length) return mk(x.min, 'new', `Ziel: ${x.min} s${both} pro Satz.`);
+  const T = Math.min(Math.max(tOf(last), x.min), x.max);
+  const complete = ls.length >= x.sets - rmOf(last, 'zeit', 'geraet');
+  const feels = ls.map((st_, j) => setFeel({ ...last, sets: ls }, j));
+  const limit = feels.includes('limit') || rmOf(last, 'erschoepft') > 0;
+  const allBig = feels.every(f => f === 'a4'), allEasy = feels.every(f => f === 'a4' || f === 'locker' || f === '');
+  const prev = h.length > 1 ? h[h.length - 2] : null;
+  const failNow = !okOf(last), failPrev = !!prev && !okOf(prev);
+  const days = (Date.now() - new Date(last.ts)) / 864e5;
+  const down = t => mk(t, 'down', '', `↓ −${T - t} S`, 'down');
+  if (rmOf(last, 'schmerz')) return mk(T, 'hold', `Letztes Mal Schmerzen angegeben. Heute wieder ${T} s${both}, im Zweifel früher stoppen.`);
+  if (days >= PAUSE_DAYS && T > x.min) { const r = down(Math.max(x.min, T - 5)); r.hint = `Länger nicht trainiert. Heute ${r.base} s${both} zum Wiedereinstieg.`; return r; }
+  // 3.9.9.3: unter der Untergrenze gestoppt (zweimal, beim ersten Mal einmal) → leichtere Stufe anbieten
+  const under = sess => evalOf(sess).some(st_ => int(st_.r) < x.min);
+  if (VAR_PREV[x.id] && under(last) && (h.length === 1 || (prev && under(prev)))) { const r = mk(x.min, 'hold', `Unter der Untergrenze gestoppt: mit einer leichteren Stufe baust du sauber auf.`); r.vdir = 'down'; return r; }
+  if (failNow && failPrev && T > x.min) { const r = down(Math.max(x.min, T - 5)); r.hint = `Zweimal nicht ganz gehalten. Heute ${r.base} s${both} und neu aufbauen.`; return r; }
+  if (failNow) return mk(T, 'hold', `Letztes Mal nicht ganz gehalten. Heute wieder ${T} s${both}.`);
+  if (!complete) return mk(T, 'hold', `Nicht alle Sätze gemacht. Heute wieder ${T} s${both}.`);
+  if (limit) return mk(T, 'hold', `Volle Zeit gehalten, aber am Limit. Heute wieder ${T} s${both}.`);
+  if (T < x.max && allEasy) {
+    const t = Math.min(x.max, T + (allBig ? 10 : 5));
+    return mk(t, 'up', allBig ? `Alle Sätze mit mehr als 15 s Reserve. Heute ${t} s${both}.` : `Alle Sätze voll gehalten. Heute ${t} s${both}.`, `↑ +${t - T} S`, 'up');
+  }
+  if (T < x.max) return mk(T, 'hold', `Knapp gehalten. Heute wieder ${T} s${both}, nächstes Mal mehr.`);
+  const r = mk(T, 'hold', VAR_NEXT[x.id] ? 'Obergrenze erreicht: Zeit für die nächste Stufe statt länger halten.' : 'Obergrenze erreicht: Halte die Zeit oder hebe die Spanne im Plan an.'); r.vdir = 'up'; return r;
 }
 /* ---------- Fortschritt 3.2 ----------
    Stufen: Langhantel und Körpergewicht immer + Stufe aus dem Plan. Maschinen und Kurzhanteln: nächstes bereits eingetragenes
@@ -1369,11 +1447,11 @@ function progress32(x, h, n, p) {
 function planFor(x, p = cfg.me) {
   const n = Math.max(1, +x.sets || 1);
   if (x.type === 'tr') return planTr(x, normalSessions(p, x.id, x.type).map(evalSess), n);
+  if (x.type === 'time') return planTime(x, normalSessions(p, x.id, x.type).map(evalSess), n);
   const h = normalSessions(p, x.id, x.type, xg(x)).map(evalSess);
   const noBody = '';
   const blank = (hint, kind = 'new', base = null) => ({ kind, hint, base, sets: Array.from({ length: n }, () => ({ w: null })) });
   if (!h.length) {
-    if (x.type === 'time') return blank(`Erstes Mal: Ziel ${x.min}–${x.max} Sekunden pro Satz.`);
     if (x.type === 'bw') return blank(`Erstes Mal: Ziel ${x.min}–${x.max} Wiederholungen pro Satz.` + noBody);
     // 3.9.3: Erstes Mal an einer neuen Geräte-Art: vorsichtig starten, Gewichte anderer Geräte sind nicht vergleichbar
     const other = x.type === 'kg' && normalSessions(p, x.id, x.type).length;
@@ -1382,10 +1460,6 @@ function planFor(x, p = cfg.me) {
   }
   const last = h[h.length - 1], ls = last.sets.filter(s => int(s.r) > 0);
   if (!ls.length) return blank(noBody.trim());
-  if (x.type === 'time') {
-    const best = Math.max(...ls.map(s => int(s.r)));
-    return blank(best >= x.max ? 'Oberes Ende erreicht. Zeit für eine schwerere Variante oder eine längere Spanne.' : `Ziel: länger als ${best} s.`, 'hold');
-  }
   const bw = x.type === 'bw', step = stepOf(x), hasStep = x.step > 0;
   const fl = (sess, j) => setFeel({ ...sess, sets: sess.sets.filter(s => int(s.r) > 0) }, j);
   const lw = j => num((ls[j] || ls[ls.length - 1]).w);
@@ -3646,7 +3720,7 @@ function normalizeDraft(d) {
     it.ex = cleanEx(it.ex); it.note = it.note || ''; it.feel = it.feel || ''; it.wu = it.wu || [];
     it.sets = (it.sets || []).map(s => ({ w: s.w ?? '', neg: !!s.neg, alt: s.alt ?? '', r: s.r ?? '', done: !!s.done, f: SET_FEEL[s.f] ? s.f : '', mk: s.mk || '', lab: s.lab || '', man: !!s.man, add: !!s.add, a: ADD_WHY[s.a] ? s.a : '', t: int(s.t) || 0, ph: s.ph == null || s.ph === '' ? null : num(s.ph) }));
     it.rm = Array.isArray(it.rm) ? it.rm.map(r => (REM_WHY[r] ? r : '')) : [];
-    it.tt = int(it.tt) || (it.ex.type === 'tr' ? it.ex.min : 0);
+    it.tt = int(it.tt) || (isTimed(it.ex.type) ? it.ex.min : 0);
     if (it.hint === undefined) { try { const pl = planFor(it.ex); it.hint = d.deload ? DELOAD_HINT : pl.hint; it.kind = d.deload ? 'deload' : pl.kind; } catch (e) { it.hint = ''; it.kind = ''; } }
   });
   return d;
@@ -3663,7 +3737,7 @@ function newItem(x, deload) {
   let n = Math.max(1, +x.sets || 1), plan = pl.sets.slice(0, n), hint = pl.hint, kind = pl.kind;
   if (deload) {
     n = Math.max(1, Math.ceil(n / 2));
-    const w = x.type === 'tr' ? x.min : pl.base == null ? null : roundTo(deloadW(pl.base), stepOf(x));
+    const w = isTimed(x.type) ? (x.type === 'tr' ? x.min : null) : pl.base == null ? null : roundTo(deloadW(pl.base), stepOf(x));
     plan = Array.from({ length: n }, () => ({ w, mk: w == null ? '' : 'deload', lab: w == null ? '' : 'DELOAD' }));
     hint = DELOAD_HINT; kind = 'deload';
   }
@@ -3678,7 +3752,7 @@ function newItem(x, deload) {
     if (s.w !== '' && isPlated(x) && unitOf(x) === 'lb') { const g = Math.min(...myPlates('lb')), side = num(wDisp(s.w, x)); s.w = wStore(fmtIn(Math.round(side / g) * g), x); }
     return s;
   });
-  return { ex: x, note: '', feel: '', wu: [], swappedFrom: null, swapBy: null, removed: false, hint, kind, sets, tt: x.type === 'tr' ? (deload ? x.min : pl.tt || x.min) : 0, rm: [] };
+  return { ex: x, note: '', feel: '', wu: [], swappedFrom: null, swapBy: null, removed: false, hint, kind, sets, tt: isTimed(x.type) ? (deload ? x.min : pl.tt || x.min) : 0, vd: deload ? '' : pl.vdir || '', rm: [] };
 }
 function partnerSwapsToday(day) {
   const mates = crewMates(), latest = {};
@@ -3720,12 +3794,14 @@ function viewTraining() {
 // 3.9.8: „Werte eintragen“ – die Leiste zeigt, wie viele Sätze noch offen sind; X beendet das Nachtragen
 let FILL = null;
 const openSets = () => draft.items.reduce((a, it) => a + (it.removed && !hasEntries(it) ? 0 : it.sets.filter(x => setOpen(it, x)).length), 0);
+// 3.9.9.3: beim Nachtragen ist ein Satz erst fertig, wenn er bewertet ist (gelber Haken)
+const fillOpen = () => draft.items.reduce((a, it) => a + (it.removed && !hasEntries(it) ? 0 : it.sets.filter(x => !x.done).length), 0);
 function trainBar() {
-  if (FILL) { const n = openSets(); return `<div class="trainbar fillbar"><button class="btn glass fillcnt" data-act="fill-go" data-rim>${n} von ${FILL.total || n} offen</button><button class="btn x" data-act="fill-end" aria-label="Nachtragen beenden">${ICON.x}</button></div>`; }
+  if (FILL) { const n = fillOpen(); return `<div class="trainbar fillbar"><button class="btn glass fillcnt" data-act="fill-go" data-rim>${n} von ${FILL.total || n} offen</button><button class="btn x" data-act="fill-end" aria-label="Nachtragen beenden">${ICON.x}</button></div>`; }
   return `<div class="trainbar"><button class="btn primary" data-act="finish-ask">Training abschließen</button><button class="btn x" data-act="discard-ask" aria-label="Training verwerfen">${ICON.x}</button></div>`;
 }
 function fillTarget() {
-  for (let i = 0; i < draft.items.length; i++) { const it = draft.items[i]; if (it.removed && !hasEntries(it)) continue; for (let j = 0; j < it.sets.length; j++) if (setOpen(it, it.sets[j])) return { i, j, f: it.ex.type === 'kg' && !num(it.sets[j].w) ? 'w' : 'r' }; }
+  for (let i = 0; i < draft.items.length; i++) { const it = draft.items[i]; if (it.removed && !hasEntries(it)) continue; for (let j = 0; j < it.sets.length; j++) { const x = it.sets[j]; if (setOpen(it, x)) return { i, j, f: it.ex.type === 'kg' && !num(x.w) ? 'w' : 'r' }; if (!x.done) return { i, j, f: 'c' }; } }
   return null;
 }
 function fillMark(go) {
@@ -3733,8 +3809,8 @@ function fillMark(go) {
   document.querySelectorAll('.fillme').forEach(e => e.classList.remove('fillme', 'blink'));
   const tb = $('.trainbar'), t = fillTarget();
   if (!t) { FILL = null; if (tb) tb.outerHTML = trainBar(); finishSheet(); return; }
-  if (tb) { if (!tb.classList.contains('fillbar')) tb.outerHTML = trainBar(); else { const c = tb.querySelector('.fillcnt'); const n = `${openSets()} von ${FILL.total} offen`; if (c.textContent !== n) c.textContent = n; } }
-  const inp = document.getElementById(`${t.f}-${t.i}-${t.j}`) || document.getElementById(`r-${t.i}-${t.j}`), fld = inp && (inp.closest('.field') || inp);
+  if (tb) { if (!tb.classList.contains('fillbar')) tb.outerHTML = trainBar(); else { const c = tb.querySelector('.fillcnt'); const n = `${fillOpen()} von ${FILL.total} offen`; if (c.textContent !== n) c.textContent = n; } }
+  const inp = t.f === 'c' ? document.querySelector(`[data-card="${t.i}"] .check[data-j="${t.j}"]`) : document.getElementById(`${t.f}-${t.i}-${t.j}`) || document.getElementById(`r-${t.i}-${t.j}`), fld = inp && (t.f === 'c' ? inp : inp.closest('.field') || inp);
   if (!fld) return;
   const key = `${t.i}-${t.j}-${t.f}`, moved = FILL.key !== key; FILL.key = key;
   fld.classList.add('fillme'); if (moved || go) { void fld.offsetWidth; fld.classList.add('blink'); }
@@ -3775,8 +3851,9 @@ function exCard(it, i) {
   const tField = (s, j, f) => {
     const tm = !draft.edit && TIMER && TIMER.i === i && TIMER.j === j ? TIMER : null;
     const left = tm ? tmrLeft() : 0;
-    const ph = f === 'r' ? lastReps(j) : (it.tt || x.min);
-    return `<div class="field kgf tf ${tm ? (tm.paused ? 'pause' : 'run') : ''}" id="tf-${i}-${j}" ${tm ? `style="--p:${Math.round((1 - left / tm.total) * 100)}%"` : ''}><button class="sign" data-act="tmr" data-i="${i}" data-j="${j}" ${s.done || draft.edit ? 'disabled' : ''} aria-label="${tm ? (tm.paused ? 'Timer fortsetzen' : 'Timer pausieren') : `Timer Satz ${j + 1} starten`}">${tm && !tm.paused ? ICON.pause : ICON.play}</button><input id="${f}-${i}-${j}" data-i="${i}" data-j="${j}" data-f="${f}" inputmode="numeric" autocomplete="off" aria-label="Sekunden Satz ${j + 1}" value="${tm ? fmtClock(left) : esc(s[f])}" placeholder="${ph}" ${tm ? 'readonly' : ''}><span>s</span></div>`;
+    const ph = f === 'r' && x.type !== 'time' ? lastReps(j) : (it.tt || x.min);
+    const sd = tm && tm.side ? tmrPhase() : null;
+    return `<div class="field kgf tf ${tm ? (tm.paused ? 'pause' : 'run') : ''}" id="tf-${i}-${j}" ${tm ? `style="--p:${Math.round((1 - left / tm.total) * 100)}%"` : ''}><button class="sign" data-act="tmr" data-i="${i}" data-j="${j}" ${s.done || draft.edit ? 'disabled' : ''} aria-label="${tm ? (tm.paused ? 'Timer fortsetzen' : 'Timer pausieren') : `Timer Satz ${j + 1} starten`}">${tm && !tm.paused ? ICON.pause : ICON.play}</button>${sd ? `<span class="tside" id="tsd-${i}-${j}">${sd.label}</span>` : ''}<input id="${f}-${i}-${j}" data-i="${i}" data-j="${j}" data-f="${f}" inputmode="numeric" autocomplete="off" aria-label="Sekunden Satz ${j + 1}" value="${tm ? fmtClock(sd ? sd.left : left) : esc(s[f])}" placeholder="${ph}" ${tm ? 'readonly' : ''}><span>s</span></div>`;
   };
   const wField = (s, j) => {
     if (x.type === 'tr') return tField(s, j, 'w');
@@ -3792,10 +3869,10 @@ function exCard(it, i) {
     if (rest && rest.i === i && rest.j === j && !s.done) { const left = restLeft();
       return `<button class="check rest" data-act="check" data-i="${i}" data-j="${j}" aria-label="Pause läuft, tippen zum Beenden" role="timer"><svg viewBox="0 0 46 46" aria-hidden="true"><path id="rest-p" d="${REST_PATH}" fill="none" stroke="var(--tone)" stroke-width="1.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${-(1 - left / rest.total)}"/></svg><b id="rest-t">${fmtClock(left)}</b></button>`; }
     if (rate === j) return `<button class="check gk" data-act="check" data-i="${i}" data-j="${j}" aria-label="Bewertung schließen" aria-expanded="true">${BATTERY}</button>`;
-    const lab = s.done && SET_FEEL[s.f] ? `<span class="cv">${SET_FEEL[s.f]}</span>` : ICON.check;
-    return `<button class="check" data-act="check" data-i="${i}" data-j="${j}" aria-label="Satz ${j + 1} ${s.done ? `erledigt${SET_FEEL[s.f] ? ', noch ' + SET_FEEL[s.f] + ' im Tank, tippen zum Ändern' : ''}` : 'bewerten und abhaken'}" aria-pressed="${s.done}">${lab}</button>`;
+    const lab = s.done && SET_FEEL[s.f] ? `<span class="cv${x.type === 'time' ? ' cvt' : ''}">${feelLab(x.type, s.f)}</span>` : ICON.check;
+    return `<button class="check" data-act="check" data-i="${i}" data-j="${j}" aria-label="Satz ${j + 1} ${s.done ? `erledigt${SET_FEEL[s.f] ? ', noch ' + feelLab(x.type, s.f) + ' im Tank, tippen zum Ändern' : ''}` : 'bewerten und abhaken'}" aria-pressed="${s.done}">${lab}</button>`;
   };
-  const rateMask = (s, j) => rate !== j ? '' : `<div class="rmask${RATE.shown ? ' open' : ''}" role="group" aria-label="Wie viele Wiederholungen wären in Satz ${j + 1} noch drin gewesen?">${['a4', 'a2', 'a1', 'lim'].map(k => `<button data-act="rate" data-i="${i}" data-j="${j}" data-v="${k}" aria-pressed="${s.done && SET_FEEL[s.f] === SET_FEEL[k]}">${SET_FEEL[k]}</button>`).join('')}</div>`;
+  const rateMask = (s, j) => rate !== j ? '' : `<div class="rmask${RATE.shown ? ' open' : ''}" role="group" aria-label="${x.type === 'time' ? 'Wie lange hättest du' : 'Wie viele Wiederholungen wären'} in Satz ${j + 1} noch ${x.type === 'time' ? 'halten können' : 'drin gewesen'}?">${['a4', 'a2', 'a1', 'lim'].map(k => `<button data-act="rate" data-i="${i}" data-j="${j}" data-v="${k}" aria-pressed="${s.done && SET_FEEL[s.f] === SET_FEEL[k]}">${feelLab(x.type, k)}</button>`).join('')}</div>`;
   const rows = it.sets.map((s, j) => `<div class="set ${s.done ? 'ok' : ''}${rate === j ? ' rating' : ''}">
       <span class="n">${j + 1}</span>${wField(s, j)}
       ${x.type === 'time' ? tField(s, j, 'r') : `<label class="field"><input id="r-${i}-${j}" data-i="${i}" data-j="${j}" data-f="r" inputmode="numeric" autocomplete="off" aria-label="Wiederholungen Satz ${j + 1}" value="${esc(s.r)}" placeholder="${s.t && !draft.deload ? 'mind. ' + s.t : lastReps(j)}"${s.t && !draft.deload ? ' class="rt"' : ''}><span>×</span></label>`}
@@ -3811,10 +3888,10 @@ function exCard(it, i) {
   const dot = !draft.edit && gs.length > 1 && !(st().gpref[me] || {})[x.id] && !GEAR_SEEN.has(x.id);
   const tags = [it.swappedFrom ? `<span class="tag">${draft.edit ? 'statt' : 'Heute statt'} ${esc(it.swappedFrom.name)}${it.swapBy && it.swapBy !== me ? ` · von ${esc(it.swapBy)}` : ''}</span>` : '', it.removed ? '<span class="tag warn">Nicht mehr im Plan</span>' : '', x.personal ? '<span class="tag">Nur ich</span>' : '', kgTag].join('');
   return `<article class="ex glass ${it.sets.length && it.sets.every(s => s.done) ? 'done' : ''} ${it.removed ? 'gone' : ''}" data-card="${i}" data-swaphint="${sw ? esc(sw.id) : ''}">
-    <div class="ex-head"><div class="nm"><h3>${esc(x.name)}</h3>${g && g !== 'bw' ? `<span class="tgt gsub">${esc(gearLabel(g))}</span>` : ''}<span class="tgt">${it.sets.length ? `${it.sets.length}×${x.min}–${x.max}${unit || ' Wdh.'}` : 'Heute ausgelassen'}${it.extra ? '<span class="tag xtag">Heute extra</span>' : ''}</span>
+    <div class="ex-head"><div class="nm"><h3>${esc(x.name)}</h3>${g && g !== 'bw' ? `<span class="tgt gsub">${esc(gearLabel(g))}</span>` : ''}<span class="tgt">${it.sets.length ? (SIDE_HOLD.has(x.id) ? `${it.sets.length} × 2×${it.tt || x.min} s · je Seite` : `${it.sets.length}×${x.min}–${x.max}${unit || ' Wdh.'}${PER_SIDE.has(x.id) ? ' je Seite' : ''}`) : 'Heute ausgelassen'}${it.extra ? '<span class="tag xtag">Heute extra</span>' : ''}</span>
       ${tags ? `<div class="tags">${tags}</div>` : ''}</div>
       <div class="exbtns">${x.type === 'kg' && !it.removed ? `<button class="platebtn cfgbtn${it.cfg ? ' on' : ''}" data-act="excfg" data-i="${i}" aria-expanded="${!!it.cfg}" aria-label="Übung einstellen${dot ? ', noch nicht eingestellt' : ''}">${ICON.tune}${dot ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>` : ''}${pl && !it.removed ? `<button class="platebtn" data-act="mentor" data-i="${i}" aria-label="Scheiben-Mentor: Scheiben je Seite">${ICON.plate}</button>` : ''}</div></div>
-    ${hint && it.sets.length ? `<div class="exhint">${whyText(uText(hint, u), it, u)}${it.kind === 'plateau' && !draft.deload ? `<div class="btnrow"><button class="btn small" data-act="plateau-down" data-i="${i}">Heute −10 %</button></div><span class="small muted">Oder im Plan die Spanne anheben, z. B. ${x.min}–${x.max} → ${x.min + 2}–${x.max + 2}.</span>` : ''}</div>` : ''}
+    ${hint && it.sets.length ? `<div class="exhint">${whyText(uText(hint, u), it, u)}${varBtn(it, i)}${it.kind === 'plateau' && !draft.deload ? `<div class="btnrow"><button class="btn small" data-act="plateau-down" data-i="${i}">Heute −10 %</button></div><span class="small muted">Oder im Plan die Spanne anheben, z. B. ${x.min}–${x.max} → ${x.min + 2}–${x.max + 2}.</span>` : ''}</div>` : ''}
     ${sw ? `<div class="swaphint"><span><b>${nm(sw.person)}</b> hat heute ${esc(sw.data.fromName)} durch <b>${esc(sw.data.to.name)}</b> getauscht.</span><div class="btnrow"><button class="btn small primary" data-act="swap-follow" data-i="${i}" data-id="${esc(sw.id)}">Auch tauschen</button><button class="btn small ghost" data-act="swap-ignore" data-id="${esc(sw.id)}">Nein</button></div></div>` : ''}
     ${firstQ ? `<div class="gearq glass" data-rim><div class="rowbetween"><b>An welchem Gerät trainierst du?</b><button type="button" class="qbtn" data-act="gear-help" data-i="${i}" aria-label="Welches Gerät? Erklärung">?</button></div><div class="chips">${gearChips(gs, g, i)}</div></div>` : ''}
     <div class="howrow"><details class="how"><summary>Ausführung & Video</summary><div class="body">
@@ -4072,14 +4149,34 @@ function beep() {
   } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
 }
+// 3.9.9.3: Töne für den Seitenwechsel, bewusst anders als der Abschluss (dreimal hoch): fallend = wechseln, Ticks = gleich geht es los, steigend = rechte Seite
+function tone(f1, f2, dur = 0.35, vol = 0.3) {
+  try {
+    audioOn(); if (!audioCtx) return;
+    const t0 = audioCtx.currentTime, os = audioCtx.createOscillator(), g = audioCtx.createGain();
+    os.frequency.setValueAtTime(f1, t0); os.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    os.connect(g); g.connect(audioCtx.destination); os.start(t0); os.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+// Phase einer Halteübung je Seite: 0 links, 1 Wechsel, 2 rechts
+function tmrPhase() {
+  if (!TIMER || !TIMER.side) return null;
+  const T = TIMER.side, e = TIMER.total - tmrLeft();
+  if (e < T) return { k: 0, label: 'Linke Seite', left: T - e };
+  if (e < T + SIDE_SWITCH) return { k: 1, label: 'Wechsel', left: T + SIDE_SWITCH - e };
+  return { k: 2, label: 'Rechte Seite', left: TIMER.total - e };
+}
 function tmrStart(i, j) {
   const it = draft.items[i], f = tmrFieldOf(it);
   if (TIMER) tmrStop();
   it.sets.forEach((st_, k) => readSetInputs(i, k));
   const ph = document.getElementById(`${f}-${i}-${j}`);
-  const total = int(it.sets[j][f]) || (f === 'w' ? int(it.tt) : 0) || int(ph && ph.placeholder) || it.ex.min;
+  let total = int(it.sets[j][f]) || (f === 'w' || it.ex.type === 'time' ? int(it.tt) : 0) || int(ph && ph.placeholder) || it.ex.min;
+  const side = it.ex.type === 'time' && SIDE_HOLD.has(it.ex.id) ? total : 0;
+  if (side) total = side * 2 + SIDE_SWITCH;
   audioOn();
-  TIMER = { i, j, f, total, start: Date.now(), acc: 0, paused: false };
+  TIMER = { i, j, f, total, side, pk: 0, tk: 0, start: Date.now(), acc: 0, paused: false };
   tmrSave(); rerenderCard(i); tmrBar(); tmrTick();
 }
 function tmrPause() {
@@ -4088,39 +4185,61 @@ function tmrPause() {
   else { TIMER.acc += (Date.now() - TIMER.start) / 1000; TIMER.paused = true; }
   tmrSave(); rerenderCard(TIMER.i); tmrBar(); tmrTick();
 }
-// Timer beenden; sec = einzutragende Zeit (null = Satz bleibt leer)
-function tmrEnd(sec) {
+// Timer beenden; sec = einzutragende Zeit (null = Satz bleibt leer), full = Zeit ganz gehalten
+function tmrEnd(sec, full = false) {
   if (!TIMER) return;
   const { i, j, f } = TIMER, it = draft.items[i];
   TIMER = null; clearTimeout(tmrTO);
+  let ask = false;
   if (it && it.sets[j] && sec != null) {
-    it.sets[j][f] = String(Math.max(1, Math.round(sec)));
-    if (it.ex.type === 'time') it.sets[j].done = true;   // reine Zeit-Übung: Satz ist damit erledigt
+    const st_ = it.sets[j];
+    st_[f] = String(Math.max(1, Math.round(sec)));
+    // 3.9.9.3: reine Zeitübung: ganz gehalten → Bewertung öffnet sich, vorzeitig gestoppt → zählt als „Limit“
+    if (it.ex.type === 'time' && !st_.done) {
+      if (full && !draft.edit) { RATE = { i, j }; ask = true; }
+      else { st_.done = true; st_.f = 'lim'; if (!draft.edit) restStart(i, j); }
+    }
   }
   tmrSave();
   if (it) rerenderCard(i);
+  if (ask) requestAnimationFrame(() => { const m = document.querySelector(`[data-card="${i}"] .rmask`); if (m) requestAnimationFrame(() => { m.classList.add('open'); if (RATE) RATE.shown = true; }); });
   tmrBar();
   if (it && sec != null && it.ex.type === 'tr') {
     const r = document.getElementById(`r-${i}-${j}`);
     if (r) { r.closest('.field').classList.add('focus'); r.focus({ preventScroll: true }); }
   }
 }
-function tmrStop() { if (!TIMER) return; const el = TIMER.total - tmrLeft(); tmrEnd(el >= 1 ? el : null); }
+function tmrStop() {
+  if (!TIMER) return;
+  const el = TIMER.total - tmrLeft(), ph = tmrPhase();
+  // je Seite: eingetragen wird die Zeit der Seite, auf der gestoppt wurde (beim Wechsel die volle linke Seite)
+  const v = ph ? (ph.k === 0 ? el : ph.k === 1 ? TIMER.side : el - TIMER.side - SIDE_SWITCH) : el;
+  tmrEnd(v >= 1 ? v : null);
+}
 function tmrTick() {
   clearTimeout(tmrTO); if (!TIMER) return;
   const left = tmrLeft(), pc = Math.round((1 - left / TIMER.total) * 100) + '%';
-  if (left <= 0) { tmrEnd(TIMER.total); beep(); toast('Zeit um'); return; }
-  const inp = document.getElementById(`${TIMER.f}-${TIMER.i}-${TIMER.j}`); if (inp) inp.value = fmtClock(left);
+  if (left <= 0) { tmrEnd(TIMER.side || TIMER.total, true); beep(); toast('Zeit um'); return; }
+  const ph = tmrPhase(), show = ph ? ph.left : left;
+  if (ph) {
+    if (ph.k !== TIMER.pk) { if (ph.k === 1) tone(988, 587); else if (ph.k === 2) tone(587, 988); TIMER.pk = ph.k; tmrSave(); }
+    const sec = Math.ceil(ph.left);
+    if (ph.k === 1 && sec <= 3 && sec >= 1 && TIMER.tk !== sec) { TIMER.tk = sec; tone(1320, 1320, 0.06, 0.15); }
+    const sd = document.getElementById(`tsd-${TIMER.i}-${TIMER.j}`); if (sd && sd.textContent !== ph.label) sd.textContent = ph.label;
+    const bs = $('#tmr-sd'); if (bs && bs.textContent !== ph.label) bs.textContent = ph.label;
+    const fl = document.getElementById(`tf-${TIMER.i}-${TIMER.j}`); if (fl) fl.classList.toggle('sw', ph.k === 1);
+  }
+  const inp = document.getElementById(`${TIMER.f}-${TIMER.i}-${TIMER.j}`); if (inp) inp.value = fmtClock(show);
   const fld = document.getElementById(`tf-${TIMER.i}-${TIMER.j}`); if (fld) fld.style.setProperty('--p', pc);
-  const b = $('#tmr-t'); if (b) b.textContent = fmtClock(left);
+  const b = $('#tmr-t'); if (b) b.textContent = fmtClock(show);
   const pr = $('#tmr-p'); if (pr) pr.style.width = pc;
   if (!TIMER.paused) tmrTO = setTimeout(tmrTick, 200);
 }
 function timerBar() {
   if (!TIMER || !draft || !draft.items[TIMER.i]) return '<div id="tmrbar" hidden></div>';
-  const it = draft.items[TIMER.i], left = tmrLeft(), pz = TIMER.paused;
+  const it = draft.items[TIMER.i], left = tmrLeft(), pz = TIMER.paused, ph = tmrPhase();
   return `<div class="timerbar glass ${pz ? 'paused' : ''}" id="tmrbar" role="timer" aria-label="${esc(it.ex.name)}, Satz ${TIMER.j + 1}">
-    <div class="tt"><span class="eyebrow">${pz ? 'Pausiert · ' : ''}${esc(it.ex.name)} · Satz ${TIMER.j + 1} von ${it.sets.length}</span><b id="tmr-t">${fmtClock(left)}</b></div>
+    <div class="tt"><span class="eyebrow">${pz ? 'Pausiert · ' : ''}${ph ? `<span id="tmr-sd">${ph.label}</span> · Satz ${TIMER.j + 1}/${it.sets.length}` : `${esc(it.ex.name)} · Satz ${TIMER.j + 1} von ${it.sets.length}`}</span><b id="tmr-t">${fmtClock(ph ? ph.left : left)}</b></div>
     ${pz ? `<button class="tb" data-act="tmr-x" aria-label="Timer verwerfen, der Satz bleibt leer">${ICON.x}</button>` : ''}
     <button class="tb" data-act="tmr-stop" aria-label="Stoppen und gelaufene Zeit eintragen">${ICON.stop}</button>
     <button class="tb main" data-act="tmr-pause" aria-label="${pz ? 'Fortsetzen' : 'Pausieren'}">${pz ? ICON.play : ICON.pause}</button>
@@ -4165,7 +4284,7 @@ function collectEntries() {
     // ab 3.0 stehen Notizen in der eigenen Tabelle; nur beim Bearbeiten alter Trainings bleibt die alte Notiz im Eintrag
     const en = { exId: x.id, name: x.name, type: x.type, sets, note: draft.edit ? (it.note || '').trim() : '', feel: '' };
     if (it.rm && it.rm.length) en.rm = it.rm.slice();
-    if (x.type === 'tr') en.tt = it.tt;
+    if (isTimed(x.type)) en.tt = it.tt;
     if (x.type === 'kg' && gearOf(x)) en.g = gearOf(x);
     if (usesEmpty(x)) en.e = 1;   // 3.9.3: Leergewicht gehört zum Gerät (auch Smith)
     if (it.swappedFrom && it.swappedFrom.id !== x.id) en.from = { id: it.swappedFrom.id, name: it.swappedFrom.name };
@@ -4253,6 +4372,24 @@ function applyToDraft(plan) {
 // Schalter „Nur heute | Fest im Plan“ (Standard nur heute). Im Crew-Plan zweiter Schalter „Für die Crew | Nur für mich“:
 // beim Hinzufügen erst bei „Fest im Plan“, beim Tauschen immer (ersetzt „Für wen?“).
 function swapForm(i, keep) { trainExForm('swap', i, keep); }
+// 3.9.9.3: Halteübung am oberen Ende → Knopf zur nächsten Stufe, öffnet „Heute tauschen“ mit der Variante vorausgewählt
+function varBtn(it, i) {
+  const x = it.ex, up = it.vd === 'up', nx = x.type === 'time' && !draft.edit && !it.swappedFrom && it.vd ? (up ? VAR_NEXT : VAR_PREV)[x.id] : '', L = nx && libGet(nx);
+  if (!L) return '';
+  return `<span class="small muted">${up ? 'Nächste Stufe' : 'Leichtere Stufe'}: ${esc(L.name)}</span><div class="btnrow"><button class="btn small" data-act="var-next" data-i="${i}" data-id="${esc(L.id)}">Variante ansehen<span class="vstair${up ? '' : ' dn'}">${ICON.stairs}</span></button></div>`;
+}
+// 3.9.9.3: Stufe für die ganze Crew erst, wenn alle so weit sind (schwerer: alle an der Obergrenze, leichter: niemand schafft die Untergrenze).
+// Wer die Übung noch nie gemacht hat, ist „noch nicht so weit“. Ohne Crew oder im eigenen Plan gibt es den Schalter gar nicht.
+function ladderLock(fromId, toId) {
+  const up = VAR_NEXT[fromId] === toId, down = VAR_PREV[fromId] === toId;
+  if (!up && !down) return '';
+  const L = libGet(fromId); if (!L) return '';
+  const ppl = [cfg.me, ...crewMates()];
+  const ok = p => { const h = normalSessions(p, fromId, 'time'), last = h[h.length - 1]; if (!last) return false;
+    const ss = last.sets.filter(z => int(z.r) > 0), tt = int(last.tt) || Math.max(0, ...ss.map(z => int(z.r)));
+    return up ? ss.length > 0 && tt >= L.max && ss.every(z => int(z.r) >= tt - 1) : ss.some(z => int(z.r) < L.min); };
+  return ppl.every(ok) ? '' : up ? 'Für die Crew, sobald alle die Obergrenze erreicht haben.' : 'Für die Crew erst, wenn die Stufe allen zu schwer ist.';
+}
 function trainExForm(kind, i, keep) {
   const swap = kind === 'swap', it = swap ? draft.items[i] : null, x = it ? it.ex : null;
   if (!keep || !PK || PK.ctx !== kind) PK = { ctx: kind, i, x: swap ? x : null, day: draft.day, sel: '', q: '', group: swap ? 'Passend' : 'Alle', exclude: new Set(swap ? [x.id, ...(it.swappedFrom ? [it.swappedFrom.id] : [])] : draft.items.map(y => y.ex.id)), vals: null };
@@ -4275,7 +4412,8 @@ function trainFormRest(L, fill) {
   if (!L) { box.innerHTML = ''; return; }
   const swap = PK.ctx === 'swap', crew = draft.plan !== 'mine' && hasCrew(), tk = DAY_TONE[draft.day];
   if (fill) pkKeep();
-  const def = exFromLib(L), when = pkVal('when', 'today'), who = pkVal('who', 'crew');
+  const pre = PK.pre || {}, lock = swap && crew && PK.x ? ladderLock(PK.x.id, L.id) : '';
+  const def = exFromLib(L), when = pkVal('when', pre.when || 'today'), who = lock ? 'me' : pkVal('who', pre.who || 'crew');
   const sets = fill ? def.sets : pkVal('sets', def.sets), min = fill ? def.min : pkVal('min', def.min), max = fill ? def.max : pkVal('max', def.max);
   const g = L.type === 'kg' ? (fill ? myGear(def) : pkVal('gear', myGear(def))) : '';
   box.innerHTML = `<div class="pfinfo"><div class="rowbetween"><b>${esc(L.name)}</b><span class="tag" style="margin:0">${TYPE_LABEL[L.type]}</span></div>
@@ -4283,7 +4421,7 @@ function trainFormRest(L, fill) {
       <span class="small ${L.cue ? 'muted' : 'warn-t'}">${L.cue ? esc(L.cue) : 'Noch keine Ausführungshinweise hinterlegt.'}</span>
       <button type="button" class="btn small ghost" data-act="lib-edit" data-id="${esc(L.id)}" style="align-self:flex-start">${L.owner === cfg.me ? 'Eigene Übung bearbeiten' : 'In der Bibliothek ansehen'}</button></div>
     ${swWhen(when)}
-    ${crew && (swap || when === 'plan') ? swWho(who) : ''}
+    ${crew && (swap || when === 'plan') ? (lock ? swWho(who).replace('data-v="crew"', 'data-v="crew" disabled') + `<span class="small muted swlock">${ICON_LOCK14}${lock}</span>` : swWho(who)) : ''}
     <div class="grid3"><label>Sätze<input class="inp" id="sw-sets" name="sets" inputmode="numeric" value="${esc(sets)}"></label><label><span>${isTimed(L.type) ? 'Sek. von' : 'Wdh. von'}</span><input class="inp" id="sw-min" name="min" inputmode="numeric" value="${esc(min)}"></label><label>bis<input class="inp" id="sw-max" name="max" inputmode="numeric" value="${esc(max)}"></label></div>
     ${L.type === 'kg' ? warmSw(pkVal('warmup', '') === 'on', crew && when === 'plan' && who === 'crew') : ''}
     ${L.type === 'kg' && gearsOf(L).length > 1 ? `<div class="persbox"><div class="eyebrow">Persönlich · wird nicht abgeglichen</div>${gearBar(g, 'kg', L)}</div>` : `<input type="hidden" id="f-gear" name="gear" value="${esc(g)}">`}`;
@@ -4969,8 +5107,10 @@ const LIB_PAT = (() => {
     'Schienbein|fuß': 'tibialis',
     'Bauch|einrollen': 'crunches kabel-crunch',
     'Bauch|hängend': 'beinheben knieheben beinheben-stuetz knieheben-stuetz',
-    'Bauch|halten': 'plank ab-wheel',
-    'Bauch seitlich|drehen': 'russian-twist pallof holzhacker seitstuetz'
+    'Bauch|halten': 'plank plank-knie plank-bein plank-diagonal plank-erhoeht ab-wheel',
+    'Bauch|stütz': 'l-sit tuck-sit l-sit-einbein v-sit',
+    'Bauch seitlich|drehen': 'russian-twist pallof holzhacker',
+    'Bauch seitlich|halten': 'seitstuetz seitstuetz-knie seitstuetz-stern seitstuetz-erhoeht seitstuetz-hueftheben copenhagen'
   };
   const o = {}; Object.entries(g).forEach(([k, v]) => { const [f, m] = k.split('|'); v.split(' ').forEach(id => { o[id] = { f, m: f + '|' + m }; }); });
   return o;
@@ -5515,7 +5655,7 @@ function edSetOf(type, x) {
   if (type === 'bw') return blankSet(null, { ...base, w: w ? fmtIn(Math.abs(w)) : '', neg: w < 0, r: String(int(x.r) || '') });
   return blankSet(null, { ...base, w: fmtIn(w), r: String(int(x.r) || '') });
 }
-const edItem = (ex, sets, extra = {}) => ({ ex, note: '', feel: '', wu: [], swappedFrom: null, swapBy: null, removed: false, hint: '', kind: '', sets, tt: ex.type === 'tr' ? ex.min : 0, rm: [], ...extra });
+const edItem = (ex, sets, extra = {}) => ({ ex, note: '', feel: '', wu: [], swappedFrom: null, swapBy: null, removed: false, hint: '', kind: '', sets, tt: isTimed(ex.type) ? ex.min : 0, rm: [], ...extra });
 function openEdit(w) {
   const pl = planOf(w.person, w.data.plan)[w.data.day] || EMPTY_DAY;
   const planN = x => (w.data.deload ? Math.ceil((+x.sets || 1) / 2) : +x.sets || 1);
@@ -5528,7 +5668,7 @@ function openEdit(w) {
     const n = def ? planN(def) - (en.rm ? en.rm.length : 0) : null;
     sets.forEach((x, j) => { if (x.a || (n != null && j >= n)) x.add = true; });
     if (w.abort && def) for (let j = sets.length; j < n; j++) sets.push(blankSet(null));   // offene Sätze eines abgebrochenen Trainings
-    return edItem(ex, sets, { note: en.note || '', feel: en.feel || '', swappedFrom: en.from || null, tt: en.tt || (en.type === 'tr' ? ex.min : 0), rm: (en.rm || []).slice() });
+    return edItem(ex, sets, { note: en.note || '', feel: en.feel || '', swappedFrom: en.from || null, tt: en.tt || (isTimed(en.type) ? ex.min : 0), rm: (en.rm || []).slice() });
   });
   if (w.abort) pl.exercises.forEach(x => { if (!items.some(it => it.ex.id === x.id || (it.swappedFrom && it.swappedFrom.id === x.id))) items.push(edItem(clone(x), Array.from({ length: planN(x) }, () => blankSet(null)))); });
   edraft = { edit: true, ref: w.id, person: w.person, day: w.data.day, title: w.data.title, start: w.data.start, deload: !!w.data.deload, swapIgnored: [], items };
@@ -5584,7 +5724,7 @@ function submitEdPick(form) {
     it.sets = it.sets.map(x => convDSet(it.ex.type, ex.type, x));
     if (!it.swappedFrom) it.swappedFrom = { id: it.ex.id, name: it.ex.name };
     if (it.swappedFrom.id === ex.id) it.swappedFrom = null;
-    it.ex = ex; it.tt = ex.type === 'tr' ? (it.tt || ex.min) : 0;
+    it.ex = ex; it.tt = isTimed(ex.type) ? (it.tt || ex.min) : 0;
   }
   saveDraft(); PK = null; $('#modal').innerHTML = ''; render();
   if (L.type === 'kg' && PK === null) toast('Gewicht eintragen und Sätze abhaken');
@@ -7155,16 +7295,16 @@ const actions = {
     const i = +t.dataset.i, j = +t.dataset.j, x = draft.items[i].ex, r = restOf();
     if (RATE && RATE.i === i && RATE.j === j) { RATE = null; rerenderCard(i); return; }
     if (r && r.i === i && r.j === j && !draft.items[i].sets[j].done) { restClear(); return; }
-    if (TIMER && TIMER.i === i && TIMER.j === j) tmrStop();
+    if (TIMER && TIMER.i === i && TIMER.j === j) { tmrStop(); if (x.type === 'time') return; }   // 3.9.9.3: Stopp per Haken = Limit
     const s = readSetInputs(i, j);
     if (!s.done && x.type === 'tr') {
       if (!int(s.w)) s.w = String(draft.items[i].tt || x.min);
       if (!int(s.r)) { toast('Trag zuerst die Wiederholungen ein.'); const r = document.getElementById(`r-${i}-${j}`); if (r) r.focus(); return; }
     }
     if (!s.done && x.type === 'kg' && !num(s.w)) { toast('Trag zuerst das Gewicht ein.'); const w = document.getElementById(`w-${i}-${j}`); if (w) w.focus(); return; }
+    if (!s.done && !int(s.r) && x.type === 'time') s.r = String(draft.items[i].tt || x.min);
     if (!s.done && !int(s.r)) { const mine = lastAny(cfg.me, x.id, xg(x)); s.r = String(draft.deload ? x.min : s.t || (mine && mine.type === x.type && mine.sets[j] ? mine.sets[j].r : x.max)); }
-    // Reine Zeit-Übungen ohne Bewertung wie bisher
-    if (x.type === 'time') { s.done = !s.done; saveDraft(); if (s.done && !draft.edit) restStart(i, j); rerenderCard(i); return; }
+    // 3.9.9.3: auch reine Zeitübungen werden bewertet (Sekunden, die noch drin gewesen wären)
     RATE = { i, j }; saveDraft(); rerenderCard(i);
     requestAnimationFrame(() => { const m = document.querySelector(`[data-card="${i}"] .rmask`); if (m) requestAnimationFrame(() => { m.classList.add('open'); if (RATE) RATE.shown = true; }); });
   },
@@ -7223,6 +7363,7 @@ const actions = {
   'gear-help': t => gearHelpSheet(+t.dataset.i),
   'gear-fix': t => { const i = +t.dataset.i, it = draft.items[i], g = t.dataset.v; addEvent('gear_fix', { exId: it.ex.id, from: xg(it.ex), to: g }, `${it.ex.name}: ${gearLabel(xg(it.ex))} → ${gearLabel(g)}, Verlauf korrigiert`); closeModal(); applyExGear(i, g); toast('Gerät korrigiert, dein Verlauf bleibt'); },
   'gear-today': t => { const i = +t.dataset.i; closeModal(); applyExGear(i, t.dataset.v); toast('Nur heute an diesem Gerät'); },
+  'var-next': t => { const i = +t.dataset.i; swapForm(i); const L = libGet(t.dataset.id); if (L && PK && PK.onSel) { PK.sel = L.id; PK.pre = { when: 'plan', who: 'me' }; renderPick(); PK.onSel(L); const b = $('#tf-rest'); if (b) b.scrollIntoView({ block: 'start' }); } },
   'swap-open': t => (draft && draft.edit ? edPickForm(+t.dataset.i) : swapForm(+t.dataset.i)),
   'mf-side': t => { const f = $('#mf-flip'); if (!f) return; f.classList.toggle('turned', t.dataset.v === 'b'); document.querySelectorAll('[data-act="mf-side"]').forEach(b => b.setAttribute('aria-pressed', String(b === t))); },
   'mus-edit': () => openMusEditor(),
@@ -7236,7 +7377,7 @@ const actions = {
   'swap-ignore': t => { draft.swapIgnored.push(t.dataset.id); saveDraft(); render(); },
   'finish-ask': () => finishSheet(),
   'finish-yes': () => { FILL = null; finishTraining(); },
-  'fill-start': () => { closeModal(); FILL = { total: openSets() }; const tb = $('.trainbar'); if (tb) tb.outerHTML = trainBar(); fillMark(true); },
+  'fill-start': () => { closeModal(); FILL = { total: fillOpen() }; const tb = $('.trainbar'); if (tb) tb.outerHTML = trainBar(); fillMark(true); },
   'fill-go': () => { if (FILL) { FILL.key = null; fillMark(true); } },
   'fill-end': () => { FILL = null; document.querySelectorAll('.fillme').forEach(e => e.classList.remove('fillme', 'blink')); const tb = $('.trainbar'); if (tb) tb.outerHTML = trainBar(); finishSheet(); },   // X → zurück zur Auswahl Werte eintragen / Jetzt beenden
   'discard-ask': () => discardSheet(),

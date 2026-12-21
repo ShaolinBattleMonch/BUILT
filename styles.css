@@ -1482,3 +1482,14 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .hs .ex.hstep .hdone { display: inline-flex; align-items: center; gap: 6px; opacity: 1; color: var(--dim); border-color: rgba(255,255,255,.25); background: transparent; }
 .hs .ex.hstep .hdone svg { width: 16px; height: 16px; }
 .hs .hall { align-self: stretch; margin-top: 6px; }
+/* 3.9.9.3: Zeitübungen bewerten, Halteübung je Seite */
+.check .cv.cvt { font-size: 11px; letter-spacing: -.02em; }
+.field.tf .tside { flex: none; padding-left: 10px; font: 600 13px var(--body); color: var(--tone); white-space: nowrap; }
+.field.tf.run .tside, .field.tf.pause .tside { display: inline; }
+.field.tf.sw { border-style: dashed; }
+.field.tf.sw input { color: var(--fg); }
+.fsw button:disabled { opacity: .35; cursor: not-allowed; }
+.swlock { display: flex; align-items: center; gap: 6px; margin: 6px 0 14px; }
+.swlock svg { flex: none; width: 13px; height: 13px; }
+.vstair { display: inline-flex; margin-left: 0; vertical-align: -3px; }
+.vstair.dn svg { transform: scaleX(-1); }
