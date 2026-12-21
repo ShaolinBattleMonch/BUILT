@@ -1,6 +1,6 @@
 /* Hantelbuch – Service Worker: macht die App offline nutzbar.
    Bei einem Update der App-Dateien VERSION hochzählen, dann laden alle Geräte die neue Version. */
-const VERSION = 'built-v3993';
+const VERSION = 'built-v3994';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './vendor/supabase-2.118.0.js', './vendor/qrcode-generator-2.0.4.js', './vendor/jsqr-1.4.0.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
@@ -28,6 +28,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
 
   if (url.origin !== self.location.origin) return; // Google-Sync nie zwischenspeichern
+  // DEV BUILT (Testseite): nie aus dem Speicher, nie als index.html ausliefern
+  if (/\/dev(\.html|\/)/.test(url.pathname)) return;
 
   // App-Dateien: sofort aus dem Speicher, im Hintergrund aktualisieren
   event.respondWith(caches.open(VERSION).then(async c => {
