@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.9.1';
+const APP_VERSION = '3.9.9.2';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -893,13 +893,16 @@ function assignGear(s) {
     const gm = {}; [s.plans[p], s.mine[p]].forEach(pl => pl && Object.values(pl).forEach(d => d && (d.exercises || []).forEach(x => { if (x.gear && !gm[x.id]) gm[x.id] = x.gear; })));
     Object.entries(s.hist[p]).forEach(([id, list]) => {
       const keep = [];
+      // 3.9.9.2: Einträge ohne gespeichertes Gerät nehmen das Gerät des ersten Eintrags, der eins gespeichert hat,
+      // nicht das heutige Gerät im Plan. Sonst kippt ein späterer Gerätewechsel im Plan die ganze Vergangenheit.
+      const first = (list.slice().sort((a, b) => a.ts.localeCompare(b.ts)).find(h => h.type === 'kg' && h.g) || {}).g || '';
       list.forEach(h => {
         const f = histFix(id, h.ts);
         if (f) { h.g = f.g; (s.hist[p][f.to] = s.hist[p][f.to] || []).push(h); return; }
         keep.push(h);
         if (h.type !== 'kg') return;
         const mv = LIB_MOVE[id];
-        h.g = gearFix(mv ? mv[0] : id, h.g || (mv && mv[1]) || gm[id] || '') || GEAR_DEFAULT[id] || '';
+        h.g = gearFix(mv ? mv[0] : id, h.g || (mv && mv[1]) || first || gm[id] || '') || GEAR_DEFAULT[id] || '';
         (s.gfix[p] || []).forEach(f => { if (f.exId === (mv ? mv[0] : id) && f.from === h.g && h.ts <= f.ts) h.g = f.to; });
       });
       s.hist[p][id] = keep;
