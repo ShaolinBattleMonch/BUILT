@@ -893,6 +893,7 @@ svg text.plab { font: 600 9px var(--mono); fill: rgba(255,255,255,.8); }
 .cempty { align-items: center; text-align: center; padding: 22px 18px; }
 .cempty-i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.3); }
 .lockline { display: inline-flex; align-items: center; gap: 6px; font: 11px var(--mono); color: var(--dim); }
+.lockline.crewline { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 3.9.9.5: Crew-Namen in einer Zeile statt einzeln umbrechen */
 .fab { position: fixed; right: max(20px, var(--sar)); top: calc(var(--H, 100vh) - 84px - var(--sab) - 76px); z-index: 31; width: 58px; height: 58px; border-radius: 50%; border: 0; background: #fff; color: #000; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.5); cursor: pointer; }
 .cn-search { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: var(--dim); }
 .cn-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--fg); font-size: 16px; }
@@ -1010,7 +1011,7 @@ a.cs-mini { display: grid; }
 .cmsg.me .cquote { background: rgba(0,0,0,.07); color: #000; border-left-color: var(--qf); }
 .cmsg.me .cquote b { color: var(--qf); }
 .cquote.gone { display: block; opacity: .6; font-style: italic; border-left-color: rgba(255,255,255,.3); }
-.creact { display: inline-flex; align-items: center; gap: 2px; margin-top: -8px; padding: 1px 8px; border-radius: 12px; background: #1c1c1e; border: 1px solid var(--gline); font-size: 13px; position: relative; z-index: 1; }
+.creact { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; padding: 1px 8px; border-radius: 12px; background: #1c1c1e; border: 1px solid var(--gline); font-size: 13px; position: relative; z-index: 1; }
 .creact i { font: 600 11px var(--mono); font-style: normal; margin-left: 3px; color: var(--dim); }
 .cmsg.me .creact { margin-right: 8px; } .cmsg.them .creact { margin-left: 8px; }
 .cmsg.rep-ready::before { content: ""; position: absolute; left: -40px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: rgba(255,255,255,.18) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h11a5 5 0 0 1 5 5v6'/%3E%3C/svg%3E") center / 16px no-repeat; }
@@ -1351,7 +1352,8 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 /* Einstellungen · Gewicht */
 .rows .row .rgi { display: inline-grid; flex: none; }
 .rows .row .rgi svg { color: #fff; width: 18px; height: 18px; }
-.rows .row .unk { color: var(--m); }
+.rows .row .unk { color: var(--dim); display: inline-flex; align-items: center; gap: 8px; }
+.rows .row .unk::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--m); flex: none; } /* 3.9.9.5: offen = grauer Text + pinker Punkt (Manu 22.12.) */
 .rpen { width: 26px; height: 26px; flex: none; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid rgba(255,255,255,.35); color: var(--fg); margin-left: 10px; }
 .rows .row .rpen svg { color: var(--fg); }
 .rows .row[aria-expanded="true"] .rpen { background: #fff; border-color: #fff; }

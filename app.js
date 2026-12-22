@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.9.9.4';
+const APP_VERSION = '3.9.9.5';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -573,9 +573,11 @@ const dayChip = (d, p, extra = '', k) => `<span class="day t-${DAY_TONE[d]} ${ex
 // Gilt für Avatare, Chat und die Linien im Crew-Vergleich.
 const AV_FILL = ['hsl(55,35%,30%)', 'hsl(195,40%,30%)', 'hsl(320,35%,32%)', 'hsl(140,30%,28%)', 'hsl(250,32%,36%)', 'hsl(12,38%,34%)'];
 const AV_TEXT = ['hsl(55,62%,70%)', 'hsl(195,62%,68%)', 'hsl(320,55%,72%)', 'hsl(140,42%,64%)', 'hsl(250,60%,76%)', 'hsl(12,62%,70%)'];
-let _avIdx = null;
+let _avIdx = null, _avKey = '';
 function avIdx(p) {
-  if (!_avIdx) {
+  // 3.9.9.5: neu verteilen, sobald sich die Personenliste ändert (vorher blieb die Verteilung vom ersten Aufruf stehen, spätere Personen bekamen alle Gelb)
+  if (!_avIdx || _avKey !== PEOPLE.join()) {
+    _avKey = PEOPLE.join();
     _avIdx = {}; const used = new Set();
     PEOPLE.forEach(q => { let h = 0; for (const ch of q) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; let i = h % 6; while (used.has(i) && used.size < 6) i = (i + 1) % 6; used.add(i); _avIdx[q] = i; });
   }
@@ -893,6 +895,13 @@ function buildState() {
     } else if (e.type === 'avatar') {
       if (d.img === '') delete s.avatars[e.person];
       else if (typeof d.img === 'string' && d.img.length < 60000 && AVATAR_RE.test(d.img)) s.avatars[e.person] = d.img;
+    } else if (e.type === 'crew_avatar') {
+      // 3.9.9.5: Crew-Bild, nur vom Crew-Chef
+      if (CREW && d.crew === CREW.id && e.person === CREW.owner) {
+        const k = 'crew:' + CREW.id;
+        if (d.img === '') delete s.avatars[k];
+        else if (typeof d.img === 'string' && d.img.length < 60000 && AVATAR_RE.test(d.img)) s.avatars[k] = d.img;
+      }
     }
   });
   rebaseHist(s);
@@ -2108,7 +2117,7 @@ async function pinComplete() {
     if (pin !== VAULT.first) { VAULT.mode = 'new1'; VAULT.first = ''; return fail('Die Codes stimmen nicht überein. Neuen Code noch einmal eingeben.'); }
     VAULT.msg = 'Speichere neuen Code …'; render();
     if (VAULT.raw) LS.set('vault.' + cfg.me, await wrapMeta(pin, VAULT.raw, meta && meta.saved));
-    lockVault(); toast('Vault-Code geändert'); location.hash = '#einstellungen'; return;
+    lockVault(); toast('Vault-Code geändert'); navBack('einstellungen'); return;
   }
   if (Date.now() < VAULT.until) return fail(`Zu viele Versuche. Bitte ${Math.ceil((VAULT.until - Date.now()) / 1000)} Sekunden warten.`);
   VAULT.msg = 'Prüfe Code …'; render();
@@ -2138,7 +2147,7 @@ async function saveVaultEntry(form) {
     await IDB.put({ id: uid(), person: cfg.me, created: new Date().toISOString(), miv: em.iv, meta: em.ct.buffer, iiv: ei.iv, img: ei.ct.buffer, up: false });
     if (VAULT.photoUrl) URL.revokeObjectURL(VAULT.photoUrl);
     VAULT.photo = null; VAULT.photoUrl = null;
-    await loadVault(); toast('Im Vault gespeichert'); location.hash = '#vault';
+    await loadVault(); toast('Im Vault gespeichert'); navBack('vault');
     vaultSync();
   } catch (e) { btn.disabled = false; btn.textContent = 'Im Vault speichern'; err('Speichern fehlgeschlagen: ' + (e.message || e)); }
 }
@@ -2715,8 +2724,8 @@ function viewChat(p) {
   if (!CHAT.loaded) loadChat();
   CHAT.open = p;
   const crew = isCrewKey(p);
-  const sub = crew ? `Crew · ${['Du', ...crewMates().map(id => `<span style="color:${nameColor(id)}">${nm(id)}</span>`)].join(', ')}` : `${ICON.lock.replace('width="22" height="22"', 'width="12" height="12"')}verschlüsselt · ${CHAT_DAYS} Tage`;
-  return `<div class="chat-head"><div class="chat-head-in">${backBtn('chats')}<a class="chat-prof" href="${crew ? '#crew' : '#profil:' + encodeURIComponent(p)}" ${crew ? '' : `data-act="goprof" data-p="${esc(p)}"`} aria-label="${crew ? 'Crew-Info' : 'Profil von ' + nm(p)}">${avatar(p, 36)}</a><span class="chat-who"><b>${nm(p)}</b><span class="lockline">${sub}</span></span>${crew ? `<span class="iconbtn" aria-label="Ende-zu-Ende verschlüsselt" style="margin-left:auto;opacity:.6">${ICON.lock.replace('width="22" height="22"', 'width="16" height="16"')}</span>` : ''}</div></div>
+  const sub = crew ? `Crew · ${['Du', ...crewMates().map(id => nm(id))].join(', ')}` : `${ICON.lock.replace('width="22" height="22"', 'width="12" height="12"')}verschlüsselt · ${CHAT_DAYS} Tage`;
+  return `<div class="chat-head"><div class="chat-head-in">${backBtn('chats')}<a class="chat-prof" href="${crew ? '#crew' : '#profil:' + encodeURIComponent(p)}" ${crew ? '' : `data-act="goprof" data-p="${esc(p)}"`} aria-label="${crew ? 'Crew-Info' : 'Profil von ' + nm(p)}">${avatar(p, 36)}</a><span class="chat-who"><b>${nm(p)}</b><span class="lockline${crew ? ' crewline' : ''}">${sub}</span></span></div></div>
     <main class="view chat-view"><div class="chat-msgs" id="chat-msgs">${chatMsgsHTML(p)}</div></main>
     <form class="chat-bar" id="chatform" novalidate>${chatReplyBar(p)}
       <a class="iconbtn" href="#kamera" aria-label="Spot aufnehmen">${ICON.cam.replace('width="22" height="22"', 'width="20" height="20"')}</a>
@@ -2744,14 +2753,14 @@ function chatQuote(m) {
 // Reaktionen unter einer Nachricht: jedes Emoji einmal, ab zwei Reaktionen mit Anzahl
 function chatReacts(id) {
   const rx = CHAT.msgs.filter(x => x.react && x.re === id); if (!rx.length) return '';
-  return `<span class="creact" aria-label="Reaktionen: ${esc(rx.map(x => (x.from === cfg.me ? 'du ' : x.from + ' ') + x.react).join(', '))}">${[...new Set(rx.map(x => x.react))].map(esc).join('')}${rx.length > 1 ? `<i>${rx.length}</i>` : ''}</span>`;
+  return `<span class="creact" aria-label="Reaktionen: ${esc(rx.map(x => (x.from === cfg.me ? 'du ' : pname(x.from) + ' ') + x.react).join(', '))}">${[...new Set(rx.map(x => x.react))].map(esc).join('')}${rx.length > 1 ? `<i>${rx.length}</i>` : ''}</span>`;
 }
 const chatHidden = () => LS.get('chat.hidden.' + cfg.me, []) || [];
 function chatReplyBar(p) {
   const r = CHAT.reply && CHAT.reply.p === p ? CHAT.msgs.find(x => x.id === CHAT.reply.id) : null;
   if (!r) return '';
   const own = r.from === cfg.me;
-  return `<div class="chat-reply glass" id="chat-reply" style="--qc:${own ? '#fff' : nameColor(r.from)}"><span><b>Antwort an ${own ? 'dich' : esc(r.from)}</b><em>${esc(r.text.slice(0, 120))}</em></span><button type="button" data-act="cm-reply-x" aria-label="Antwort abbrechen">${ICON.x || '×'}</button></div>`;
+  return `<div class="chat-reply glass" id="chat-reply" style="--qc:${own ? '#fff' : nameColor(r.from)}"><span><b>Antwort an ${own ? 'dich' : nm(r.from)}</b><em>${esc(r.text.slice(0, 120))}</em></span><button type="button" data-act="cm-reply-x" aria-label="Antwort abbrechen">${ICON.x || '×'}</button></div>`;
 }
 function refreshReplyBar() {
   const f = $('#chatform'); if (!f) return;
@@ -3161,10 +3170,10 @@ function svCompose(mode) {
   f.hidden = false; $('#sv-bot').hidden = true;
   inp.value = ''; inp.maxLength = mode === 'emoji' ? 16 : 1000; inp.style.height = '';
   inp.setAttribute('enterkeyhint', mode === 'emoji' ? 'send' : 'enter');
-  inp.placeholder = mode === 'emoji' ? 'Emoji' : `Antwort an ${s.person}`;
-  inp.setAttribute('aria-label', mode === 'emoji' ? 'Emoji als Reaktion' : `Antwort an ${s.person}`);
+  inp.placeholder = mode === 'emoji' ? 'Emoji' : `Antwort an ${pname(s.person)}`;
+  inp.setAttribute('aria-label', mode === 'emoji' ? 'Emoji als Reaktion' : `Antwort an ${pname(s.person)}`);
   inp.classList.toggle('emo', mode === 'emoji');
-  $('#sv-c-hint').textContent = mode === 'emoji' ? 'Tippe ein Emoji, auf der Tastatur über 😀 oder 🌐.' : `Antwort an ${s.person} · landet im Chat mit dem Spot`;
+  $('#sv-c-hint').textContent = mode === 'emoji' ? 'Tippe ein Emoji, auf der Tastatur über 😀 oder 🌐.' : `Antwort an ${pname(s.person)} · landet im Chat mit dem Spot`;
   inp.focus();
 }
 function svComposeEnd() {
@@ -3183,7 +3192,7 @@ function svSubmit() {
     spotReact(s, em);
   } else {
     chatSend(s.person, val, { spot: s.id, spotOwner: s.person });
-    toast(`Antwort an ${s.person} geschickt`);
+    toast(`Antwort an ${pname(s.person)} geschickt`);
   }
   svComposeEnd();
 }
@@ -3193,7 +3202,7 @@ function spotReact(s, em) {
   addEvent('spot_react', { spot: s.id, owner: s.person, emoji: next }, next ? `Reaktion ${next} auf Spot von ${s.person}` : `Reaktion auf Spot von ${s.person} zurückgenommen`);
   document.querySelectorAll('.sv-emo button[data-act="sv-react"]').forEach(b => b.classList.toggle('on', !!next && b.dataset.v === next));
   const more = $('.sv-more'); if (more) { const custom = next && !SPOT_EMOJI.includes(next); more.classList.toggle('on', !!custom); more.innerHTML = custom ? `<span class="emo1">${esc(next)}</span>` : ICON.emoplus; }
-  toast(next ? `${next} an ${s.person} geschickt` : 'Reaktion zurückgenommen');
+  toast(next ? `${next} an ${pname(s.person)} geschickt` : 'Reaktion zurückgenommen');
 }
 function svDown(ev) {
   const v = SPOT.view; if (!v) return;
@@ -3266,7 +3275,25 @@ function bellBtn(id = 'bell') {
   return `<a class="iconbtn" id="${id}" href="#glocke" aria-label="Planänderungen${n ? ', ' + n + ' neu' : ''}">${ICON.bell}${n ? `<span class="badge">${n}</span>` : ''}</a>`;
 }
 const gearBtn = () => `<a class="iconbtn" href="#einstellungen" aria-label="Einstellungen">${ICON.gear}</a>`;
-const backBtn = (to, label = 'Zurück') => `<a class="iconbtn" href="#${to}" aria-label="${label}">${ICON.left}</a>`;
+/* 3.9.9.5 Zurück-Weg (Manu 22.12.): Stapel der Seiten, von denen man gekommen ist. Zurück und Fertig führen immer zur Seite,
+   auf der der Knopf gedrückt wurde, auch über mehrere Ebenen. Grundscreens (Tabs + laufendes Training) leeren den Stapel,
+   eine Seite, die schon im Stapel liegt, schneidet ihn bis dorthin ab (keine Schleifen). Nach einem Neustart ist der Stapel
+   leer, dann gilt das feste Ziel der Seite (übergeordnete Seite); ab dort baut er sich wieder auf. */
+let NAV = [], NAV_H = '', NAV_POP = false, NAV_BACK = false;
+const navBase = h => { const n = h.split(':')[0]; return ['start', 'verlauf', 'plan', 'buddies', 'kamera', 'training'].includes(n) || h === 'profil' || h === 'profil:' + cfg.me; };
+function navStep(h) {
+  NAV_POP = false;
+  if (h === NAV_H) return;
+  const prev = NAV_H, back = NAV_BACK; NAV_H = h; NAV_BACK = false;
+  if (navBase(h)) { NAV_POP = NAV[NAV.length - 1] === h; NAV = []; return; }
+  const i = NAV.lastIndexOf(h);
+  if (i >= 0) { NAV = NAV.slice(0, i); NAV_POP = true; return; }
+  if (prev && !back) NAV.push(prev);   // Zurück über das feste Ziel (Stapel leer) legt nichts ab, sonst pendelt man
+}
+const navBackTo = fb => (NAV.length ? NAV[NAV.length - 1] : fb);
+const navBack = fb => { NAV_BACK = true; location.hash = '#' + navBackTo(fb); };
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[data-back]')) NAV_BACK = true; }, true);
+const backBtn = (to, label = 'Zurück') => `<a class="iconbtn" data-back href="#${esc(navBackTo(to))}" aria-label="${label}">${ICON.left}</a>`;
 function head(title, big = true) { return `<header class="head" id="head"><div class="brand ${big ? 'big' : ''}">${title}</div>${chatBtn()}${bellBtn()}</header>`; }
 const subhead = (backTo = 'start', right = '') => `<header class="head" id="head">${backBtn(backTo)}<div class="brand"></div>${right}</header>`;
 function tabbar(active) {
@@ -3274,7 +3301,12 @@ function tabbar(active) {
   return `<nav class="tabbar glass" aria-label="Navigation">${t('kamera', 'Kamera', ICON.cam)}${t('start', 'Start', ICON.home)}${t('verlauf', 'Verlauf', ICON.chart)}${t('plan', 'Plan', ICON.list)}${t('buddies', 'Buddies', ICON.users + (socialCount() ? `<span class="badge">${socialCount()}</span>` : ''))}${t('profil', 'Profil', avatar(cfg.me, 24))}</nav>`;
 }
 
+// 3.9.9.5: Sync zeichnet die Seite nicht neu, solange ein Finger aufliegt oder gerade getippt wurde – sonst ersetzt iOS den Knopf zwischen Berühren und Klick, und der Tipp geht verloren (Scheiben in den Einstellungen)
+let TAP = { down: false, t: 0, wait: 0 };
+document.addEventListener('pointerdown', () => { TAP.down = true; TAP.t = Date.now(); }, true);
+['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { TAP.down = false; TAP.t = Date.now(); }, true));
 function safeRender() {
+  if (TAP.down || Date.now() - TAP.t < 450) { clearTimeout(TAP.wait); TAP.wait = setTimeout(safeRender, 500); return; }
   const a = document.activeElement;
   if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pendingRender = true; if (view === 'training') refreshTraining(); return; }
   if (view === 'training' && draft) { refreshTraining(); return; }
@@ -3392,8 +3424,9 @@ function render() {
   if (ACCESS && ACCESS.access === false) { document.body.dataset.tone = ''; ONB.inv = true; setPage(viewInvite(), ''); return; }
   const h = decodeURIComponent(location.hash.slice(1)) || 'start';
   const [name, arg] = h.includes(':') ? [h.slice(0, h.indexOf(':')), h.slice(h.indexOf(':') + 1)] : [h, ''];
+  navStep(h);
   if (name !== view) {
-    resetAsk = logoutAsk = otherDayAsk = false; if (view.startsWith('vault') && !name.startsWith('vault')) lockVault();
+    resetAsk = logoutAsk = otherDayAsk = false; if (view.startsWith('vault') && !name.startsWith('vault')) { lockVault(); VAULT.from = null; }
     if (view === 'kamera') stopCamera();
     if (view === 'privatsphaere' && PZS && PZS.reopen) { PZS.reopen = false; if (name === 'start') setTimeout(pauseSheet, 60); else PZS = null; }
     if (view === 'scanner') stopScan();
@@ -3427,6 +3460,7 @@ function render() {
     }
     case 'glocke': html = subhead(draft ? 'training' : 'start') + `<main class="view">${viewBell()}</main>` + (draft ? '' : tabbar('')); break;
     case 'einstellungen': html = subhead(draft ? 'training' : 'start') + `<main class="view nobar">${viewSettings()}</main>`; break;
+    case 'studio': html = subhead('einstellungen') + `<main class="view nobar">${gearSettings()}</main>`; break;
     case 'ueber': html = subhead('einstellungen') + `<main class="view nobar">${viewAbout()}</main>`; break;
     case 'rechtliches': html = subhead('ueber') + `<main class="view nobar legal">${viewLegal(arg)}</main>`; break;
     case 'gewicht': html = subhead('profil') + `<main class="view">${viewBodyweight()}</main>` + tabbar('profil'); break;
@@ -3457,7 +3491,7 @@ function render() {
   if (oldOvl && sameBase) { oldOvl.classList.remove('in'); oldOvl.classList.add('out'); oldOvl.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); oldOvl.setAttribute('data-rim-skip', ''); app.appendChild(oldOvl); setTimeout(() => oldOvl.remove(), 240); }
   if (name !== view) {
     const mem = SCROLL_MEM[h];   // 3.9.8: zurück auf eine Seite → dort weiter, wo man war (10 Min. gemerkt)
-    app.scrollTop = sameBase ? keepTop : mem && Date.now() - mem.t < 6e5 ? mem.y : 0;
+    app.scrollTop = sameBase ? keepTop : mem && (NAV_POP || Date.now() - mem.t < 6e5) ? mem.y : 0;
     view = name;
     if (name === 'notizen' && NOTE_FOCUS) { const c = document.getElementById('nc-' + NOTE_FOCUS.ex); if (c) { c.scrollIntoView({ block: 'center' }); NOTE_FOCUS.t = Date.now(); } }
     if (name === 'scanner') startScan();
@@ -4041,7 +4075,7 @@ function mentorBody(i) {
   const segs = (wu ? [!!it.wu[0]] : []).concat(it.sets.map(q => q.done));
   const bar = `<div class="mprog" aria-label="${segs.filter(Boolean).length} von ${segs.length} Sätzen erledigt">${segs.map(d => `<i class="${d ? 'on' : ''}"></i>`).join('')}</div>`;
   const head = `<div class="rowbetween"><span class="eyebrow">${esc(x.name.replace(/\s*\([^)]*\)\s*$/, ''))} · ${wuOpen ? 'Aufwärmsatz' : `Satz ${j + 1} von ${n}`}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>${bar}<h2 style="white-space:nowrap">Scheiben-Mentor</h2>`;
-  const foot = `<a class="lnk" href="#einstellungen" data-act="mclose" style="align-self:flex-start">Scheibensatz ändern</a>`;
+  const foot = `<a class="lnk" href="#studio" data-act="mclose" style="align-self:flex-start">Scheibensatz ändern</a>`;
   if (!num(z.w)) return `${head}<span class="small muted">Trag zuerst ein Gewicht für ${wuOpen ? 'Satz 1' : 'Satz ' + (j + 1)} ein. Dann zeigt der Mentor die Scheiben je Seite.</span>${foot}`;
   const pw = wuOpen ? null : j > 0 ? it.sets[j - 1].w : wu ? fmtIn(warmupKg(it)) : null;
   const cur = platesFor(z.w, x), prev = num(pw) ? platesFor(pw, x).plates.slice() : null;
@@ -5792,12 +5826,13 @@ function viewProfile(p) {
     ${bar}
     ${recent.length ? `<section class="card" style="padding:4px 16px"><div class="feed">${recent.map(feedItem).join('')}</div></section>` : ''}`;
 }
-async function setAvatar(file) {
+async function setAvatar(file, crew) {
   try {
     let q = 0.8, data = '';
     const c = await resizeImage(file, 220, true);
     do { data = c.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 40000 && q > 0.3);
     if (data.length > 40000) { toast('Das Bild ist zu groß. Bitte ein anderes wählen.'); return; }
+    if (crew) { if (!isOwner()) return; addEvent('crew_avatar', { crew: CREW.id, img: data }, 'Crew-Bild aktualisiert'); toast('Crew-Bild gespeichert'); render(); return; }
     addEvent('avatar', { img: data }, 'Profilbild aktualisiert');
     toast('Profilbild gespeichert'); render();
   } catch (e) { toast('Das Bild konnte nicht gelesen werden.'); }
@@ -6272,10 +6307,11 @@ function viewCrew() {
       ${own && id !== cfg.me ? (CREWV.rm === id ? `<button class="btn small danger" data-act="crew-rm-yes" data-id="${esc(id)}">Entfernen</button><button class="btn small ghost" data-act="crew-rm-no">Nein</button>` : `<button class="btn small ghost" data-act="crew-rm" data-id="${esc(id)}">Entfernen</button>`) : ''}</div>`).join('');
   const pendingInv = (SOCIAL.crewInvites || []).filter(id => !mem.includes(id));
   const cands = friendsList().filter(id => !mem.includes(id) && !pendingInv.includes(id));
-  return `<div class="pf" style="position:relative"><div class="pf-ring">${avatar(crewKey(), 114)}</div>
+  return `<div class="pf" style="position:relative"><div class="pf-ring">${avatar(crewKey(), 114)}${own ? `<label class="pf-cam" aria-label="Crew-Bild ändern">${ICON.cam.replace('width="22" height="22"', 'width="20" height="20"')}<input type="file" id="av-file-crew" accept="image/*" hidden></label>` : ''}</div>
       ${CREWV.edit ? `<label style="width:100%"><input class="inp" id="crew-rename" value="${esc(CREW.name)}" maxlength="24" aria-label="Crew-Name" style="text-align:center;font-family:var(--display);font-weight:800;font-size:24px"></label><button class="lnk" data-act="crew-rename">Fertig</button>`
         : `<button ${own ? 'data-act="crew-edit"' : 'disabled'} style="background:none;border:0;color:#fff;display:flex;align-items:center;gap:10px;cursor:${own ? 'pointer' : 'default'};padding:0" aria-label="Crew-Namen ändern"><h1 class="display" style="font-size:36px">${esc(CREW.name)}</h1>${own ? ICON.pen.replace(/20/g, '18') : ''}</button>`}
-      <span class="mono muted small">Crew · ${mem.length} von ${CREW_MAX}${meta && meta.created_at ? ' · gegründet ' + new Date(meta.created_at).toLocaleDateString('de-DE') : ''}</span></div>
+      <span class="mono small" style="color:#fff">Crew · ${mem.length} von ${CREW_MAX}${meta && meta.created_at ? ' · gegründet ' + new Date(meta.created_at).toLocaleDateString('de-DE') : ''}</span>
+      <span class="lockline" style="margin-top:-2px">${ICON.lock.replace('width="22" height="22"', 'width="12" height="12"')}Chat Ende-zu-Ende verschlüsselt · ${CHAT_DAYS} Tage</span></div>
     <div class="sec-title"><h2>Mitglieder</h2><span class="mono muted small">${mem.length} / ${CREW_MAX}</span></div>
     <section class="card glass" style="padding:4px 16px;gap:0">${rows}</section>
     <span class="small muted" style="margin:0 2px">Die Namensfarbe ist die Chat-Farbe jedes Mitglieds.</span>
@@ -6471,8 +6507,8 @@ async function healthDeleteAll() {
 // Nutzungsstatistik: einmal fragen, nur mitzählen, welche Bereiche genutzt werden
 function statsSheet() {
   LS.set('stats.asked', true);
-  sheet(`<h2>Hilf mit, BUILT besser zu machen</h2><p class="muted" style="margin:0">Darf die App anonym mitzählen, welche Bereiche ihr nutzt? Das hilft zu entscheiden, was als Nächstes verbessert wird.</p>
-    <div class="card" style="gap:6px"><span class="eyebrow">Gezählt wird</span><span class="small">Welche Screens und Funktionen genutzt werden, App-Version, Gerätetyp, Tag.</span>
+  sheet(`<h2>Hilf mit, BUILT besser zu machen</h2><p class="muted" style="margin:0">Darf die App ohne deinen Namen mitzählen, welche Bereiche ihr nutzt? Das hilft zu entscheiden, was als Nächstes verbessert wird.</p>
+    <div class="card" style="gap:6px"><span class="eyebrow">Gezählt wird</span><span class="small">Welche Screens und Funktionen genutzt werden, App-Version, Gerätetyp, Tag. Dazu eine zufällige Kennung dieses Geräts, nicht mit deinem Konto gespeichert.</span>
       <span class="eyebrow" style="margin-top:6px">Nie</span><span class="small">Namen, Gewichte, Trainingsinhalte, Chats, Spots, Bilder. Keine fremden Dienste, die Daten bleiben in Frankfurt und werden nach 90 Tagen gelöscht.</span></div>
     <div class="btnrow"><button class="btn ghost" data-act="stats-no">Nicht teilen</button><button class="btn primary" data-act="stats-yes">Teilen</button></div>
     <span class="small muted">Jederzeit änderbar unter Einstellungen → Privatsphäre.</span>`);
@@ -6501,7 +6537,7 @@ function viewPrivacy() {
     <div class="secl">Einwilligungen</div>
     <div class="rows glass">
       <div class="row" style="min-height:64px"><span style="display:flex;flex-direction:column;gap:2px"><span>Gesundheitsdaten</span><span class="small muted">${hasConsent('health') ? 'Erteilt: Körpergewicht, Vault' : 'Nicht erteilt'}</span></span>${hasConsent('health') ? '<button class="lnk" data-act="health-withdraw">Widerrufen</button>' : '<button class="lnk" data-act="health-ask">Erteilen</button>'}</div>
-      <label class="row tgl" style="cursor:pointer;min-height:64px"><span style="display:flex;flex-direction:column;gap:2px"><span>Nutzungsstatistik teilen</span><span class="small muted">Anonym, ohne Inhalte, 90 Tage</span></span><input type="checkbox" role="switch" id="stats-tgl" ${hasConsent('analytics') ? 'checked' : ''}><i aria-hidden="true"></i></label>
+      <label class="row tgl" style="cursor:pointer;min-height:64px"><span style="display:flex;flex-direction:column;gap:2px"><span>Nutzungsstatistik teilen</span><span class="small muted">Ohne Namen und Inhalte, 90 Tage</span></span><input type="checkbox" role="switch" id="stats-tgl" ${hasConsent('analytics') ? 'checked' : ''}><i aria-hidden="true"></i></label>
     </div>
     <div class="rows glass"><a class="row" href="#rechtliches:datenschutz">Datenschutzerklärung<span class="v">›</span></a><a class="row" href="#daten">Deine Daten<span class="v">›</span></a></div>`;
 }
@@ -6750,7 +6786,7 @@ function viewLegal(k) {
       <h3>4. Rechtsgrundlagen</h3><p>Vertrag (Art. 6 Abs. 1 lit. b DSGVO) für Konto, Training und Buddys; Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a DSGVO) für Gesundheitsdaten und Nutzungsstatistik; berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO) für Sicherheit, Missbrauchsschutz und Fehlerprotokolle ohne Inhalte.</p>
       <h3>5. Dienstleister</h3><p><b>Supabase</b> (Datenbank, Anmeldung, Dateispeicher), Server in Frankfurt am Main (EU). <b>Brevo</b> (Sendinblue GmbH, Berlin) verschickt die Anmelde-Codes per E-Mail. <b>GitHub Pages</b> (GitHub Inc., USA) liefert die App-Dateien aus; dabei verarbeitet GitHub technisch deine IP-Adresse. <b>ImprovMX</b> (ImprovMX Inc., Dover, USA) leitet E-Mails an ${esc(LEGAL.mail)} an unser Postfach weiter; die Mails werden in Frankreich (Paris) angenommen und nach der Zustellung gelöscht. Für Übermittlungen außerhalb der EU gelten die EU-Standardvertragsklauseln.</p>
       <h3>6. Speicherdauer</h3><p>Chats 30 Tage, Spots bis sie gesehen wurden, höchstens 30 Tage. Nutzungsstatistik 90 Tage, Fehlerprotokolle 30 Tage. Trainingsdaten, bis du sie oder dein Konto löschst. Nach einem Löschantrag wird dein Konto nach 30 Tagen endgültig gelöscht.</p>
-      <h3>7. Kein Tracking</h3><p>Keine Werbung, keine fremden Analyse-Tools, keine Weitergabe an Dritte. Die Nutzungsstatistik ist freiwillig, anonym und enthält keine Inhalte.</p>
+      <h3>7. Kein Tracking</h3><p>Keine Werbung, keine fremden Analyse-Tools, keine Weitergabe an Dritte. Die Nutzungsstatistik ist freiwillig und pseudonym: Sie nutzt eine zufällige Kennung je Gerät, die nicht mit deinem Konto gespeichert wird, und enthält keine Namen und keine Inhalte.</p>
       <h3>8. Deine Rechte</h3><p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit (Export unter „Deine Daten“), Widerspruch und Widerruf von Einwilligungen. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Unabhängigen Landeszentrum für Datenschutz Schleswig-Holstein.</p>
       <h3>9. Auf deinem Gerät</h3><p>BUILT speichert deine Anmeldung, deine Einstellungen, deinen Verlauf und noch nicht gesendete Einträge im Speicher der App auf deinem Handy, damit sie auch offline funktioniert. Vault-Bilder liegen dort nur verschlüsselt. Das ist für die App technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG). Beim Abmelden werden Anmeldung und Verlauf vom Handy entfernt.</p><h3>10. Mindestalter</h3><p>BUILT ist erst ab 16 Jahren. Bei der Anmeldung bestätigst du dein Alter.</p>`],
     nutzung: ['Nutzungsbedingungen', `<h3>Respekt</h3><p>Keine Beleidigungen, keine Hetze, keine verbotenen Symbole oder Kürzel, weder im Namen noch in Chats, Notizen oder Spots.</p>
@@ -6775,6 +6811,13 @@ function emptyDevices() {
   ['crew', 'mine'].forEach(k => { try { const pl = planOf(cfg.me, k); pdays(cfg.me, k).forEach(d => ((pl[d] || {}).exercises || []).forEach(x => { if (!usesEmpty(x)) return; const key = emptyKey(x); if (!m.has(key)) m.set(key, { key, name: key === '_smith' ? 'Smith-Maschine' : x.name, x }); })); } catch (e) {} });
   return [...m.values()].sort((a, b) => (a.key === '_smith' ? -1 : b.key === '_smith' ? 1 : 0));
 }
+// 3.9.9.5: Kurzinfo für die Zeile „Mein Studio“ in den Einstellungen (Manu: kg/lb · Scheiben · Leergewichte)
+function studioLine() {
+  const u = unitAll(), n = myPlates(u).length, ev = emptyDevices(), open = ev.filter(dv => { const e = emptyOf(dv.key); return !(e && e.kg != null); }).length;
+  const lw = ev.length ? (open ? `${open} Leergewicht${open === 1 ? '' : 'e'} offen` : `${ev.length} Leergewicht${ev.length === 1 ? '' : 'e'}`) : '';
+  return `${u} · ${n} Scheiben${lw ? ' · ' + lw : ''}`;
+}
+const studioOpen = () => emptyDevices().some(dv => { const e = emptyOf(dv.key); return !(e && e.kg != null); });
 function gearSettings() {
   const u = unitAll(), s = st(), own = s.plates[cfg.me], pi = platesInfo(), pset = myPlates(u);
   const ed = k => SET_EDIT === k ? `<div class="redit"><span class="field"><input id="se-in" inputmode="decimal" autocomplete="off" value="${esc(k.startsWith('bar:') ? fmtIn(roundU(toU(barW(k.slice(4)), u), u)) : (() => { const e = emptyOf(k.slice(3)); return e && e.kg != null ? fmtIn(roundU(toU(e.kg, u), u)) : ''; })())}" placeholder="${k.startsWith('ew:') ? 'unbekannt' : ''}" aria-label="Gewicht in ${u}"><span>${u}</span></span><button type="button" class="btn small primary" data-act="set-save" data-k="${esc(k)}">Fertig</button></div>` : '';
@@ -6782,13 +6825,15 @@ function gearSettings() {
   const bars = ['lh', 'sz'].map(k => row('bar:' + k, GEAR_ICON[k], esc((GEAR.find(z => z[0] === k) || [0, k])[1]), fmtU(barW(k), u))).join('');
   const pms = emptyDevices().map(dv => { const e = emptyOf(dv.key); return row('ew:' + dv.key, 'gMa', esc(dv.name), e && e.kg != null ? `<span style="white-space:nowrap">${fmtU(e.kg, u)}${e.by && e.by !== cfg.me ? ' · ' + nm(e.by) : ''}</span>` : '<span class="unk">unbekannt</span>'); }).join('');
   const shared = own ? own.share : true;
-  return `<div class="secl">Gewicht</div>
+  return `<h1 class="display" style="font-size:30px">Mein Studio</h1>
+    ${hasCrew() ? `<section class="card"><label class="tgl" style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;cursor:pointer"><span>Mit meiner Crew teilen</span><input type="checkbox" role="switch" id="share-plates" ${shared ? 'checked' : ''}><i aria-hidden="true"></i></label><span class="small muted">Deine Crew sieht deinen Scheibensatz und kann ihn übernehmen. Leergewichte teilt BUILT immer, damit Vergleiche stimmen.</span></section>` : ''}
+    <div class="secl">Gewicht</div>
     <div class="rows glass"><div class="row">Einheit<span class="v" style="margin-left:auto"><span class="seg useg" role="group" aria-label="Einheit"><button type="button" data-act="unit-set" data-v="kg" aria-pressed="${u === 'kg'}">kg</button><button type="button" data-act="unit-set" data-v="lb" aria-pressed="${u === 'lb'}">lb</button></span></span></div>${bars}</div>
     <div class="secl">Scheibensatz</div>
-    <section class="card"><div class="rowbetween"><b>Mein Studio</b>${hasCrew() && (own ? own.share : !!pi.from) ? '<span class="pill accepted">Crew</span>' : ''}</div>
+    <section class="card">
       <span class="small muted">Welche Scheiben gibt es in deinem Studio? BUILT legt Vorschläge nur aus diesen Scheiben.${pi.from ? ` Gerade gilt der Satz von ${nm(pi.from)}.` : ''}</span>
       <div class="platechips" role="group" aria-label="Scheiben in ${u}">${PLATES_ALL[u].map(p => `<button type="button" class="pchip" data-act="plate-tg" data-v="${p}" aria-pressed="${pset.includes(p)}">${fmtN(p)}</button>`).join('')}</div>
-      ${hasCrew() ? `<label class="tgl" style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;cursor:pointer"><span>Mit meiner Crew teilen</span><input type="checkbox" role="switch" id="share-plates" ${shared ? 'checked' : ''}><i aria-hidden="true"></i></label>` : ''}</section>
+</section>
     <div class="secl">Leergewichte</div>
     <div class="rows glass">${pms || '<div class="row"><span class="small muted">Noch keine Smith-Maschine oder Maschine mit Scheiben in deinen Plänen.</span></div>'}</div>`;
 }
@@ -6803,8 +6848,8 @@ function viewSettings() {
   return `<h1 class="display" style="font-size:30px">Einstellungen</h1>
     <div class="secl">Profil</div>
     <div class="rows glass"><label class="row" style="min-height:72px">${avatar(cfg.me, 46)}<span style="display:flex;flex-direction:column"><b>${nm(cfg.me)}</b><span class="small muted">Profilbild sehen deine Buddies</span></span><span class="v" style="color:var(--fg);font-family:var(--body);font-weight:600">Ändern</span><input type="file" id="av-file2" accept="image/*" hidden></label>
-      <button class="row" data-act="kurz-open">Kürzel im Kalender<span class="v">${esc(kurzMap()[cfg.me] || '–')}${(PROFILES[cfg.me] || {}).kurz ? '' : ' · automatisch'}</span></button></div>
-    ${gearSettings()}
+      <button class="row" data-act="kurz-open">Kürzel im Kalender<span class="v">${esc(kurzMap()[cfg.me] || '–')}${(PROFILES[cfg.me] || {}).kurz ? '' : ' · automatisch'}</span></button>
+      <a class="row" href="#studio"><span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="display:flex;align-items:center;gap:8px">Mein Studio${studioOpen() ? '<i aria-label="Leergewicht offen" style="width:7px;height:7px;border-radius:50%;background:var(--m);flex:none"></i>' : ''}</span><span class="small muted">${studioLine()}</span></span><span class="v" style="margin-left:auto">›</span></a></div>
     <div class="secl">Vault</div>
     <div class="rows glass">
       ${hasVault ? `<button class="row" data-act="v-change">Vault-Code ändern<span class="v">• • • •</span></button>
@@ -7476,7 +7521,7 @@ const actions = {
   'fb-kind': t => { FB.kind = t.dataset.v; const txt = ($('#fb-text') || {}).value || ''; render(); const ta = $('#fb-text'); if (ta) ta.value = txt; },
   'fb-send': async () => { const text = ($('#fb-text').value || '').trim(); if (text.length < 3) { toast('Schreib uns kurz, worum es geht.'); return; } FB.meta = $('#fb-meta').checked;
     const r = await sb.from('feedback').insert({ kind: FB.kind, text: text.slice(0, 4000), app_version: FB.meta ? APP_VERSION : null, platform: FB.meta ? (/iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : 'Web') : null });
-    if (r.error) { toast('Senden hat nicht geklappt. Bitte später noch einmal.'); return; } toast('Danke für dein Feedback!'); location.hash = '#einstellungen'; },
+    if (r.error) { toast('Senden hat nicht geklappt. Bitte später noch einmal.'); return; } toast('Danke für dein Feedback!'); navBack('einstellungen'); },
   'note-more': t => { const k = t.dataset.v; if (NOTE_OPEN.has(k)) NOTE_OPEN.delete(k); else NOTE_OPEN.add(k); const c = t.closest('[data-card]'); if (view === 'training' && draft && c) rerenderCard(+c.dataset.card); else safeRender(); },
   'note-edit': t => openNoteMenu(t.dataset.id, 'edit'),
   'note-del': t => openNoteMenu(t.dataset.id, 'del'),
@@ -7514,7 +7559,7 @@ const actions = {
   'w-del-yes': t => {
     const w = st().workouts.find(x => x.id === t.dataset.id); if (!w || w.person !== cfg.me) return;
     addEvent('workout_edit', { ref: w.id, deleted: true }, `${dl(w.data.day)} vom ${fmtDate(w.ts)} gelöscht`);
-    wDelAsk = null; toast('Training gelöscht'); location.hash = '#verlauf';
+    wDelAsk = null; toast('Training gelöscht'); navBack('verlauf');
   },
   goprof: (t, e) => { e.preventDefault(); e.stopPropagation(); location.hash = '#profil' + (t.dataset.p === cfg.me ? '' : ':' + t.dataset.p); },
   'spot-open': () => openViewer(),
@@ -7585,7 +7630,7 @@ const actions = {
     }
     SET_EDIT = ''; render();
   },
-  'plate-tg': t => { const u = unitAll(), p = num(t.dataset.v), cur = myPlates(u), next = cur.includes(p) ? cur.filter(z => z !== p) : [...cur, p]; if (!next.length) { toast('Mindestens eine Scheibe muss bleiben.'); return; } savePlates(u, next.sort((a, b) => b - a)); render(); },
+  'plate-tg': t => { const u = unitAll(), p = num(t.dataset.v), cur = myPlates(u), next = cur.includes(p) ? cur.filter(z => z !== p) : [...cur, p]; if (!next.length) { toast('Mindestens eine Scheibe muss bleiben.'); return; } const was = platesInfo().from; savePlates(u, next.sort((a, b) => b - a)); if (was) render(); else t.setAttribute('aria-pressed', String(next.includes(p))); }, // 3.9.9.5: nur den Chip umschalten statt die Seite neu zu bauen (Tipps gingen auf dem iPhone verloren)
   'gear-pen': t => {
     const k = t.dataset.v, pop = $('#gear-pop'), bar = t.closest('.gearbar'), was = t.getAttribute('aria-expanded') === 'true';
     document.querySelectorAll('[data-act="gear-pen"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
@@ -7607,19 +7652,19 @@ const actions = {
   mentor: t => { if (draft) openMentor(+t.dataset.i); },
   'empty-open': t => { if (draft) emptySheet(+t.dataset.i); },
   'empty-unknown': t => { const i = +t.dataset.i; saveEmpty(draft.items[i].ex, null); closeModal(); rerenderCard(i); toast('Okay, es zählen nur die Scheiben'); },
-  'empty-fix': t => { const a = LS.get('notice.ack', {}); a[t.dataset.id] = 1; LS.set('notice.ack', a); SET_EDIT = 'ew:' + t.dataset.k; location.hash = '#einstellungen'; render(); setTimeout(() => { const i = $('#se-in'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 60); },
+  'empty-fix': t => { const a = LS.get('notice.ack', {}); a[t.dataset.id] = 1; LS.set('notice.ack', a); SET_EDIT = 'ew:' + t.dataset.k; location.hash = '#studio'; render(); setTimeout(() => { const i = $('#se-in'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 60); },
   'mclose-bg': (t, e) => { if (e.target === t) closeModal(); },
   pin: t => { if (VAULT.pin.length >= 4) return; VAULT.pin += t.dataset.v; VAULT.msg = ''; if (VAULT.pin.length === 4) { render(); pinComplete(); } else render(); },
   'pin-del': () => { VAULT.pin = VAULT.pin.slice(0, -1); render(); },
-  'v-lock': () => { lockVault(); location.hash = '#profil'; },
+  'v-lock': () => { lockVault(); navBack('profil'); },
   'v-del': t => { VAULT.del = t.dataset.id; render(); },
   'v-del-no': () => { VAULT.del = null; render(); },
   'rk-copy': async () => { try { await navigator.clipboard.writeText(VAULT.showKey); toast('Schlüssel kopiert'); } catch (e) { const r = document.createRange(); r.selectNodeContents($('#rk-show')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Markiert. Jetzt über „Kopieren“ kopieren.'); } },
-  'rk-done': () => { const m = vmeta(); if (m) { m.saved = true; LS.set('vault.' + cfg.me, m); } VAULT.showKey = null; loadVault().then(render); },
+  'rk-done': () => { const m = vmeta(); if (m) { m.saved = true; LS.set('vault.' + cfg.me, m); } VAULT.showKey = null; if (VAULT.from) { navBack('einstellungen'); return; } loadVault().then(render); }, // 3.9.9.5: aus den Einstellungen geöffnet → dorthin zurück
   'rk-restore': () => startRestore(),
-  'v-showkey': () => { lockVault(); VAULT.wantKey = true; location.hash = '#vault'; render(); },
+  'v-showkey': () => { lockVault(); VAULT.wantKey = true; VAULT.from = view; location.hash = '#vault'; render(); },
   'v-del-yes': async t => { await deleteVaultEntry(t.dataset.id); if (VAULT.urls[t.dataset.id]) { URL.revokeObjectURL(VAULT.urls[t.dataset.id]); delete VAULT.urls[t.dataset.id]; } VAULT.del = null; await loadVault(); toast('Bild gelöscht'); render(); },
-  'v-change': () => { lockVault(); VAULT.mode = 'old'; location.hash = '#vault'; render(); },
+  'v-change': () => { lockVault(); VAULT.mode = 'old'; VAULT.from = view; location.hash = '#vault'; render(); },
   'acct-copy': () => { try { navigator.clipboard.writeText('#' + PROFILES[cfg.me].buddy_id); toast('Buddy-ID kopiert'); } catch (e) {} },
   // 3.9.5: Abmelden fragt im Sheet nach. Offene Einträge werden vorher gesendet; geht das nicht, warnt das Sheet.
   'logout-ask': () => logoutSheet(false),
@@ -7779,6 +7824,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if ((t.id === 'av-file' || t.id === 'av-file2') && t.files[0]) setAvatar(t.files[0]);
+  if (t.id === 'av-file-crew' && t.files[0]) setAvatar(t.files[0], true);
   if (t.id === 'stats-tgl') { setConsent('analytics', t.checked).then(ok => { if (!ok) t.checked = !t.checked; else toast(t.checked ? 'Danke fürs Mithelfen' : 'Statistik ausgeschaltet'); }); }
   if (t.id === 'fb-meta') FB.meta = t.checked;
   if (t.dataset.chg === 'vl-gear') { vlGear[t.dataset.id] = t.value; render(); }
