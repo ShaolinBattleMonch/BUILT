@@ -1555,3 +1555,19 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .hs .vbr { display: flex; justify-content: space-between; font: 600 13px var(--mono); }
 .hs .vbr span { color: var(--dim); }
 .hs .vbl { position: relative; display: flex; font: 600 11px var(--mono); color: var(--dim); height: 14px; }
+/* 3.11: Gewicht × Zeit (Ziel Ausdauer) und Cardio-Geräte */
+.sets.kt .set, .sets.kt .cols { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.1fr) 46px; }
+.sets.ca2 .set, .sets.ca2 .cols { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 46px; }
+.sets.ca3 .set, .sets.ca3 .cols { grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, .9fr) 46px; }
+.sets.ca3 .cols span.r { letter-spacing: .04em; padding-right: 6px; }
+.ctr.na .who { grid-column: 1 / -1; }
+.ctr.na .whon { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ctr.na .whon small { font: 500 12px var(--mono); color: var(--dim); }
+.hub .er.cardio { margin-top: 8px; }
+.hub .er.cardio .ch { width: 34px; display: grid; place-items: center; color: #ec008c; }
+.hub .er.cardio .ch svg { width: 26px; height: 26px; }
+.hub .er.cardio .cb { display: flex; align-items: flex-end; gap: 3px; height: 26px; margin-left: auto; }
+.hub .er.cardio .cb i { width: 6px; border-radius: 2px; background: rgba(255,255,255,.22); }
+.hub .er.cardio .cb i.on { background: #ec008c; }
+.cabar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+.cabar i { display: block; height: 100%; background: #ec008c; border-radius: 4px; }

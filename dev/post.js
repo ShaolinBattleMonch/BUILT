@@ -397,5 +397,5 @@
   });
   draw();
   boot().then(draw).catch(e => { console.error('DEV', e); DEV.open(); });
-  window.DEVX = { simDays, simWorkout, withAll, SCN, seed };
+  window.DEVX = { simDays, simWorkout, withAll, SCN, seed, putEvent };
 })();
