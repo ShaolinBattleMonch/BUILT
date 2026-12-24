@@ -161,7 +161,7 @@
     const entries = pd.exercises.map(x => simEx(pid, x, deload, rnd, opt.force && opt.force[x.id]));
     const n = entries.reduce((a, en) => a + en.sets.length, 0);
     const start = iso(t - (45 + Math.round(rnd() * 30)) * 60000), end = iso(t);
-    return putEvent(pid, 'workout', { day, plan: k, date: dateKey(t), short: pd.short || DAY_SHORT[day], title: pd.title, start, end, deload, deloadSkipped: false, swaps: [], entries, pn: n, out: [] },
+    return putEvent(pid, 'workout', { day, plan: k, date: dateKey(t), short: pd.short || DAY_SHORT[day], title: pd.title, start, end, deload, deloadSkipped: false, swaps: [], entries, pn: n, out: [], aim: aimOf(pid) },
       `${pd.short || DAY_SHORT[day]} ${pd.title}${deload ? ' (Deload)' : ''} · ${n} Sätze`, t);
   }
   function alexPauses(t) {
