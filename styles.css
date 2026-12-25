@@ -336,7 +336,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opaci
 @keyframes pulse { 50% { opacity: .6; } }
 .topbar { position: fixed; top: 0; left: 0; right: 0; height: calc(2px + var(--sat)); z-index: 50; pointer-events: none; }
 .topbar i { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: #fff; transition: width .3s; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--H, 100vh) - 150px - var(--sab)); z-index: 70; background: #fff; color: #000; padding: 12px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; width: max-content; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--sat) + 10px); pointer-events: none; z-index: 70; background: #fff; color: #000; padding: 12px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; width: max-content; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
 
 /* Einrichtung */
 .setup { max-width: 460px; margin: 0 auto; padding: calc(var(--sat) + 48px) max(20px, var(--sar)) calc(40px + var(--sab)) max(20px, var(--sal)); display: flex; flex-direction: column; gap: 20px; }
@@ -1571,3 +1571,5 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .hub .er.cardio .cb i.on { background: #ec008c; }
 .cabar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
 .cabar i { display: block; height: 100%; background: #ec008c; border-radius: 4px; }
+@media (max-width: 350px) { .head .brand.built { font-size: 19px; } .head { gap: 7px; } } /* 3.11.1: Logo ganz lesbar */
+.backdrop.odd { background: rgba(0,0,0,.35); } /* 3.11.1: Rückfrage zu einem Wert, das markierte Feld bleibt sichtbar */
