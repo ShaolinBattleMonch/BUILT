@@ -1513,7 +1513,8 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 /* 3.10: Ziel-Chip (Profil, Trainer) */
 .pmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
 .pgoal,.tgoal{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 8px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font:600 13px var(--body);text-decoration:none}
-.tgoal{height:28px}
+.tgoal{height:36px;width:36px;padding:0;justify-content:center;margin-left:auto;flex:none;cursor:pointer}
+.tag.beta{margin:0}
 .pgoal svg,.tgoal svg{width:18px;height:18px}.tgoal svg{width:17px;height:17px}.pgoal .chev{width:12px;height:12px;opacity:.7}
 .wulinks{display:flex;gap:22px;align-items:center;margin-top:4px}.wulinks .lnk{background:none;border:0;color:#fff;font:600 14px var(--body);display:flex;gap:6px;align-items:center;padding:0;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.wulinks svg{width:18px;height:18px}
 .gchips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 0}.gchips.scroll{flex-wrap:nowrap;overflow-x:auto}.gchips .pchip{display:inline-flex;align-items:center;gap:7px;padding:0 13px 0 10px;min-height:36px;font-size:13px;flex:none}.gchips .pchip svg{width:17px;height:17px}.gchips .pchip .n{font:500 12px var(--mono);opacity:.6}
@@ -1526,7 +1527,8 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .hub .er .ew b { font: 700 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--fg); }
 .hub .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: 330px; }
 .hub .figs.fll { height: auto; margin-top: 6px; }
-.hub .figs .zs { height: 100%; border-radius: 14px; }
+.hub .hubzs { height: auto; }
+.hub .hubzs svg { overflow: visible; }
 .hub .figs .fl { font: 700 10.5px var(--mono); letter-spacing: .1em; color: var(--dim); text-align: center; margin-top: -4px; }
 .tdl { display: flex; flex-direction: column; border-top: 1px solid rgba(255,255,255,.12); padding-top: 10px; }
 .tdl .eyebrow { margin-bottom: 4px; }
@@ -1573,3 +1575,13 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .cabar i { display: block; height: 100%; background: #ec008c; border-radius: 4px; }
 @media (max-width: 350px) { .head .brand.built { font-size: 19px; } .head { gap: 7px; } } /* 3.11.1: Logo ganz lesbar */
 .backdrop.odd { background: rgba(0,0,0,.35); } /* 3.11.1: Rückfrage zu einem Wert, das markierte Feld bleibt sichtbar */
+/* 3.11.2: Cardio nach dem Krafttraining, Cardio-Tag */
+.btnrow.duo > .btn { flex: 1 1 0; min-width: 0; }
+.btn.donebtn, .btn.donebtn:disabled { opacity: 1; background: #1c1c1c; border-color: transparent; color: #8a8a8a; gap: 8px; }
+.donebtn svg { width: 18px; height: 18px; }
+.cadevs { display: flex; flex-direction: column; gap: 10px; }
+.cadev { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 18px; border-radius: 18px; width: 100%; color: var(--fg); font: inherit; cursor: pointer; }
+.progcrew { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.progcard .progcrew svg { width: 16px; height: 16px; flex: none; }
+.pstat .eyebrow { white-space: nowrap; }
+.pstat .sub { font: 500 12px/1.3 var(--mono); color: var(--dim); white-space: nowrap; }

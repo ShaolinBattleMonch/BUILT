@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.11.1';
+const APP_VERSION = '3.11.2';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -807,7 +807,7 @@ function st() { return _st || (_st = buildState()); }
 function buildState() {
   const all = events.slice().sort((a, b) => a.seq - b.seq)
     .concat(pending.filter(p => !seenIds.has(p.id)).sort((a, b) => a.ts.localeCompare(b.ts)));
-  const s = { aim: {}, exmode: {}, gpref: {}, gfix: {}, spotSeen: {}, spotMyReact: {}, spotReacts: {}, pauses: {}, plans: {}, mine: {}, last: {}, lastBy: {}, workouts: [], skips: [], swaps: [], feed: [], changes: {}, lastChange: {}, lastShared: {}, decisions: {}, lastAction: {}, hist: {}, wedits: [], exInfo: {}, bw: {}, avatars: {}, first: {}, gym: {}, plates: {}, empty: {}, lib: null, libWarn: [], libHist: {} };
+  const s = { aim: {}, exmode: {}, gpref: {}, gfix: {}, spotSeen: {}, spotMyReact: {}, spotReacts: {}, pauses: {}, plans: {}, mine: {}, last: {}, lastBy: {}, workouts: [], extras: [], lastCa: {}, skips: [], swaps: [], feed: [], changes: {}, lastChange: {}, lastShared: {}, decisions: {}, lastAction: {}, hist: {}, wedits: [], exInfo: {}, bw: {}, avatars: {}, first: {}, gym: {}, plates: {}, empty: {}, lib: null, libWarn: [], libHist: {} };
   _st = s; // für dl() während des Aufbaus
   // Nachträgliche Änderungen an abgeschlossenen Trainings: es gilt die jeweils letzte, nur von derselben Person
   const edits = {}, libEv = [], planHints = {};
@@ -844,7 +844,10 @@ function buildState() {
         const doneN = d.entries.reduce((a, en) => a + en.sets.filter(st_ => int(st_.r) > 0).length, 0);
         e.abort = planned > 0 && doneN < planned ? { done: doneN, plan: planned } : null;
       }
-      s.workouts.push(e); s.last[e.person] = s.lastBy[e.person + '|' + d.plan] = { day: d.day, plan: d.plan, ts: e.ts, kind: 'workout' };
+      // 3.11.2: Cardio nach dem Krafttraining am selben Tag. Liegt getrennt, damit ein Tag nur einmal zählt (Flamme, Wochenziel, Rotation, Deload).
+      d.extra = !!d.extra && d.entries.length > 0 && d.entries.every(en => en.type === 'ca');
+      if (d.extra) { e.abort = null; s.extras.push(e); s.lastCa[e.person] = e.ts; }
+      else { s.workouts.push(e); s.last[e.person] = s.lastBy[e.person + '|' + d.plan] = { day: d.day, plan: d.plan, ts: e.ts, kind: 'workout' }; }
       d.entries.forEach(en => {
         (s.hist[e.person][en.exId] = s.hist[e.person][en.exId] || []).push({ ts: e.ts, wid: e.id, sets: en.sets, rm: en.rm || [], tt: en.tt || 0, note: en.note, feel: en.feel, type: en.type, name: en.name, day: d.day, person: e.person, aim: AIM_KEYS.includes(d.aim) ? d.aim : 'muskel', deload: d.deload, load: en.load, g: en.g, e: en.e });
         s.exInfo[en.exId] = { name: en.name, type: en.type };
@@ -1071,11 +1074,12 @@ function buildLib(s, libEv, planHints) {
   }));
   // Trainings nur als Kopie anpassen: die Einträge im Log bleiben unverändert (Zusammenführen lässt sich trennen)
   const swapW = new Map();
-  s.workouts = s.workouts.map(w => {
+  const fixW = w => {
     const ents = w.data.entries.map(en => { const f = histFix(en.exId, w.ts), t = f ? f.to : T(en.exId), L = lib[t], mv = LIB_MOVE[en.exId]; return t !== en.exId || (L && L.name !== en.name) ? { ...en, exId: t, name: L ? L.name : en.name, ...(f ? { g: f.g } : mv && !en.g && en.type === 'kg' ? { g: mv[1] } : {}) } : en; });
     if (ents.every((en, i) => en === w.data.entries[i])) return w;
     const nw = { ...w, data: { ...w.data, entries: ents } }; swapW.set(w, nw); return nw;
-  });
+  };
+  s.workouts = s.workouts.map(fixW); s.extras = s.extras.map(fixW);
   if (swapW.size) s.feed = s.feed.map(e => swapW.get(e) || e);
   PEOPLE.forEach(p => Object.entries(s.hist[p]).forEach(([id, list]) => { const L = lib[id]; if (L) list.forEach(h => { h.name = L.name; }); }));
   Object.keys(s.exInfo).forEach(id => { const L = lib[T(id)]; if (L) s.exInfo[id] = { name: L.name, type: L.type }; });
@@ -1093,9 +1097,15 @@ function nextDay(p, k = curPlan(p)) {
   if (!days.length) return 'A';
   // 3.11.1: in diesem Plan noch nicht trainiert (z. B. nach dem Crew-Austritt): die Rotation läuft ab dem letzten Training weiter
   if (!l) return days[0];
-  const i = DAYS.indexOf(l.day);
-  return days.find(d => DAYS.indexOf(d) > i) || days[0];
+  const after = x => days.find(d => DAYS.indexOf(d) > DAYS.indexOf(x)) || days[0], nx = after(l.day);
+  // 3.11.2: Cardio-Tag wäre dran, aber Cardio gab es schon nach dem letzten Krafttraining → er gilt als erledigt
+  return st().lastCa[p] > l.ts && caDay(planOf(p, k)[nx]) ? after(nx) : nx;
 }
+// 3.11.2: reiner Cardio-Tag, Training nur mit Cardio, Training nach Kennung (auch Cardio nach dem Krafttraining)
+const caDay = pl => !!pl && (pl.exercises || []).length > 0 && pl.exercises.every(x => x.type === 'ca');
+const caOnly = w => w.data.entries.length > 0 && w.data.entries.every(en => en.type === 'ca');
+const wById = id => st().workouts.find(w => w.id === id) || st().extras.find(w => w.id === id);
+const dlDraft = () => draft.short || dl(draft.day, draft.person || null, draft.plan);
 function isPending(id) { return !seenIds.has(id) && pending.some(p => p.id === id); }
 // Körpergewicht nach Zeitraum: jeder Eintrag gilt ab seinem Datum bis zum nächsten, davor gilt der erste
 function bwAt(p, when) {
@@ -1969,7 +1979,7 @@ function notices() {
   s.wedits.forEach(e => {
     const id = 'edit-' + e.id;
     if (e.data.as !== me || ack[id] || Date.now() - new Date(e.ts) > 14 * 864e5) return;
-    const w = s.workouts.find(x => x.id === e.data.ref); if (!w) return;
+    const w = wById(e.data.ref); if (!w) return;
     out.push({ id, kind: 'edit', ts: e.ts, wid: w.id, title: `${pname(e.person)} hat dein Training angepasst`,
       text: `${dl(w.data.day)} vom ${fmtDate(w.ts)}: ${e.data.chg.length ? e.data.chg.join(' · ') : 'Werte korrigiert'}.` });
   });
@@ -2587,7 +2597,10 @@ function spotSync() {
       const mineG = await SDB.all('gallery');
       for (const x of list) {
         if (x.owner !== me) continue;
-        const age = now - new Date(x.created_at), g = mineG.find(y => y.id === x.id), to = (g && g.to) || others();
+        const age = now - new Date(x.created_at), g = mineG.find(y => y.id === x.id);
+        // 3.11.2: fehlende Empfänger aus den verpackten Schlüsseln nachtragen
+        if (g && !Array.isArray(g.to) && x.keys) { g.to = Object.keys(x.keys).filter(k => k !== '_pk' && k !== me); await SDB.put('gallery', g); changed = true; }
+        const to = (g && g.to) || others();
         if ((age > SPOT_LIFE && to.every(o => spotSeenBy(x.id, o))) || age > SPOT_MAX) await drop(x);
       }
       // neue Spots der anderen laden und entschlüsseln
@@ -2940,6 +2953,12 @@ function openSpotReplay(id) {
   SPOT.view = { list: [s], i: 0, t0: 0, el: 0, paused: false, raf: 0, down: null, back: location.hash || '#start' };
   location.hash = '#spots';
 }
+// 3.11.2: eigener Spot steht nur im Chat mit denen, die ihn bekommen haben (vorher in jedem Chat, auch bei neuen Buddys).
+// Ohne gespeicherte Empfänger (aus der Sicherung geholt) zählt nur, wer ihn gesehen hat.
+function spotTo(g, p) {
+  const got = q => (Array.isArray(g.to) ? g.to.includes(q) : spotSeenBy(g.id, q));
+  return isCrewKey(p) ? crewMates().some(got) : got(p);
+}
 function spotLive(g, p) {
   const age = Date.now() - new Date(g.created);
   return age < SPOT_MAX && !(age > SPOT_LIFE && spotSeenBy(g.id, p));
@@ -2947,7 +2966,7 @@ function spotLive(g, p) {
 function chatMsgsHTML(p) {
   const me = cfg.me, lim = Date.now() - CHAT_DAYS * 864e5;
   const items = chatWith(p).map(m => ({ ts: m.ts, m }));
-  SPOT.gallery.forEach(g => { if (g.person === me && g.shared && new Date(g.created).getTime() > lim) items.push({ ts: g.created, g }); });
+  SPOT.gallery.forEach(g => { if (g.person === me && g.shared && spotTo(g, p) && new Date(g.created).getTime() > lim) items.push({ ts: g.created, g }); });
   SPOT.inbox.forEach(x => { if (x.person === p) items.push({ ts: x.created, x }); });
   items.sort((a, b) => a.ts.localeCompare(b.ts));
   const hidden = new Set(chatHidden());
@@ -3169,7 +3188,7 @@ function spotContext(at) {
   if (draft) {
     const { done, tot } = workCount();
     const sub = done === 0 ? 'LOS GEHT’S' : done >= tot ? 'ALLE SÄTZE' : `SATZ ${done} VON ${tot}`;
-    return { kind: 'live', day: draft.day, tone: DAY_TONE[draft.day], head: dl(draft.day, null, draft.plan), lines: [[sub, 'sub'], [`${date} · ${time}`, 'time']] };
+    return { kind: 'live', day: draft.day, tone: DAY_TONE[draft.day], head: dlDraft(), lines: [[sub, 'sub'], [`${date} · ${time}`, 'time']] };
   }
   const w = st().workouts.filter(x => x.person === cfg.me && dateKey(x.ts) === dateKey(at)).pop();
   if (w) return { kind: 'done', day: w.data.day, tone: DAY_TONE[w.data.day], head: dl(w.data.day), lines: [[SPOT_WORDS[hashStr(dateKey(at)) % SPOT_WORDS.length], 'sub'], [`${date} · ${time}`, 'time']] };
@@ -3726,7 +3745,7 @@ function render() {
     case 'vault-wiederherstellen': html = subhead(vmeta() ? 'einstellungen' : 'vault') + `<main class="view nobar">${viewRestore()}</main>`; break;
     case 'vault-neu': if (!VAULT.key) { location.hash = '#vault'; return; } html = subhead('vault') + `<main class="view nobar">${viewVaultNew()}</main>`; break;
     case 'uebung': html = subhead('verlauf') + `<main class="view">${viewExercise(arg)}</main>` + tabbar('verlauf'); tone = DAY_TONE[exerciseDay(arg)] || ''; break;
-    case 'training-log': { html = subhead('verlauf') + `<main class="view">${viewWorkout(arg)}</main>` + tabbar('verlauf'); const w = st().workouts.find(x => x.id === arg); tone = w ? DAY_TONE[w.data.day] : ''; break; }
+    case 'training-log': { html = subhead('verlauf') + `<main class="view">${viewWorkout(arg)}</main>` + tabbar('verlauf'); const w = wById(arg); tone = w ? DAY_TONE[w.data.day] : ''; break; }
     case 'kamera': html = `<main class="view cam-view">${viewCamera()}</main>` + tabbar('kamera'); break;
     case 'spot': if (!SPOT.ed) { location.hash = '#kamera'; return; } html = viewEditor(); break;
     case 'spots': if (!SPOT.view) { openViewer(); return; } html = viewViewer(); break;
@@ -3810,21 +3829,22 @@ let startKind = null;   // auf dem Start gewählter Plan, null = der zuletzt gen
 const skind = () => (draft ? draft.plan || 'crew' : hasCrew() ? startKind || curPlan() : 'mine');
 // 3.11.1: ein abgebrochenes Training sperrt den Tag nicht mehr
 const todayWorkouts = () => st().workouts.filter(w => w.person === cfg.me && dateKey(w.ts) === todayStr());
+const todayCa = () => st().extras.some(w => w.person === cfg.me && dateKey(w.ts) === todayStr());
 const todayWorkout = () => { const a = todayWorkouts(); return a.find(w => !w.abort) || a[a.length - 1]; };
 function viewStart() {
   const s = st(), me = cfg.me, other = partner(), sk = skind();
   const nd = nextDay(me, sk), plan = planOf(me, sk)[nd] || EMPTY_DAY, done = !draft && todayWorkout();
   const dl_ = deloadState(me);
   const nSets = plan.exercises.reduce((a, x) => a + (+x.sets || 0), 0);
-  const lastDoneOf = d => s.workouts.filter(w => w.person === me && w.data.day === d && (w.data.plan || 'crew') === sk).pop();
+  const lastDoneOf = d => s.workouts.concat(s.extras).filter(w => w.person === me && w.data.day === d && (w.data.plan || 'crew') === sk).sort((a, b) => (a.ts < b.ts ? -1 : 1)).pop();
   const lastDone = lastDoneOf(nd);
   const wd = new Date().toLocaleDateString('de-DE', { weekday: 'long' });
   // Rotation: der nächste Tag steht links, danach die Reihenfolge des Plans, der zuletzt trainierte am Ende
-  const rdays = pdays(me, sk), ri = Math.max(0, rdays.indexOf(draft ? draft.day : nd)), rorder = rdays.slice(ri).concat(rdays.slice(0, ri));
+  const rdays = pdays(me, sk), ri = Math.max(0, rdays.indexOf(draft && !draft.extra ? draft.day : nd)), rorder = rdays.slice(ri).concat(rdays.slice(0, ri));
   const rot = rorder.map(d => {
-    const isNext = d === (draft ? draft.day : nd);
+    const isNext = d === (draft && !draft.extra ? draft.day : nd);
     const l = lastDoneOf(d);
-    const label = isNext ? (draft ? 'läuft' : 'als Nächstes') : l ? 'zuletzt ' + new Date(l.ts).toLocaleDateString('de-DE', { weekday: 'short' }) : '–';
+    const label = isNext ? (draft && !draft.extra ? 'läuft' : 'als Nächstes') : l ? 'zuletzt ' + new Date(l.ts).toLocaleDateString('de-DE', { weekday: 'short' }) : '–';
     return `<div class="rot glass t-${DAY_TONE[d]} ${isNext ? 'next' : ''}"><b><i class="dot t-${DAY_TONE[d]}"></i>${esc(dl(d, me, sk))}</b><span>${label}</span></div>`;
   }).join('');
   const ap = !draft && !done ? pauseOn(me, todayStr()) : null, upc = pausesOf(me).find(x => x.to >= todayStr());
@@ -3840,7 +3860,7 @@ function viewStart() {
       <div class="btnrow" style="padding-top:8px"><button class="btn ghost" data-act="start">Doch trainieren</button>${pzBtn(true)}</div>`;
   } else if (draft) {
     main = `<div class="eyebrow">Training läuft${draft.deload ? ' · Deload' : ''}</div>
-      <h1 class="kurz" style="color:${TONE_HEX[DAY_TONE[draft.day]]}">${esc(dl(draft.day, me, draft.plan))}</h1><div class="title">${esc(draft.title)}</div>
+      <h1 class="kurz" style="color:${TONE_HEX[DAY_TONE[draft.day]]}">${esc(dlDraft())}</h1><div class="title">${esc(draft.title)}</div>
       <div class="mono muted small">begonnen ${relDay(draft.start)} um ${fmtTime(draft.start)}</div>
       <div class="btnrow" style="padding-top:8px"><a class="btn primary" href="#training">Training fortsetzen</a></div>`;
   } else if (done && done.abort && planOf(me, sk)[done.data.day]) {
@@ -3853,17 +3873,19 @@ function viewStart() {
     main = `<div class="eyebrow">Heute schon trainiert · ${esc(dl(done.data.day, me, done.data.plan))}</div>
       <h1 class="kurz" style="color:${TONE_HEX[DAY_TONE[nd]]}">${esc(dl(nd, me, sk))}</h1><div class="title">${esc(plan.title)}</div>
       <div class="mono muted small">Als Nächstes · ab morgen</div>
-      <span class="small muted">Ein Training pro Tag. Gönn deinen Muskeln die Pause, sie wachsen in der Regeneration.</span>
-      <div class="btnrow" style="padding-top:8px"><a class="btn" href="#training-log:${encodeURIComponent(done.id)}">Heutiges Training ansehen</a></div>`;
+      ${caOnly(done) || !caDevs().length ? `<span class="small muted">Ein Training pro Tag. Gönn deinen Muskeln die Pause, sie wachsen in der Regeneration.</span>
+      <div class="btnrow" style="padding-top:8px"><a class="btn" href="#training-log:${encodeURIComponent(done.id)}">Heutiges Training ansehen</a></div>`
+    : `<div class="btnrow duo" style="padding-top:8px"><button class="btn donebtn" disabled aria-label="${esc(wlabel(done))} heute abgeschlossen">${esc(wlabel(done))}${ICON.check}</button>${todayCa() ? `<button class="btn donebtn" disabled aria-label="Cardio heute abgeschlossen">Cardio${ICON.check}</button>` : '<button class="btn primary" data-act="ca-open">Cardio starten</button>'}</div>
+      <a class="lnk" style="align-self:flex-start" href="#training-log:${encodeURIComponent(done.id)}">Heutiges Training ansehen</a>`}`;
   } else {
     main = `<div class="eyebrow">${dl_.active ? `Deload · Teil ${dl_.part} von 3` : `Als Nächstes · ${wd}`}</div>
       <h1 class="kurz" style="color:${TONE_HEX[DAY_TONE[nd]]}">${esc(dl(nd, me, sk))}</h1><div class="title">${esc(plan.title)}</div>
-      <div class="mono muted small">${plan.exercises.length} Übungen · ${dl_.active ? `${plan.exercises.reduce((a, x) => a + Math.ceil((+x.sets || 1) / 2), 0)} Sätze (halbiert)` : `${nSets} Sätze`}${lastDone ? ` · zuletzt ${relDay(lastDone.ts)}` : ''}</div>
+      <div class="mono muted small">${caDay(plan) ? plan.exercises.map(x => `${esc(x.name)} ${x.min}–${x.max} Min.`).join(' · ') : `${plan.exercises.length} Übungen · ${dl_.active ? `${plan.exercises.reduce((a, x) => a + Math.ceil((+x.sets || 1) / 2), 0)} Sätze (halbiert)` : `${nSets} Sätze`}`}${lastDone ? ` · zuletzt ${relDay(lastDone.ts)}` : ''}</div>
       ${sk !== 'mine' ? vorBlock(nd, false) : ''}
       ${regenHint(nd)}
       ${gapCard(me)}${dl_.active ? (`<div class="deload"><b>Deload-Woche</b><span class="muted">${esc(dl_.reason)}. Gewicht −10 %, halbe Sätze, Wiederholungen am unteren Ende. Danach geht es mit deinen bisherigen Gewichten weiter.</span></div>`) : ''}
       <div class="btnrow" style="padding-top:8px">
-        <button class="btn primary" data-act="start">${dl_.active ? 'Training mit Deload starten' : 'Training starten'}</button>${pzBtn(!!upc)}
+        <button class="btn primary" data-act="start">${dl_.active ? 'Training mit Deload starten' : caDay(plan) ? 'Cardio starten' : 'Training starten'}</button>${pzBtn(!!upc)}
       </div>
       ${dl_.active ? '<button class="btn ghost" data-act="start-normal">Heute normal trainieren</button>' : ''}
       ${otherDayAsk ? `<div class="confirm"><div><b>Welchen Tag trainierst du heute?</b><br><span class="small muted">Deine Rotation geht danach ab diesem Tag weiter.</span></div>
@@ -3968,7 +3990,7 @@ function feedItem(e) {
   const who = `<b>${me ? 'Du' : nm(p)}</b>`;
   if (e.type === 'workout') return feedWorkout(e);
   if (e.type === 'workout_edit') {
-    const w = st().workouts.find(x => x.id === d.ref); if (!w) return '';
+    const w = wById(d.ref); if (!w) return '';
     t = `${dayChip(w.data.day, d.as)}<span>${who} ${me ? 'hast' : 'hat'} ${d.as === cfg.me ? 'dein' : esc(d.as) + 's'} Training vom ${fmtDate(w.ts)} angepasst</span>`;
     extra = (d.chg.length ? d.chg : ['Werte korrigiert']).map(c => `<span class="chip">${esc(c)}</span>`).join('');
     href = '#training-log:' + encodeURIComponent(w.id);
@@ -3998,7 +4020,7 @@ function feedWorkout(e) {
   return `<div class="fi fi-w"><span class="avlink" data-act="goprof" data-p="${esc(p)}">${avatar(p, 34)}</span><div>
       <a class="fi-link" href="#training-log:${encodeURIComponent(e.id)}"><div class="t"><span class="day t-${DAY_TONE[d.day]}">${esc(wlabel(e))}</span><span><b>${me ? 'Du' : nm(p)}</b> ${me ? 'hast' : 'hat'} ${ab ? 'abgebrochen' : 'abgeschlossen'}</span></div>
       <div class="m">${fmtDate(e.ts)} · ${fmtTime(e.ts)} · ${duration(d.start, d.end)}</div></a>
-      <div class="fi-l2"><span class="muted">${ab ? `${ab.done} von ${ab.plan} Sätzen` : `${n} ${n === 1 ? 'Satz' : 'Sätze'}`}</span>${d.deload ? '<span class="chip dl">Deload</span>' : ''}${recBtn}${wait}</div>
+      <div class="fi-l2"><span class="muted">${ab ? `${ab.done} von ${ab.plan} Sätzen` : caOnly(e) ? `${sum(d.entries.flatMap(en => en.sets.map(z => int(z.r))))} Min.` : `${n} ${n === 1 ? 'Satz' : 'Sätze'}`}</span>${d.deload ? '<span class="chip dl">Deload</span>' : ''}${recBtn}${wait}</div>
       ${open ? `<ul class="rl fi-recs">${prs.map(i => `<li><span class="rn">${esc(i.name.replace(/\s*\(.*\)$/, ''))}</span>${i.labels.map(l => `<span class="rv" style="color:${col}">${esc(l)}</span>`).join('')}</li>`).join('')}</ul>` : ''}
       ${(() => { // Crew-Notizen zu diesem Training gebündelt, private nie
         const k = liveNotes().filter(x => x.workout_id === e.id && x.scope === 'crew' && x.user_id === p).length;
@@ -4056,6 +4078,28 @@ function newItem(x, deload) {
   });
   return { ex: x, note: '', feel: '', wu: [], swappedFrom: null, swapBy: null, removed: false, hint, kind, phase: deload ? '' : pl.phase || '', sets, tt: isTimed(x.type) || x.kt || x.type === 'ca' ? (deload ? x.min : pl.tt || x.min) : 0, vd: deload ? '' : pl.vdir || '', rm: [] };
 }
+/* 3.11.2: Cardio nach dem Krafttraining (Manu 27.12.). Gerät antippen, dann geht es los. Der Plan bleibt unberührt.
+   Zusätzliches Cardio bremst Kraft und Muskelaufbau nicht (Schumann et al. 2022), deshalb bei jedem Ziel. */
+const lastCaOf = id => (st().hist[cfg.me][id] || []).filter(h => h.type === 'ca' && h.sets.some(z => int(z.r) > 0)).pop();
+function caDevs() {
+  const pl = planOf(cfg.me, skind()), d = PD(pl).find(x => caDay(pl[x])), own = d ? pl[d].exercises.map(x => x.id) : [];
+  const key = L => { const h = lastCaOf(L.id); return h ? +new Date(h.ts) : 0; }, ix = L => { const i = Object.keys(CA_F).indexOf(L.id); return i < 0 ? 99 : i; };
+  return Object.values(st().lib || {}).filter(L => L.type === 'ca' && !L.del && !L.into && !L.hidden && (!L.owner || L.owner === cfg.me))
+    .sort((a, b) => key(b) - key(a) || own.includes(b.id) - own.includes(a.id) || ix(a) - ix(b));
+}
+function caSheet() {
+  sheet(`<div class="rowbetween" style="align-items:center"><h2>Cardio starten</h2><button class="iconbtn glass" data-act="mclose" aria-label="Schließen">${ICON.x}</button></div>
+    <span class="small muted" style="margin-top:-8px">Gerät antippen, dann geht es los.</span>
+    <div class="cadevs">${caDevs().map(L => { const h = lastCaOf(L.id); return `<button type="button" class="glass cadev" data-act="ca-start" data-id="${esc(L.id)}"><b>${esc(L.name)}</b><span class="mono small muted">${h ? `zuletzt ${sum(h.sets.map(z => int(z.r)))} Min. ` : ''}›</span></button>`; }).join('')}</div>`);
+}
+function startCardio(id) {
+  const L = libGet(id), w = todayWorkout(); if (!L || L.type !== 'ca' || draft) return;
+  if (!w || w.abort || todayCa()) { closeModal(); render(); return; }
+  const k = skind(), pl = planOf(cfg.me, k), d = PD(pl).find(x => caDay(pl[x])), day = d || DAYS.find(x => !pl[x]) || w.data.day;
+  const x = (d && pl[d].exercises.find(y => y.id === id)) || exFromLib(L, { sets: 1 });
+  draft = { day, plan: k, extra: true, short: d ? dl(d, cfg.me, k) : 'CAR', title: d ? pl[d].title : 'Cardio', start: new Date().toISOString(), deload: false, deloadSkipped: false, swapIgnored: [], items: [newItem(clone(x), false)], wu: null };
+  closeModal(); saveDraft(); location.hash = '#training';
+}
 function partnerSwapsToday(day) {
   const mates = crewMates(), latest = {};
   if (draft && draft.plan === 'mine') return [];
@@ -4068,7 +4112,7 @@ function startTraining(skipDeload, pick, k = skind()) {
   if (!plan) return;
   const dlS = deloadState(me), deload = dlS.active && !skipDeload;
   draft = { day, plan: k, title: plan.title, start: new Date().toISOString(), deload, deloadSkipped: dlS.active && !!skipDeload, swapIgnored: [], items: plan.exercises.map(x => newItem(clone(x), deload)) };
-  draft.wu = { dev: wuDev(day, draft.items), min: '', done: false, skip: false };   // 3.10: Aufwärmen als erster Schritt
+  draft.wu = caDay(plan) ? null : { dev: wuDev(day, draft.items), min: '', done: false, skip: false };   // 3.10: Aufwärmen als erster Schritt
   if (k === 'crew') partnerSwapsToday(day).forEach(sw => {
     const i = draft.items.findIndex(t => t.ex.id === sw.data.fromId);
     if (i < 0) return;
@@ -4085,8 +4129,8 @@ function viewTraining() {
   const { done, tot } = workCount();
   return `<header class="trainhead" id="head">
       <div class="row">${backBtn('start', 'Zurück zum Start')}<span class="count" id="tp-count">${trainCountText()}</span>${bellBtn('tbell')}</div>
-      <div class="ttl"><div><h1 class="kurz">${esc(dl(draft.day, null, draft.plan))}</h1><div class="sub">${esc(draft.title)}</div></div>${draft.deload ? '<span class="pill dl">Deload</span>' : ''}</div>
-      ${draft.plan !== 'mine' ? vorBlock(draft.day, true) : ''}
+      <div class="ttl"><div><h1 class="kurz">${esc(dlDraft())}</h1><div class="sub">${esc(draft.title)}</div></div>${draft.deload ? '<span class="pill dl">Deload</span>' : ''}</div>
+      ${draft.plan !== 'mine' && !draft.extra ? vorBlock(draft.day, true) : ''}
       <div class="bar"><i id="tp-bar" style="width:${tot ? done / tot * 100 : 0}%"></i></div>
     </header>
     <main class="view notab">${wuCard()}${draft.items.map((it, i) => exCard(it, i)).join('')}
@@ -4645,7 +4689,7 @@ function finishSheet() {
   const { plan, done } = plannedSets(), open = draft.items.filter(it => !(it.removed && !hasEntries(it))).map(it => ({ name: it.ex.name, done: it.sets.filter(x => !setOpen(it, x)).length, n: it.sets.length })).filter(o => o.done < o.n);
   const abort = done < plan;
   sheet(`<h2>${abort ? 'Training beenden?' : 'Training abschließen?'}</h2>
-    <dl class="kv"><dt>Sätze</dt><dd class="${abort ? 'warn' : ''}">${abort ? `${done} von ${plan}` : sets}</dd><dt>Volumen</dt><dd>${fmtN(Math.round(toU(vol, unitAll())))} ${unitAll()}</dd><dt>Dauer</dt><dd>${duration(draft.start, new Date().toISOString())}</dd>${caMin && aimOf() === 'aus' ? `<dt>Cardio</dt><dd>+${caMin} Min. · ${caLeft ? `noch ${caLeft} diese Woche` : 'Wochenziel erreicht'}</dd>` : ''}</dl>
+    <dl class="kv"><dt>Sätze</dt><dd class="${abort ? 'warn' : ''}">${abort ? `${done} von ${plan}` : sets}</dd>${caMin && entries.every(en => en.type === 'ca') ? `<dt>Zeit</dt><dd>${caMin} Min.</dd>` : `<dt>Volumen</dt><dd>${fmtN(Math.round(toU(vol, unitAll())))} ${unitAll()}</dd>`}<dt>Dauer</dt><dd>${duration(draft.start, new Date().toISOString())}</dd>${caMin && aimOf() === 'aus' ? `<dt>Cardio</dt><dd>+${caMin} Min. · ${caLeft ? `noch ${caLeft} diese Woche` : 'Wochenziel erreicht'}</dd>` : ''}</dl>
     ${abort ? `<div class="abortbox"><span class="eyebrow">Noch ${plan - done} ${plan - done === 1 ? 'Satz' : 'Sätze'} offen</span><div class="openlist">${open.map(o => `<div><span>${esc(o.name)}</span><span>${o.done} von ${o.n}</span></div>`).join('')}</div></div>
       <div class="small muted">Wird als abgebrochen gespeichert. Für deine Flammen zählt es ganz normal. Offene Übungen rechnen beim nächsten Mal mit dem letzten vollständigen Training weiter.</div>` : (empty.length ? `<div class="small muted">Ohne Eintrag: ${esc(empty.join(', '))}</div>` : '')}
     ${sets ? '' : '<div class="err">Trage mindestens einen Satz ein.</div>'}
@@ -4670,13 +4714,13 @@ function finishTraining() {
   const end = new Date().toISOString();
   const n = entries.reduce((a, en) => a + en.sets.length, 0);
   const swaps = draft.items.filter(it => it.swappedFrom).map(it => ({ fromId: it.swappedFrom.id, fromName: it.swappedFrom.name, toId: it.ex.id, toName: it.ex.name }));
-  const summary = `${dl(draft.day, null, draft.plan)} ${draft.title}${draft.deload ? ' (Deload)' : ''} · ${n} Sätze · ` + entries.map(en => `${en.name}: ${fmtSets(en.type, en.sets)}${feelText(en) ? ` [${feelText(en)}]` : ''}${en.note ? ` (Notiz: ${en.note})` : ''}`).join(' | ');
+  const summary = `${dlDraft()} ${draft.title}${draft.deload ? ' (Deload)' : ''} · ${n} Sätze · ` + entries.map(en => `${en.name}: ${fmtSets(en.type, en.sets)}${feelText(en) ? ` [${feelText(en)}]` : ''}${en.note ? ` (Notiz: ${en.note})` : ''}`).join(' | ');
   const { plan } = plannedSets();
   const k = draft.plan === 'mine' ? 'mine' : 'crew';
   endPauseToday();
   // 3.11.1: über Mitternacht zählt der Tag, an dem das Training begann (bis 8 Stunden)
   const sd = new Date(draft.start), late = dateKey(sd) !== todayStr() && Date.now() - sd < 8 * 36e5, ts = late ? new Date(new Date(sd).setHours(23, 59, 59, 0)).toISOString() : '';
-  const e = addEvent('workout', { day: draft.day, plan: k, aim: aimOf(), warmup: draft.wu ? { dev: draft.wu.dev, done: !!draft.wu.done, min: str(draft.wu.min, 6) } : null, date: late ? dateKey(sd) : todayStr(), short: dl(draft.day, null, k), title: draft.title, start: draft.start, end, deload: !!draft.deload, deloadSkipped: !!draft.deloadSkipped, swaps, entries, pn: plan, out: draft.items.filter(it => !it.sets.length && it.rm && it.rm.length).map(it => ({ exId: it.ex.id, name: it.ex.name, rm: it.rm.slice() })) }, summary + (n < plan ? ` · abgebrochen (${n} von ${plan} Sätzen)` : ''), { ts });
+  const e = addEvent('workout', { day: draft.day, plan: k, aim: aimOf(), warmup: draft.wu ? { dev: draft.wu.dev, done: !!draft.wu.done, min: str(draft.wu.min, 6) } : null, date: late ? dateKey(sd) : todayStr(), short: draft.short || dl(draft.day, null, k), ...(draft.extra && entries.every(en => en.type === 'ca') ? { extra: true } : {}), title: draft.title, start: draft.start, end, deload: !!draft.deload, deloadSkipped: !!draft.deloadSkipped, swaps, entries, pn: plan, out: draft.items.filter(it => !it.sets.length && it.rm && it.rm.length).map(it => ({ exId: it.ex.id, name: it.ex.name, rm: it.rm.slice() })) }, summary + (n < plan ? ` · abgebrochen (${n} von ${plan} Sätzen)` : ''), { ts });
   // Notizen aus dem Training: privat und (im Crew-Plan) für die Crew
   draft.items.forEach(it => {
     const base = { plan: k, exId: it.ex.id, day: draft.day, workoutId: e.id, ts: end };
@@ -4685,6 +4729,8 @@ function finishTraining() {
   });
   RATE = null; clearTimeout(restTO); draft = null; saveDraft(); $('#modal').innerHTML = ''; notesSync();
   const imp = improvements(e);
+  // Cardio nach dem Krafttraining: keine zweite Flamme, zurück auf Start
+  if (e.data.extra) { toast(`Cardio gespeichert · ${sum(entries.flatMap(en => en.sets.map(z => int(z.r))))} Min.`); location.hash = '#start'; return; }
   if (imp.length) toast(`${imp.length} ${imp.length === 1 ? 'Steigerung' : 'Steigerungen'} gespeichert`);
   location.hash = '#geschafft:' + e.id;
 }
@@ -4733,12 +4779,12 @@ function ladderLock(fromId, toId) {
 }
 function trainExForm(kind, i, keep) {
   const swap = kind === 'swap', it = swap ? draft.items[i] : null, x = it ? it.ex : null;
-  if (!keep || !PK || PK.ctx !== kind) PK = { ctx: kind, i, x: swap ? x : null, day: draft.day, sel: '', q: '', group: swap ? 'Passend' : 'Alle', exclude: new Set(swap ? [x.id, ...(it.swappedFrom ? [it.swappedFrom.id] : [])] : draft.items.map(y => y.ex.id)), vals: null };
+  if (!keep || !PK || PK.ctx !== kind) PK = { ctx: kind, ca: !!draft.extra, i, x: swap ? x : null, day: draft.day, sel: '', q: '', group: draft.extra ? 'Kondition' : swap ? 'Passend' : 'Alle', exclude: new Set(swap ? [x.id, ...(it.swappedFrom ? [it.swappedFrom.id] : [])] : draft.items.map(y => y.ex.id)), vals: null };
   PK.reopen = () => trainExForm(kind, i, true);
   PK.onSel = L => trainFormRest(L, true);
   const title = swap ? 'Heute tauschen' : 'Übung hinzufügen';
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><form class="sheet full form tone-${DAY_TONE[draft.day]}" id="${swap ? 'swapform' : 'addform'}" data-i="${i ?? ''}" novalidate>
-    ${sheetHead(swap ? `${esc(dl(draft.day, null, draft.plan))} · ${esc(x.name)}` : `Training · ${esc(dl(draft.day, null, draft.plan))}`, title)}
+    ${sheetHead(swap ? `${esc(dlDraft())} · ${esc(x.name)}` : `Training · ${esc(dlDraft())}`, title)}
     <h2>${title}</h2>
     ${pickBlock(swap ? 'Ersatzübung suchen' : 'Übung aus der Bibliothek')}
     <div id="tf-rest"></div>
@@ -4761,8 +4807,8 @@ function trainFormRest(L, fill) {
       ${musPreview({ p: L.p, s: L.s }, tk)}
       <span class="small ${L.cue ? 'muted' : 'warn-t'}">${L.cue ? esc(L.cue) : 'Noch keine Ausführungshinweise hinterlegt.'}</span>
       <button type="button" class="btn small ghost" data-act="lib-edit" data-id="${esc(L.id)}" style="align-self:flex-start">${L.owner === cfg.me ? 'Eigene Übung bearbeiten' : 'In der Bibliothek ansehen'}</button></div>
-    ${swWhen(when)}
-    ${crew && (swap || when === 'plan') ? (lock ? swWho(who).replace('data-v="crew"', 'data-v="crew" disabled') + `<span class="small muted swlock">${ICON_LOCK14}${lock}</span>` : swWho(who)) : ''}
+    ${draft.extra ? '<input type="hidden" name="who" value="me">' : swWhen(when)}
+    ${!draft.extra && crew && (swap || when === 'plan') ? (lock ? swWho(who).replace('data-v="crew"', 'data-v="crew" disabled') + `<span class="small muted swlock">${ICON_LOCK14}${lock}</span>` : swWho(who)) : ''}
     <div class="grid3"><label>Sätze<input class="inp" id="sw-sets" name="sets" inputmode="numeric" value="${esc(sets)}"></label><label><span>${fromLab(L.type)}</span><input class="inp" id="sw-min" name="min" inputmode="numeric" value="${esc(min)}"></label><label>bis<input class="inp" id="sw-max" name="max" inputmode="numeric" value="${esc(max)}"></label></div>
     ${L.type === 'kg' ? warmSw(pkVal('warmup', '') === 'on', crew && when === 'plan' && who === 'crew') : ''}
     ${L.type === 'kg' && gearsOf(L).length > 1 ? `<div class="persbox"><div class="eyebrow">Persönlich · wird nicht abgeglichen</div>${gearBar(g, 'kg', L)}</div>` : `<input type="hidden" id="f-gear" name="gear" value="${esc(g)}">`}`;
@@ -4806,7 +4852,7 @@ function doSwap(i, x, from, by, shared, mode) {
   }
   if (hasEntries(it) && mode !== 'carry') draft.items.splice(i + 1, 0, ni); else draft.items.splice(i, 1, ni);
   saveDraft();
-  if (shared) addEvent('swap', { day: draft.day, date: todayStr(), fromId: from.id, fromName: from.name, to: x }, `${dl(draft.day, null, draft.plan)}: ${from.name} heute durch ${x.name} ersetzt (für beide)`);
+  if (shared) addEvent('swap', { day: draft.day, date: todayStr(), fromId: from.id, fromName: from.name, to: x }, `${dlDraft()}: ${from.name} heute durch ${x.name} ersetzt (für beide)`);
 }
 function submitSwap(form) {
   const f = new FormData(form), i = +form.dataset.i, it = draft.items[i];
@@ -4899,15 +4945,16 @@ function renderPick() {
   const box = $('#pk-sug'); if (!box || !PK) return;
   const tk = DAY_TONE[PK.day] || 'y';
   if (PK.sel) { const L = libGet(PK.sel); if (L) { box.innerHTML = `<div class="suglist">${libItem(L, tk, 'pk-clear', true)}</div>`; return; } PK.sel = ''; }
-  const groups = libGroups(!!PK.x);
+  const groups = PK.ca ? ['Kondition'] : libGroups(!!PK.x);   // 3.11.2: nach dem Krafttraining nur Cardio
   if (!groups.includes(PK.group)) PK.group = groups[0];
   const q = PK.q || '';
   let hits = libSearch(q, PK.group, PK.x, PK), label = PK.group === 'Passend' ? `Gleiche Hauptmuskeln wie ${PK.x.name}` : PK.group === 'Alle' ? 'Alle Übungen' : PK.group === 'Kondition' ? 'Ganzkörper / Kondition' : PK.group;
   if (q.trim() && !hits.length && PK.group !== 'Alle') { hits = libSearch(q, 'Alle', PK.x, PK); label = 'Treffer in der Bibliothek'; }
-  const chips = `<div class="chips scroll" role="group" aria-label="Nach Muskelgruppe filtern">${groups.map(g => `<button type="button" class="pchip ${g === PK.group ? 'tonep' : ''}" data-act="pk-g" data-v="${g}" aria-pressed="${g === PK.group}">${g}</button>`).join('')}</div>`;
+  if (PK.ca) { hits = hits.filter(L => L.type === 'ca'); label = 'Cardio'; }
+  const chips = PK.ca ? '' : `<div class="chips scroll" role="group" aria-label="Nach Muskelgruppe filtern">${groups.map(g => `<button type="button" class="pchip ${g === PK.group ? 'tonep' : ''}" data-act="pk-g" data-v="${g}" aria-pressed="${g === PK.group}">${g}</button>`).join('')}</div>`;
   box.innerHTML = chips + `<div class="eyebrow" style="margin:4px 2px 0">${esc(label)} · ${hits.length}</div>
     <div class="suglist" role="listbox" aria-label="${esc(label)}">${hits.slice(0, 40).map(L => libItem(L, tk, 'pk-pick')).join('')}
-    ${PK.ctx === 'merge' ? '' : `<button type="button" class="sugitem new" data-act="pk-new"><span class="plus">+</span><span class="sgt"><b>${q.trim() ? `„${esc(q.trim())}“ als neue Übung erstellen` : 'Neue Übung erstellen'}</b><span>${hits.length ? 'Nicht dabei? Name, Art und Muskeln festlegen' : 'Nichts gefunden. Name, Art und Muskeln festlegen'}</span></span></button>`}</div>`;
+    ${PK.ctx === 'merge' || PK.ca ? '' : `<button type="button" class="sugitem new" data-act="pk-new"><span class="plus">+</span><span class="sgt"><b>${q.trim() ? `„${esc(q.trim())}“ als neue Übung erstellen` : 'Neue Übung erstellen'}</b><span>${hits.length ? 'Nicht dabei? Name, Art und Muskeln festlegen' : 'Nichts gefunden. Name, Art und Muskeln festlegen'}</span></span></button>`}</div>`;
   const on = box.querySelector('.chips.scroll .pchip[aria-pressed="true"]'); if (on) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - 16);
 }
 // Werte des offenen Formulars merken, bevor eine neue Übung erstellt wird
@@ -5183,6 +5230,7 @@ function viewCalendar() {
   const s = st(), first = new Date(cal.y, cal.m, 1), offset = (first.getDay() + 6) % 7, daysIn = new Date(cal.y, cal.m + 1, 0).getDate();
   const map = {}; const add = (k, o) => (map[k] = map[k] || []).push(o);
   s.workouts.forEach(w => add(dateKey(w.ts), { p: w.person, day: w.data.day, kind: w.data.deload ? 'deload' : w.abort ? 'abort' : 'workout', e: w }));
+  s.extras.forEach(w => add(dateKey(w.ts), { p: w.person, day: w.data.day, kind: 'extra', e: w }));   // nur in der Liste, keine zweite Marke
   // Pausen (eigene immer, andere nur geteilte) als schwarze Marke mit Kürzel
   const mFrom = `${cal.y}-${pad2(cal.m + 1)}-01`, mTo = `${cal.y}-${pad2(cal.m + 1)}-${pad2(daysIn)}`;
   PEOPLE.forEach(p => pausesOf(p).forEach(x => { for (let k = x.from < mFrom ? mFrom : x.from; k <= x.to && k <= mTo; k = addDays(k, 1)) add(k, { p, kind: 'pause', z: x }); }));
@@ -5193,7 +5241,7 @@ function viewCalendar() {
   for (let d = 1; d <= daysIn; d++) {
     const k = `${cal.y}-${pad2(cal.m + 1)}-${pad2(d)}`;
     const items = (map[k] || []).sort((a, b) => PEOPLE.indexOf(a.p) - PEOPLE.indexOf(b.p));
-    cells += `<button class="cd ${k === today ? 'today' : ''} ${k === cal.sel ? 'sel' : ''}" data-act="calday" data-v="${k}" aria-label="${d}. ${items.length ? items.length + ' Einträge' : 'kein Eintrag'}"><span class="dn">${d}</span><span class="marks">${items.map(o => o.kind === 'pause' ? `<i class="cm pz" title="${nm(o.p)} · Pause">${esc(K[o.p] || '?')}</i>` : `<i class="cm t-${DAY_TONE[o.day]} ${o.kind === 'deload' ? 'dl' : o.kind}" title="${nm(o.p)} · ${esc(dl(o.day, o.p))}">${esc(K[o.p] || '?')}</i>`).join('')}</span></button>`;
+    cells += `<button class="cd ${k === today ? 'today' : ''} ${k === cal.sel ? 'sel' : ''}" data-act="calday" data-v="${k}" aria-label="${d}. ${items.length ? items.length + ' Einträge' : 'kein Eintrag'}"><span class="dn">${d}</span><span class="marks">${items.filter(o => o.kind !== 'extra').map(o => o.kind === 'pause' ? `<i class="cm pz" title="${nm(o.p)} · Pause">${esc(K[o.p] || '?')}</i>` : `<i class="cm t-${DAY_TONE[o.day]} ${o.kind === 'deload' ? 'dl' : o.kind}" title="${nm(o.p)} · ${esc(dl(o.day, o.p))}">${esc(K[o.p] || '?')}</i>`).join('')}</span></button>`;
   }
   const sel = (map[cal.sel] || []).filter(o => o.e).map(o => o.e).sort((a, b) => b.ts.localeCompare(a.ts));
   const selPz = (map[cal.sel] || []).filter(o => o.kind === 'pause').map(o => {
@@ -5462,7 +5510,7 @@ function trainerRate(H) {
    Liefert der Plan weniger (Minuten je Tag × Trainings je Woche / Tage), schlägt „Was zu tun ist“ ein Cardio-Gerät an Tagen ohne Cardio vor. */
 function cardioWeek(p = cfg.me) {
   const t0 = Date.now() - 7 * 864e5, by = {}, days = Array(7).fill(0); let n = 0;
-  st().workouts.filter(w => w.person === p && +new Date(w.ts) >= t0).forEach(w => w.data.entries.forEach(en => {
+  st().workouts.concat(st().extras).filter(w => w.person === p && +new Date(w.ts) >= t0).forEach(w => w.data.entries.forEach(en => {
     if (en.type !== 'ca') return; const m = sum(en.sets.map(z => int(z.r))); if (!m) return;
     n += m; (by[en.exId] = by[en.exId] || { name: en.name, m: 0 }).m += m;
     days[Math.min(6, Math.floor((Date.now() - new Date(w.ts)) / 864e5))] += m;
@@ -5561,8 +5609,8 @@ function hubCard() {
   const list = rows.length ? `<div class="tdl"><span class="eyebrow">Was zu tun ist · ${rows.length}</span>${show.map(r => `<button type="button" class="tlr"${r.wait ? ' style="opacity:.45"' : ''} data-act="${r.erm ? 'hub-erm' : r.ca ? 'hub-ca' : 'hub-mus'}" data-g="${esc(r.g)}"><i style="background:${HUB_C[r.k] || HUB_C.y}"></i><b>${esc(r.g)}</b><span class="lb">${esc(r.lb)}</span><ul class="tb">${r.bul.map(x => `<li>${esc(x)}</li>`).join('')}</ul></button>`).join('')}${rows.length > 4 ? `<button class="btn small more" data-act="hub-more">${all ? 'Weniger anzeigen' : `Alle ${rows.length} anzeigen`}</button>` : ''}</div>` : '';
   const n = (H.steps || []).length, cuts = (H.steps || []).every(x => x.cut);
   const btn = n ? `<button class="btn primary" data-act="hub-apply">${n} ${akku && akku.akku <= 66.6 && cuts ? (n === 1 ? 'Kürzung' : 'Kürzungen') : n === 1 ? 'Planänderung' : 'Planänderungen'} übernehmen</button><span class="small muted" style="text-align:center;margin-top:-6px">${(H.rows || []).some(r => r.wait) ? 'Mehr Sätze erst, wenn du erholt bist.' : 'Öffnet deinen Plan mit den Änderungen. Hinweise ändern nichts.'}</span>` : '';
-  return `<section class="card hub" id="hub"><div style="display:flex;flex-direction:column;gap:2px"><b class="thead">Dein Trainer<a class="tgoal" href="#einstellungen" aria-label="Ziel: ${AIM_NAME[aim]}">${AIM_ICON[aim]}${AIM_NAME[aim]}</a></b>${ein}<span class="small muted">${sub}</span></div>${er}${car}
-    <div><div class="figs"><div class="zs hubzs" data-tap="hub" data-max="4"><div class="hubfig">${hubFig('front')}</div><button type="button" class="zpl" data-zreset>1,0×</button></div><div class="zs hubzs" data-tap="hub" data-max="4"><div class="hubfig">${hubFig('back')}</div><button type="button" class="zpl" data-zreset>1,0×</button></div></div>
+  return `<section class="card hub" id="hub"><div style="display:flex;flex-direction:column;gap:2px"><b class="thead"><span class="tag beta">Beta</span>Dein Trainer<button type="button" class="tgoal" data-act="aim-open" aria-label="Ziel ändern: ${AIM_NAME[aim]}">${AIM_ICON[aim]}</button></b>${ein}<span class="small muted">${sub}</span></div>${er}${car}
+    <div><div class="zs hubzs" data-tap="hub" data-max="4"><div class="figs"><div class="hubfig">${hubFig('front')}</div><div class="hubfig">${hubFig('back')}</div></div><button type="button" class="zpl" data-zreset>1,0×</button></div>
     <div class="figs fll"><span class="fl">VORNE</span><span class="fl">HINTEN</span></div></div>
     <div class="lg">${lg}</div><span class="small muted hubcap" id="hubcap" style="text-align:center">${hubLg && hubLg.cap ? esc(hubLg.cap) : 'Muskel antippen · 2 Finger zoomen'}</span>${list}${btn}</section>`;
 }
@@ -5651,7 +5699,7 @@ function patOf(id) {
 }
 let HUB_STEPS = [];
 function hubPlan(g) {
-  const k = curPlan(), pl = planOf(cfg.me, k), days = PD(pl), cap = hubCap(g);
+  const k = curPlan(), pl = planOf(cfg.me, k), days = PD(pl).filter(d => !caDay(pl[d])), cap = hubCap(g);
   const role = x => { if (x.type === 'ca') return 0; const m = musOf(x); return m.p.some(z => HUB_OF[z] === g) ? 1 : m.s.some(z => HUB_OF[z] === g) ? 0.5 : 0; };   // 3.11: Cardio zählt nicht
   const D = days.map(d => {
     const ex = pl[d].exercises.map((x, i) => ({ x, i, r: role(x), pt: patOf(x.id) }));
@@ -6050,7 +6098,7 @@ function progressCard() {
   const sel = new Set([...stSel].filter(p => ppl.includes(p))), rowsP = sel.size ? ppl.filter(p => sel.has(p)) : [me];
   const chips = `<div class="chips scroll daychips" role="group" aria-label="Trainingstag"><button type="button" class="pchip dchip" data-act="st-day" data-v="all" aria-pressed="${stDay === 'all'}">Gesamt</button>${days.map(d => `<button type="button" class="pchip dchip" data-act="st-day" data-v="${d}" aria-pressed="${stDay === d}"><i style="background:${TONE_HEX[DAY_TONE[d]]}"></i>${esc(dl(d))}</button>`).join('')}</div>`;
   const any = ppl.some(p => res[p].pts.length);
-  return `<section class="card chart progcard"><div style="display:flex;flex-direction:column;gap:2px"><b>Fortschritt · 4 Wochen</b><span class="small muted">${stDay === 'all' ? 'Alle gemeinsamen Übungen' : `Gemeinsame Übungen an deinem Tag ${esc(dl(stDay))}`}</span></div>
+  return `<section class="card chart progcard"><div style="display:flex;flex-direction:column;gap:2px"><b>Fortschritt · 4 Wochen</b>${hasCrew() ? `<span class="progcrew">${ICON_CREW14}Nur deine Crew „${esc(CREW.name || 'Crew')}“</span>` : ppl.length > 1 ? `<span class="progcrew">Du und ${nm(ppl[1])}</span>` : ''}<span class="small muted">${stDay === 'all' ? 'Alle gemeinsamen Übungen' : `Gemeinsame Übungen an deinem Tag ${esc(dl(stDay))}`}</span></div>
     ${chips}
     ${any ? crewChart(series, sel, 'Fortschritt der Crew') + (ppl.length > 1 ? crewLegend(ppl, series, sel, 'st-sel') : '') : '<span class="small muted">Noch zu wenig Daten. Sobald eine gemeinsame Übung drei Trainings in den letzten 4 Wochen hat, seht ihr hier euren Fortschritt in Prozent.</span>'}
     ${any ? crewTable(['Fortschritt', 'Übungen', 'Einh.'], rowsP.map(p => (na(p) ? { p, na: `Ziel: ${AIM_NAME[aimOf(p)]} · nicht vergleichbar` } : { p, v: [fmtPct1(res[p].pct), String(res[p].n || '–'), String(wcount(p))] }))) : ''}
@@ -6192,7 +6240,7 @@ function workoutNotes(w, en) {
   return ns.map(n => `<p class="quote muted" style="display:flex;gap:6px;align-items:baseline">${n.scope === 'private' ? ICON_LOCK14 : ICON_CREW14}<span>${esc(n.body)}</span></p>`).join('');
 }
 function viewWorkout(id) {
-  const e = st().workouts.find(w => w.id === id);
+  const e = wById(id);
   if (!e) return '<div class="empty">Training nicht gefunden.</div>';
   const d = e.data, imp = improvements(e);
   return `<div style="display:flex;flex-direction:column;gap:8px"><span class="who">${avatar(e.person, 28)}${e.person === cfg.me ? 'Du' : nm(e.person)}</span>
@@ -6241,7 +6289,7 @@ function openEdit(w) {
     return edItem(ex, sets, { note: en.note || '', feel: en.feel || '', swappedFrom: en.from || null, tt: en.tt || (isTimed(en.type) || en.type === 'kt' ? ex.min : 0), rm: (en.rm || []).slice() });
   });
   if (w.abort) pl.exercises.forEach(x => { if (!items.some(it => it.ex.id === x.id || (it.swappedFrom && it.swappedFrom.id === x.id))) items.push(edItem(clone(x), Array.from({ length: planN(x) }, () => blankSet(null)))); });
-  edraft = { edit: true, ref: w.id, person: w.person, day: w.data.day, title: w.data.title, start: w.data.start, deload: !!w.data.deload, swapIgnored: [], items };
+  edraft = { edit: true, ref: w.id, person: w.person, day: w.data.day, ...(w.data.extra ? { extra: true, short: w.data.short || 'CAR' } : {}), title: w.data.title, start: w.data.start, deload: !!w.data.deload, swapIgnored: [], items };
   LS.set('edraft', edraft);
   location.hash = '#bearbeiten';
 }
@@ -6249,7 +6297,7 @@ function viewEdit() {
   const { done, tot } = workCount(), other = draft.person !== cfg.me;
   return `<header class="trainhead" id="head">
       <div class="row"><a class="iconbtn" href="#training-log:${encodeURIComponent(draft.ref)}" aria-label="Zurück ohne Speichern">${ICON.left}</a><span class="count" id="tp-count">${trainCountText()}</span><span style="width:44px"></span></div>
-      <div class="ttl"><div><h1 class="kurz">${esc(dl(draft.day, draft.person))}</h1><div class="sub">Bearbeiten · ${other ? nm(draft.person) + ' · ' : ''}${fmtDate(draft.start)}</div></div>${draft.deload ? '<span class="pill dl">Deload</span>' : ''}</div>
+      <div class="ttl"><div><h1 class="kurz">${esc(draft.short || dl(draft.day, draft.person))}</h1><div class="sub">Bearbeiten · ${other ? nm(draft.person) + ' · ' : ''}${fmtDate(draft.start)}</div></div>${draft.deload ? '<span class="pill dl">Deload</span>' : ''}</div>
       <div class="bar"><i id="tp-bar" style="width:${tot ? done / tot * 100 : 0}%"></i></div>
     </header>
     <main class="view notab">${other ? `<div class="small muted" style="padding:0 4px">${nm(draft.person)} sieht die Änderung in den Neuigkeiten und bekommt einen Hinweis in der Glocke.</div>` : ''}
@@ -6260,7 +6308,7 @@ function viewEdit() {
 // Tauschen oder Hinzufügen im Bearbeiten (läuft mit dem Bearbeiten-Entwurf)
 function edPickForm(i) {
   const add = i === 'add', it = add ? null : draft.items[i];
-  PK = { ctx: 'edit', i, x: it ? it.ex : null, day: draft.day, sel: '', q: '', group: add ? 'Alle' : 'Passend', exclude: new Set(draft.items.map(t => t.ex.id)), vals: null };
+  PK = { ctx: 'edit', ca: !!draft.extra, i, x: it ? it.ex : null, day: draft.day, sel: '', q: '', group: draft.extra ? 'Kondition' : add ? 'Alle' : 'Passend', exclude: new Set(draft.items.map(t => t.ex.id)), vals: null };
   PK.reopen = () => withEd(() => { const keep = PK; edPickForm(i); PK.sel = keep.sel; PK.q = keep.q; PK.vals = keep.vals; renderPick(); });
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><form class="sheet full form tone-${DAY_TONE[draft.day]}" id="edpick" novalidate>
     ${sheetHead(`${draft.person !== cfg.me ? nm(draft.person) + ' · ' : ''}${esc(dl(draft.day, draft.person))} · ${fmtDate(draft.start)}`, add ? 'Übung hinzufügen' : 'Übung tauschen')}
@@ -6300,7 +6348,7 @@ function submitEdPick(form) {
   if (L.type === 'kg' && PK === null) toast('Gewicht eintragen und Sätze abhaken');
 }
 function saveEdit() {
-  const w = st().workouts.find(x => x.id === draft.ref);
+  const w = wById(draft.ref);
   if (!w) { draft = null; LS.set('edraft', null); location.hash = '#verlauf'; return; }
   const kgEmpty = draft.items.find(it => it.ex.type === 'kg' && it.sets.some(x => (x.done || int(x.r) > 0) && !num(x.w)));
   if (kgEmpty) { toast(`${kgEmpty.ex.name}: Gewicht fehlt.`); return; }
@@ -6333,6 +6381,9 @@ function viewProfile(p) {
   const tot = ws.length;
   const bw = s.bw[p]; let ci = bw.length ? 0 : -1; bw.forEach((b, i) => { if (b.from <= todayStr()) ci = i; });
   const lb = ci >= 0 ? bw[ci] : null, pb = ci > 0 ? bw[ci - 1] : null;
+  // 3.11.2: Veränderung zum vorherigen Eintrag in Prozent, eigene Zeile
+  const bwD = lb && pb && pb.kg > 0 ? Math.round((lb.kg - pb.kg) / pb.kg * 1000) / 10 : null;
+  const bwPct = bwD == null ? '' : `${bwD > 0 ? '+' : bwD < 0 ? '−' : '±'}${fmtN(Math.abs(bwD))} %`;
   const since = s.first[p];
   const meta = `${since ? 'Trainiert seit ' + new Date(since).toLocaleDateString('de-DE') : 'Noch keine Einträge'}`;
   // 3.10: eigenes Profil „Seit … · [Icon] Ziel ›“, Tippen öffnet die Einstellungen; „als Nächstes“ steht im Trainer auf Start
@@ -6348,8 +6399,8 @@ function viewProfile(p) {
   if (own) {
     return `<div class="pf">${ring}<h1 class="display">${nm(p)}</h1>${idLine}${ownMeta}</div>
       <div class="stat2 pstat">
-        <div class="card"><span class="val">${tot}</span><span class="eyebrow">Trainings</span></div>
-        <a class="card" href="#gewicht"><span class="val">${lb ? fmtN(lb.kg) + '<small> kg</small>' : '–'}</span><span class="eyebrow">Körpergewicht${pb ? ` · ${lb.kg - pb.kg >= 0 ? '+' : '−'}${fmtN(Math.abs(lb.kg - pb.kg))}` : ''}</span></a>
+        <div class="card"><span class="val">${tot}</span><span class="eyebrow">Trainings</span><span class="sub">${wkN} diese Woche</span></div>
+        <a class="card" href="#gewicht"><span class="val">${lb ? fmtN(lb.kg) + '<small> kg</small>' : '–'}</span><span class="eyebrow">Körpergewicht</span><span class="sub">${bwPct ? `<span aria-label="${bwPct} seit dem vorherigen Eintrag">${bwPct}</span>` : lb ? 'Erster Eintrag' : 'Eintragen'}</span></a>
       </div>
       <button class="card goalcard" data-act="goal-open"><span style="display:flex;align-items:center;gap:12px">${flameImg(p, 36)}<span style="flex:1;display:flex;flex-direction:column;text-align:left"><b>Wochenziel · ${pzD ? (eGoal ? `${eGoal} ${eGoal === 1 ? 'Training' : 'Trainings'}` : 'eingefroren') : `${goal} ${goal === 1 ? 'Training' : 'Trainings'}`}</b><span class="small muted">${pzD ? `statt ${goal} · ${pzD} ${pzD === 1 ? 'Tag' : 'Tage'} Pause diese Woche` : `${wkN} von ${goal} diese Woche`}${(PROFILES[p] || {}).week_goal_next && new Date((PROFILES[p] || {}).week_goal_from) > new Date() ? ` · ab ${new Date(PROFILES[p].week_goal_from).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}: ${PROFILES[p].week_goal_next}` : ''}</span></span>${ICON.right}</span></button>
       ${bar}
@@ -7172,11 +7223,23 @@ function viewPlan() {
     ${dirty.length ? `<div style="height:56px"></div><div class="savebar"><span>${dirty.length > 1 ? `${dirty.length} Tage geändert` : `${dn(dirty[0])} geändert`}</span><button class="btn ghost" data-act="bdiscard">Verwerfen</button><button class="btn primary" data-act="bsave">Speichern</button></div>` : ''}`;
 }
 function markDirty() { builder.dirty[builder.day] = diffPlan(planOf(cfg.me, builder.kind)[builder.day] || EMPTY_DAY, builder.work[builder.day], false).length > 0; }
+// 3.11.2: neuer Tag für Kraft oder Cardio. Das Gerät klappt erst bei „Cardio“ auf.
+let DAYART = '', DAYDEV = '';
+function dayArt(v) {
+  const t = $('#dn-title'), s = $('#dn-short'), box = $('#dn-dev'); if (!t || !box) return;
+  const auto = /^Tag \d$/.test(t.value.trim()) || t.value.trim() === 'Cardio', n = PD(builder.work).length;
+  DAYART = v; box.hidden = v !== 'cardio';
+  document.querySelectorAll('#dayform [data-act="dn-art"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  if (auto) { t.value = v === 'cardio' ? 'Cardio' : 'Tag ' + n; s.value = v === 'cardio' ? 'CAR' : 'T' + n; }
+  $('#dn-err').hidden = true;
+}
+function dayDev(id) { DAYDEV = id; document.querySelectorAll('#dn-dev .pzpill').forEach(b => { const on = b.dataset.v === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); $('#dn-err').hidden = true; }
 // Neuer Tag: nächste freie Kennung, Name und Kürzel gleich im Stift-Dialog
 function addPlanDay() {
   const free = DAYS.find(x => !builder.work[x]); if (!free) return;
   const n = PD(builder.work).length + 1;
   builder.work[free] = { title: 'Tag ' + n, short: 'T' + n, exercises: [] };
+  DAYART = 'kraft'; DAYDEV = '';
   builder.day = free; builder.dirty[free] = true; dayEditSheet(true);
 }
 function dayEditSheet(isNew, askDel) {
@@ -7186,7 +7249,9 @@ function dayEditSheet(isNew, askDel) {
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><form class="sheet form tone-${DAY_TONE[d]}" id="dayform" role="dialog" aria-modal="true" aria-labelledby="rn-t" novalidate>
     <div class="rowbetween" style="align-items:center"><span class="eyebrow">${crew ? 'Crew-Plan' : 'Mein Plan'} · ${esc(w.short || DAY_SHORT[d])}</span><button class="iconbtn glass" type="button" data-act="mclose" aria-label="Schließen">${ICON.x}</button></div>
     <h2 id="rn-t" style="margin-top:-6px">${isNew ? 'Neuer Trainingstag' : 'Trainingstag umbenennen'}</h2>
+    ${isNew ? '<div class="seg" role="group" aria-label="Art"><button type="button" data-act="dn-art" data-v="kraft" aria-pressed="true">Kraft</button><button type="button" data-act="dn-art" data-v="cardio" aria-pressed="false">Cardio</button></div>' : ''}
     <div class="dayinputs"><label>Name<input class="inp" id="dn-title" value="${esc(w.title)}" maxlength="40"></label><label>Kürzel<input class="inp" id="dn-short" value="${esc(w.short || DAY_SHORT[d])}" maxlength="6" autocapitalize="characters"></label></div>
+    ${isNew ? `<div class="pzsec" id="dn-dev" hidden><span class="eyebrow">Gerät</span><div class="pzpills" role="group" aria-label="Gerät">${caDevs().map(L => `<button type="button" class="pzpill" data-act="dn-dev" data-v="${esc(L.id)}" aria-pressed="false">${esc(L.name)}</button>`).join('')}</div></div>` : ''}
     <span class="help">${crew ? (mates.length ? `Wird mit deiner Crew abgeglichen. ${mates.map(nm).join(', ')} ${mates.length === 1 ? 'bekommt' : 'bekommen'} die Änderung über die Glocke.` : 'Wird mit deiner Crew abgeglichen.') : 'Gilt nur für deinen Plan.'}</span>
     <div class="err" id="dn-err" hidden></div>
     ${askDel ? `<div class="confirm"><b>${esc(w.short)} wirklich löschen?</b><span class="small muted">${crew ? 'Deine Crew bekommt die Änderung über die Glocke. ' : ''}Deine Trainings an diesem Tag bleiben im Verlauf.</span>
@@ -7200,7 +7265,11 @@ function submitDayForm() {
   const err = m => { const e = $('#dn-err'); e.textContent = m; e.hidden = false; };
   if (!title) return err('Bitte gib dem Tag einen Namen.');
   if (!short) return err('Bitte gib ein Kürzel an, z. B. B&T.');
-  const w = builder.work[builder.day]; w.title = title.slice(0, 40); w.short = short.slice(0, 6);
+  const w = builder.work[builder.day], L = DAYART === 'cardio' && !w.exercises.length ? libGet(DAYDEV) : null;
+  if (DAYART === 'cardio' && !w.exercises.length && !L) return err('Wähle noch ein Gerät.');
+  if (L) w.exercises.push(exFromLib(L, { sets: 1 }));
+  DAYART = '';
+  w.title = title.slice(0, 40); w.short = short.slice(0, 6);
   closeModal(); markDirty(); savePlan(builder.day);
 }
 function deletePlanDay() {
@@ -7930,6 +7999,8 @@ const actions = {
     if (block && m) { await rpcDo('block_user', { other: m.from }); location.hash = '#chats'; } },
   'cm-jump': (t, e) => { e.stopPropagation(); const el = document.getElementById('cm-' + t.dataset.id); if (!el) { toast('Nachricht nicht mehr da'); return; } el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); el.getBoundingClientRect(); el.classList.add('flash'); },
   start: () => startTraining(false),
+  'ca-open': () => caSheet(),
+  'ca-start': t => startCardio(t.dataset.id),
   'start-normal': () => startTraining(true),
   'other-day': () => { otherDayAsk = true; render(); },
   'pause-open': () => pauseOpen(),
@@ -8097,7 +8168,9 @@ const actions = {
   bdiscard: () => { const b = builder, saved = planOf(cfg.me, b.kind); Object.keys(b.dirty).filter(d => b.dirty[d]).forEach(d => { if (saved[d]) b.work[d] = clone(saved[d]); else delete b.work[d]; b.dirty[d] = false; }); if (!b.work[b.day]) b.day = PD(b.work)[0]; render(); },
   pkind: t => { if (builderDirty() && builder.kind !== t.dataset.v) { toast('Speichere oder verwirf zuerst deine Änderungen.'); return; } planKind = t.dataset.v; render(); },
   'bday-add': () => addPlanDay(),
-  'bday-edit': () => dayEditSheet(false),
+  'bday-edit': () => { DAYART = ''; dayEditSheet(false); },
+  'dn-art': t => dayArt(t.dataset.v),
+  'dn-dev': t => dayDev(t.dataset.v),
   'bday-del': () => dayEditSheet(false, true),
   'bday-del-no': () => dayEditSheet(false),
   'bday-del-yes': () => deletePlanDay(),
@@ -8170,7 +8243,7 @@ const actions = {
   'note-report': t => reportNote(t.dataset.id),
   nfilt: t => { notesFilter3[t.dataset.k] = t.dataset.v; noteFocusEnd(); render(); },
   bsave: () => savePlan(),
-  'w-edit': t => { const w = st().workouts.find(x => x.id === t.dataset.id); if (!w || (w.person !== cfg.me && !LS.get('dev', false))) return; openEdit(w); },
+  'w-edit': t => { const w = wById(t.dataset.id); if (!w || (w.person !== cfg.me && !LS.get('dev', false))) return; openEdit(w); },
   'ed-addex': () => edPickForm('add'),
   'ed-rmex': t => { const i = +t.dataset.i; draft.items[i].ask = true; rerenderCard(i); },
   'ed-rmex-no': t => { const i = +t.dataset.i; draft.items[i].ask = false; rerenderCard(i); },
@@ -8197,7 +8270,7 @@ const actions = {
   'w-del': t => { wDelAsk = t.dataset.id; render(); },
   'w-del-no': () => { wDelAsk = null; render(); },
   'w-del-yes': t => {
-    const w = st().workouts.find(x => x.id === t.dataset.id); if (!w || w.person !== cfg.me) return;
+    const w = wById(t.dataset.id); if (!w || w.person !== cfg.me) return;
     addEvent('workout_edit', { ref: w.id, deleted: true }, `${dl(w.data.day)} vom ${fmtDate(w.ts)} gelöscht`);
     wDelAsk = null; toast('Training gelöscht'); navBack('verlauf');
   },
@@ -8581,6 +8654,14 @@ document.addEventListener('pointerup', ev => { if (view === 'spot') edPointerUp(
 document.addEventListener('pointercancel', ev => { if (view === 'spot') edPointerUp(ev); else if (view === 'spots' && SPOT.view) { SPOT.view.down = null; SPOT.view.paused = false; } });
 window.addEventListener('resize', () => { if (view === 'spot') layoutEditor(); });
 window.addEventListener('hashchange', () => { $('#modal').innerHTML = ''; render(); });
+// 3.11.2: Einstellungen öffnen auch dann, wenn die Seite zwischen Antippen und Loslassen neu gezeichnet wird (iOS verwirft den Tipp sonst)
+let GEAR_TAP = null;
+document.addEventListener('pointerdown', e => { const a = e.target.closest && e.target.closest('a[href="#einstellungen"]'); GEAR_TAP = a ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; }, true);
+document.addEventListener('pointercancel', () => { GEAR_TAP = null; }, true);
+document.addEventListener('pointerup', e => {
+  const g = GEAR_TAP; GEAR_TAP = null; if (!g || Date.now() - g.t > 700 || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 12) return;
+  setTimeout(() => { if (view === 'einstellungen') return; if (location.hash !== '#einstellungen') location.hash = '#einstellungen'; else render(); }, 120);
+}, true);
 
 /* ---------- Tabs ----------
    Tab-Wechsel ersetzen den Verlaufseintrag, statt einen neuen anzulegen. So hat die Zurück-Geste von iOS zwischen den Tabs
