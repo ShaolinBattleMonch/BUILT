@@ -20,6 +20,7 @@
     document.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>DEV BUILT</title><style>html,body{margin:0;height:100%;background:#1b1b1e;overflow:hidden}#fr{position:absolute;left:50%;top:50%;border:0;border-radius:44px;background:#000;box-shadow:0 0 0 1px #555,0 0 0 10px #000,0 0 0 11px #444}#ft{position:absolute;left:12px;top:10px;color:#a8a8a8;font:500 12px/1.4 ui-monospace,monospace}</style></head><body></body>';
     const f = document.createElement('iframe'), t = document.createElement('div');
     f.id = 'fr'; f.name = 'built-dev-frame'; f.allow = 'camera; clipboard-read; clipboard-write; web-share'; f.src = location.pathname + hash; f.title = 'DEV BUILT ' + n;
+    if (h < 700) f.style.borderRadius = '4px';   // iPhone SE: eckiger Bildschirm
     f.style.width = w + 'px'; f.style.height = h + 'px'; t.id = 'ft';
     const fit = () => { const k = Math.min(1, (innerWidth - 24) / w, (innerHeight - 24) / h); f.style.transform = `translate(-50%,-50%) scale(${k})`; t.innerHTML = `${n}<br>${w} × ${h}${k < 1 ? '<br>' + Math.round(k * 100) + ' %' : ''}`; t.hidden = innerWidth < w * k + 260; };
     document.body.append(t, f); fit(); addEventListener('resize', fit);

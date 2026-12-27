@@ -1058,7 +1058,7 @@ body:has(#chat-reply) .view.chat-view { padding-bottom: calc(var(--sab) + var(--
 .segs i.on { background: var(--fg); } .segs i.cur { background: rgba(255,255,255,.45); }
 .onb-body { flex: 1; display: flex; flex-direction: column; gap: 22px; padding-top: 24px; }
 .onb-body.center { align-items: center; justify-content: center; text-align: center; gap: 20px; padding-top: 0; }
-.onb-body h1.display { font-size: 34px; }
+.onb-body h1.display { font-size: min(34px, 8.7vw); } /* 3.11.5: lange Wörter passen auch auf schmale Handys */
 .onb-cta { display: flex; flex-direction: column; gap: 12px; padding: 16px 0 calc(var(--sab) + 24px); }
 .onb-cta p { margin: 0; text-align: center; font-size: 13px; color: var(--dim); }
 .onb-cta .btn { width: 100%; }
@@ -1506,8 +1506,8 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .aimb.on{background:var(--fg);color:#000;border-color:var(--fg)}
 .aimb.on .muted{color:rgba(0,0,0,.62)}
 .aimb.on .ai{background:#000;color:#fff;border-color:#000}
-.gchip{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.3);font:600 12px var(--mono);margin-bottom:-8px}
-.gchip svg{width:16px;height:16px}
+.aimtag{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.3);font:600 12px var(--mono);margin-bottom:-8px}
+.aimtag svg{width:16px;height:16px}
 .expq{display:grid;grid-template-columns:1fr 1fr;gap:8px}.expq .wzb{font:700 16px var(--body);height:56px}
 .lbq{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:0 0 -12px}
 .onb .row.tgl{padding:14px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.25);background:linear-gradient(180deg,var(--g1),var(--g2))}
@@ -1588,3 +1588,14 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .pstat .val { line-height: 1; white-space: nowrap; } .pstat .val small { margin-left: -4px; }
 .pstat .eyebrow { letter-spacing: .1em; }
 .pstat .sub { margin-top: 6px; font: 500 12px/1.3 var(--mono); color: var(--dim); white-space: nowrap; }
+/* 3.11.5: sehr schmale Handys (320, iPhone SE mit vergrößerter Anzeige) */
+@media (max-width: 340px) { .savebar .btn { padding: 0 11px; } .savebar { gap: 6px; padding-left: 14px; } .sgt b, .librow b { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; } }
+.inp:placeholder-shown { text-overflow: ellipsis; }
+/* 3.11.5: Satz-Zeile auf schmalen Handys, damit das Gewicht immer ganz lesbar ist */
+.sets.ca3 .field input { padding-left: 4px; padding-right: 2px; }
+@media (max-width: 385px) { .set, .cols { gap: 6px; } .field input, .field .wph, .field .wph b { font-size: 16px; } .field input { padding: 0 2px 0 4px; } .field span { padding-right: 7px; } .field .wph { right: 24px; } .addset { white-space: nowrap; } }
+@media (max-width: 340px) {
+  .sets:not(.time):not(.ca2):not(.ca3):not(.kt):not(.tr) .set, .sets:not(.time):not(.ca2):not(.ca3):not(.kt):not(.tr) .cols { grid-template-columns: 14px minmax(0, 1fr) 82px 44px; }
+  .check { width: 44px; } .field input.rt::placeholder { font-size: 12px; } .addset { font-size: 13px; }
+  .set .field input[data-f="w"] + span, .sets.ca3 .field input + span, .set .field input.rt + span { display: none; } .field .wph { right: 8px; }
+}

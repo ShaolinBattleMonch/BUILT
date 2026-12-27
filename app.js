@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.11.4';
+const APP_VERSION = '3.11.5';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -3807,7 +3807,7 @@ document.addEventListener('scroll', onScroll, { passive: true, capture: true });
 function setHeight() {
   let h = window.innerHeight;
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  if (standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) h = Math.max(h, matchMedia('(orientation: portrait)').matches ? screen.height : screen.width);
+  if (standalone && window.top === window && /iPhone|iPad|iPod/.test(navigator.userAgent)) h = Math.max(h, matchMedia('(orientation: portrait)').matches ? screen.height : screen.width);
   document.documentElement.style.setProperty('--H', h + 'px');
 }
 setHeight();
@@ -6431,7 +6431,7 @@ function pinPad() {
     <span class="small muted" style="max-width:300px">${VAULT.restore ? `Schlüssel passt. Lege jetzt den Code für dieses Handy fest${VAULT.restore.n ? `, danach ${VAULT.restore.n === 1 ? 'wird 1 Bild' : `werden ${VAULT.restore.n} Bilder`} geladen` : ''}.` : mode === 'set1' || mode === 'set2' ? 'Den Code brauchst du bei jedem Öffnen auf diesem Handy.' : 'Nur mit deinem Code lesbar. Niemand sonst sieht deine Bilder.'}</span></div>`;
 }
 function viewRecoveryKey() {
-  return `<div class="lock"><span class="ic glass">${ICON.key}</span><h1 class="display" style="font-size:26px">Dein Wiederherstellungs&shy;schlüssel</h1>
+  return `<div class="lock"><span class="ic glass">${ICON.key}</span><h1 class="display" style="font-size:min(26px,7vw)">Dein Wiederherstellungs&shy;schlüssel</h1>
     <span class="muted" style="max-width:330px">Damit holst du deine Bilder auf ein neues Handy. Speichere ihn jetzt an einem sicheren Ort, z. B. in Apple Passwörter oder einer gesperrten Notiz.</span>
     <div class="rkey mono" id="rk-show">${VAULT.showKey.split('-').map(g => `<span>${g}</span>`).join('')}</div>
     <button class="btn glass" data-act="rk-copy" style="min-width:200px">Kopieren</button>
@@ -6496,7 +6496,7 @@ function viewBodyweight() {
     <section class="card form">
       <b>Neuer Eintrag</b>
       <div class="grid2"><label>Gilt ab<input class="inp mono" type="date" id="bw-from" value="${todayStr()}" max="${todayStr()}"></label>
-        <label>Gewicht<span class="field"><input id="bw-in" inputmode="decimal" autocomplete="off" placeholder="z. B. 82,4" aria-label="Körpergewicht in kg"><span>kg</span></span></label></div>
+        <label>Gewicht<span class="field"><input id="bw-in" inputmode="decimal" autocomplete="off" placeholder="82,4" aria-label="Körpergewicht in kg"><span>kg</span></span></label></div>
       <button class="btn primary" data-act="bw-save">Eintragen</button>
       <span class="help">Ein älteres Datum korrigiert genau diesen Zeitraum. Trainings rechnen mit dem Wert, der an ihrem Tag galt. ${(PROFILES[cfg.me] || {}).share_weight ? 'Deine Buddys sehen dein Körpergewicht (Freigabe in den Einstellungen).' : 'Nur du siehst dein Körpergewicht. Freigeben kannst du es in den Einstellungen.'}</span>
     </section>
@@ -6835,7 +6835,7 @@ function viewBuddies() {
   const search = `<section class="card glass" style="gap:10px">
       <label for="bud-q" class="eyebrow">GymBuddy suchen</label>
       <div style="display:flex;gap:8px"><div style="flex:1;position:relative"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.6;display:flex;pointer-events:none">${ICON.search.replace('<svg ', '<svg width="18" height="18" ')}</span>
-        <input id="bud-q" class="inp mono srch" value="${esc(BUD.q)}" placeholder="ID eingeben, z. B. LN4K7QPA" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" style="padding-left:42px;letter-spacing:.08em;font-size:17px"></div>
+        <input id="bud-q" class="inp mono srch" value="${esc(BUD.q)}" placeholder="ID eingeben" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" style="padding-left:42px;letter-spacing:.08em;font-size:17px"></div>
         <a class="iconbtn glass" href="#scanner" aria-label="QR-Code scannen" style="width:52px;height:52px;border-radius:14px">${ICON.qr}</a></div>
       <div id="bud-res" style="display:flex;flex-direction:column;gap:10px">${budResultHTML()}</div>
     </section>`;
@@ -7398,7 +7398,7 @@ function viewLegal(k) {
       <h3>7. Kein Tracking</h3><p>Keine Werbung, keine fremden Analyse-Tools, keine Weitergabe an Dritte. Die Nutzungsstatistik ist freiwillig und pseudonym: Sie nutzt eine zufällige Kennung je Gerät, die nicht mit deinem Konto gespeichert wird, und enthält keine Namen und keine Inhalte.</p>
       <h3>8. Deine Rechte</h3><p>Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit (Export unter „Deine Daten“), Widerspruch und Widerruf von Einwilligungen. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Unabhängigen Landeszentrum für Datenschutz Schleswig-Holstein.</p>
       <h3>9. Auf deinem Gerät</h3><p>BUILT speichert deine Anmeldung, deine Einstellungen, deinen Verlauf und noch nicht gesendete Einträge im Speicher der App auf deinem Handy, damit sie auch offline funktioniert. Vault-Bilder liegen dort nur verschlüsselt. Das ist für die App technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG). Beim Abmelden werden Anmeldung und Verlauf vom Handy entfernt.</p><h3>10. Mindestalter</h3><p>BUILT ist erst ab 16 Jahren. Bei der Anmeldung bestätigst du dein Alter.</p>`],
-    nutzung: ['Nutzungsbedingungen', `<h3>Respekt</h3><p>Keine Beleidigungen, keine Hetze, keine verbotenen Symbole oder Kürzel, weder im Namen noch in Chats, Notizen oder Spots.</p>
+    nutzung: ['Nutzungs&shy;bedingungen', `<h3>Respekt</h3><p>Keine Beleidigungen, keine Hetze, keine verbotenen Symbole oder Kürzel, weder im Namen noch in Chats, Notizen oder Spots.</p>
       <h3>Melden und Sperren</h3><p>Gemeldete Inhalte werden geprüft. Wer gegen die Regeln verstößt, kann gesperrt werden.</p>
       <h3>Training</h3><p>BUILT ersetzt keine Trainer- oder ärztliche Beratung. Du trainierst auf eigene Verantwortung.</p>
       <h3>Konto</h3><p>Ab 16 Jahren. Ein Konto pro Person. Du kannst es jederzeit unter „Deine Daten“ löschen.</p>`],
@@ -7669,13 +7669,13 @@ function viewSetup() {
       <div class="aim" role="radiogroup" aria-label="Dein Ziel">${AIM_KEYS.map(k => `<button role="radio" aria-checked="${k === ONB.aim}" class="aimb${k === ONB.aim ? ' on' : ''}" data-act="onb-aim" data-v="${k}"><span class="ai">${AIM_ICON[k]}</span><span class="t"><b>${AIM_NAME[k]}</b><span class="small muted">${AIM_DESC[k]}</span></span></button>`).join('')}</div>${onbErr()}</div>
     <div class="onb-cta"><p>Du kannst dein Ziel jederzeit in den Einstellungen ändern.</p>${onbBtn('onb-go', 'Weiter', !AIM_KEYS.includes(ONB.aim)).replace('data-act="onb-go"', 'data-act="onb-go" data-v="exp"')}</div></div>`;
   if (s === 'exp') { const a = AIM_KEYS.includes(ONB.aim) ? ONB.aim : 'muskel';
-    return `<div class="onb">${onbHead('aim', 5)}<div class="onb-body"><span class="gchip">${AIM_ICON[a]}Ziel: ${AIM_NAME[a]}</span><h1 class="display">Deine Erfahrung</h1><p class="muted" style="margin:-8px 0 0">So finden wir in den ersten Trainings schneller ${AIM_FIND[a]}.</p>
+    return `<div class="onb">${onbHead('aim', 5)}<div class="onb-body"><span class="aimtag">${AIM_ICON[a]}Ziel: ${AIM_NAME[a]}</span><h1 class="display">Deine Erfahrung</h1><p class="muted" style="margin:-8px 0 0">So finden wir in den ersten Trainings schneller ${AIM_FIND[a]}.</p>
       <p class="lbq">Wie lange trainierst du schon?</p>
       <div class="expq" role="radiogroup" aria-label="Wie lange trainierst du schon?">${EXP_KEYS.map(k => `<button role="radio" aria-checked="${k === ONB.exp}" class="wzb${k === ONB.exp ? ' on' : ''}" data-act="onb-exp" data-v="${k}">${EXP_NAME[k]}</button>`).join('')}</div>
       ${ONB.exp && ONB.exp !== 'neu' ? `<label class="row tgl" style="cursor:pointer"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Ich steige nach einer Pause wieder ein</span><span class="small muted">${ONB.back ? 'Wir starten leichter und steigern schneller.' : 'Du trainierst gerade regelmäßig.'}</span></span><input type="checkbox" role="switch" data-onb="back" ${ONB.back ? 'checked' : ''}><i aria-hidden="true"></i></label>` : ''}${onbErr()}</div>
       <div class="onb-cta">${onbBtn('onb-expok', 'Weiter', !EXP_KEYS.includes(ONB.exp))}</div></div>`; }
   if (s === 'goal') return `<div class="onb">${onbHead('exp', 6)}<div class="onb-body">
-      <h1 class="display" style="font-size:40px">Dein<br>Wochenziel</h1>
+      <h1 class="display" style="font-size:min(40px,12vw)">Dein<br>Wochenziel</h1>
       <div class="onb-goal"><img src="flammen/flamme-hero-woche.webp" alt=""><p class="muted">Schaffst du <b style="color:var(--fg)">${ONB.goal === 1 ? '1 Training' : ONB.goal + ' Trainings'}</b> in einer Woche, gibt es die Wochenflamme. Du kannst dein Ziel jederzeit im Profil ändern.</p></div>
       <div class="wz" role="radiogroup" aria-label="Trainings pro Woche">${[1, 2, 3, 4, 5, 6].map(k => `<button role="radio" aria-checked="${k === ONB.goal}" class="wzb${k === ONB.goal ? ' on' : ''}" data-act="onb-goal" data-v="${k}">${k}</button>`).join('')}</div>${onbErr()}</div>
     <div class="onb-cta">${onbBtn('onb-goalok', 'Weiter')}</div></div>`;
