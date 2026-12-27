@@ -342,6 +342,8 @@
         <div class="dv-head"><div><div class="dv-eyebrow">DEV BUILT · Testleiste</div><div class="dv-date">${fmtD(Date.now())}${daysOff ? ` <span>· +${daysOff} ${daysOff === 1 ? 'Tag' : 'Tage'}</span>` : ''}</div></div><button class="dv-x" data-dv="toggle" aria-label="Schließen">×</button></div>
         <div class="dv-lab">Person · Blick in das Konto</div>
         <div class="dv-people">${PERSONS.map(p => `<button class="dv-p${p.id === ME ? ' on' : ''}" data-dv="who" data-id="${p.id}" style="--t:${TONE[p.tone]}"><i>${p.name[0]}</i><b>${p.name}</b><small>${p.note}</small></button>`).join('')}</div>
+        <div class="dv-lab">Bildschirmgröße</div>
+        <div class="dv-grid2 dv-size"><button data-dv="size" data-v="" aria-pressed="${!DEV.size}">Dieses Gerät<small>${DEV.size ? 'ohne Rahmen' : `${innerWidth} × ${innerHeight}`}</small></button>${Object.entries(DEV.SIZES).map(([k, z]) => `<button data-dv="size" data-v="${k}" aria-pressed="${DEV.size === k}">${z[0]}<small>${z[1]} × ${z[2]}</small></button>`).join('')}</div>
         <div class="dv-lab">Crew</div>
         <button class="dv-row" data-dv="crew"><span>${me.name} ist in der Test-Crew</span><span class="dv-sw${inCrew ? ' on' : ''}"><i></i></span></button>
         <div class="dv-lab">Zeit vorspulen</div>
@@ -371,6 +373,13 @@
       if (draft) saveDraft();
       ['events', 'lastSeq', 'people.full'].forEach(k => localStorage.removeItem('hb.' + k));
       DEV.raw.set('dev.who', id); location.reload(); return;
+    }
+    if (a === 'size') {
+      if (b.dataset.v === DEV.size) return;
+      if (draft) saveDraft();
+      busy = true; if (b.dataset.v) DEV.raw.set('dev.size', b.dataset.v); else DEV.raw.rem('dev.size');
+      await DEV.loaded; await DEV.saveNow();
+      window.top.location.hash = location.hash; window.top.location.reload(); return;
     }
     if (a === 'reset') {
       if (ask !== 'reset') { ask = 'reset'; draw(); return; }

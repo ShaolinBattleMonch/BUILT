@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.11.3';
+const APP_VERSION = '3.11.4';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -1351,9 +1351,10 @@ function planCa(x, h, n) {
   const mk = (t, kind, hint, vals = {}) => ({ kind, hint, base: null, tt: t, sets: Array.from({ length: n }, () => ({ w: null, mk: '', lab: '', r: t, ...vals })) });
   const evalOf = z => z.sets.filter(q => int(q.r) > 0);
   if (!h.length || !evalOf(h[h.length - 1]).length) return mk(x.min, 'new', `Erstes Mal: ${x.min} Min. in einem Tempo, bei dem du dich noch unterhalten kannst.`);
-  const last = h[h.length - 1], ls = evalOf(last), q0 = ls[0];
+  // 3.11.4: maßgeblich ist der längste Durchgang. Ein kurzer Durchgang zum Einrollen davor gibt weder Stufe noch Bewertung vor.
+  const last = h[h.length - 1], ls = evalOf(last), q0 = ls.reduce((a, q) => (int(q.r) > int(a.r) ? q : a));
   const T = Math.max(...ls.map(q => int(q.r))), vals = { v: q0.v || '', u: q0.u || '' };
-  const f = setFeel(last, 0), easy = f === 'a4' || f === 'locker';
+  const f = setFeel(last, last.sets.indexOf(q0)), easy = f === 'a4' || f === 'locker';
   const wk = Date.now() - 7 * 864e5, older = h.filter(z => new Date(z.ts) < wk).pop();
   const ref = older ? Math.max(...evalOf(older).map(q => int(q.r)), 1) : Math.max(...evalOf(h[0]).map(q => int(q.r)), 1);
   if (rmOf(last, 'schmerz')) return mk(T, 'hold', `Letztes Mal Schmerzen angegeben. Heute wieder ${T} Min., ruhig angehen.`, vals);
@@ -4191,7 +4192,7 @@ function noteInput(it, i) {
 /* 3.10: Aufwärmen (Abschnitt 5, Designs TR-46 bis TR-49). 5–8 Min. locker auf einem Cardio-Gerät, passend zu den Muskeln des Tages:
    Oberkörper Rudergerät, Beine Fahrrad-Ergometer, gemischt Crosstrainer. Persönlich tauschbar, zählt nicht ins Volumen, überspringbar.
    Allgemeines Aufwärmen verbessert die Leistung meist (Fradkin et al. 2010); der spezifische Aufwärmsatz (60 % × 6) bleibt (Ribeiro et al. 2020). */
-const WU_DEV = { row: 'Rudergerät', cross: 'Crosstrainer', rad: 'Fahrrad-Ergometer', step: 'Stepper', lauf: 'Laufband mit Steigung' };
+const WU_DEV = { row: 'Rudergerät', cross: 'Crosstrainer', rad: 'Fahrrad-Ergometer', step: 'Stepper', flach: 'Laufband', lauf: 'Laufband mit Steigung' };   // 3.11.4: ohne Steigung bzw. mit Eingabe (wu.inc). Nie Teil der Cardio-Steigerung
 const WU_LEGS = new Set(['Quadrizeps', 'Beinbeuger', 'Gesäß', 'Seitliches Gesäß', 'Adduktoren', 'Waden', 'Schienbein', 'Hüftbeuger']);
 function wuDev(day, items) {
   const own = LS.get('wu.dev', {})[day]; if (WU_DEV[own]) return own;
@@ -4199,13 +4200,14 @@ function wuDev(day, items) {
   items.forEach(it => { const m = it.ex.muscles || libMuscles(it.ex.id, it.ex.name) || { p: [] }; (m.p || []).forEach(k => { const g = HUB_OF[k]; if (!g || g === 'Gerader Bauch' || g === 'Schräge Bauchmuskeln') return; if (WU_LEGS.has(g)) legs++; else up++; }); });
   return legs > up * 2 ? 'rad' : up > legs * 2 ? 'row' : 'cross';
 }
+function wuInc() { const el = $('#wu-inc'); if (!el || !draft || !draft.wu) return; const n = Math.min(30, Math.max(0, num(el.value) || 0)); draft.wu.inc = n ? fmtN(n) : ''; LS.set('wu.inc', draft.wu.inc); }
 function wuCard() {
-  const w = draft && !draft.edit && draft.wu; if (!w || w.skip) return '';
+  const w = draft && !draft.edit && draft.wu; if (!w || w.skip) return ''; const inc = w.dev === 'lauf';
   return `<article class="ex glass wucard ${w.done ? 'done' : ''}" data-card="wu">
     <div class="ex-head"><div class="nm"><h3>Aufwärmen</h3><span class="tgt gsub">${WU_DEV[w.dev]}</span><span class="tgt">5–8 Min. · locker</span></div></div>
     ${w.done ? '' : '<div class="exhint" style="color:var(--dim);font-weight:400">Locker, du kannst dich dabei noch unterhalten. Zählt nicht zu deinen Sätzen.</div>'}
-    <div class="sets time"><div class="cols"><span></span><span class="r">Zeit</span><span></span></div>
-      <div class="set ${w.done ? 'ok' : ''}"><span class="n"></span><label class="field"><input id="wu-min" inputmode="decimal" autocomplete="off" aria-label="Aufwärmen in Minuten" value="${esc(w.min)}" placeholder="6:00"><span>min</span></label>
+    <div class="sets ${inc ? 'ca2' : 'time'}"><div class="cols"><span></span><span class="r">Zeit</span>${inc ? '<span class="r">Steigung</span>' : ''}<span></span></div>
+      <div class="set ${w.done ? 'ok' : ''}"><span class="n"></span><label class="field"><input id="wu-min" inputmode="decimal" autocomplete="off" aria-label="Aufwärmen in Minuten" value="${esc(w.min)}" placeholder="6:00"><span>min</span></label>${inc ? `<label class="field"><input id="wu-inc" inputmode="decimal" autocomplete="off" aria-label="Steigung in Prozent" value="${esc(w.inc != null ? w.inc : LS.get('wu.inc', ''))}" placeholder="–"><span>%</span></label>` : ''}
       <button class="check" data-act="wu-done" aria-label="Aufwärmen erledigt" aria-pressed="${w.done}">${ICON.check}</button></div></div>
     ${w.done ? '' : `<div class="wulinks"><button class="lnk" data-act="wu-dev">${ICON.swap}Gerät tauschen</button><button class="lnk" data-act="wu-skip">Überspringen</button></div>`}
   </article>`;
@@ -4609,8 +4611,8 @@ function tmrTick() {
   }
   const inp = document.getElementById(`${TIMER.f}-${TIMER.i}-${TIMER.j}`); if (inp) inp.value = fmtClock(show);
   const fld = document.getElementById(`tf-${TIMER.i}-${TIMER.j}`); if (fld) fld.style.setProperty('--p', pc);
-  const b = $('#tmr-t'); if (b) b.textContent = fmtClock(show);
-  const pr = $('#tmr-p'); if (pr) pr.style.width = pc;
+  const b = $('#tmr-t'); if (b && b.textContent !== fmtClock(show)) b.textContent = fmtClock(show);
+  const pr = $('#tmr-p'); if (pr) pr.style.setProperty('--p', pc);
   if (!TIMER.paused) tmrTO = setTimeout(tmrTick, 200);
 }
 function timerBar() {
@@ -4621,7 +4623,7 @@ function timerBar() {
     ${pz ? `<button class="tb" data-act="tmr-x" aria-label="Timer verwerfen, der Satz bleibt leer">${ICON.x}</button>` : ''}
     <button class="tb" data-act="tmr-stop" aria-label="Stoppen und gelaufene Zeit eintragen">${ICON.stop}</button>
     <button class="tb main" data-act="tmr-pause" aria-label="${pz ? 'Fortsetzen' : 'Pausieren'}">${pz ? ICON.play : ICON.pause}</button>
-    <i class="prog" id="tmr-p" style="width:${Math.round((1 - left / TIMER.total) * 100)}%"></i></div>`;
+    <i class="prog noglow" id="tmr-p" style="--p:${Math.round((1 - left / TIMER.total) * 100)}%"></i></div>`;
 }
 function tmrBar() { const el = $('#tmrbar'); if (el) el.outerHTML = timerBar(); }
 function rerenderCard(i) {
@@ -4720,7 +4722,7 @@ function finishTraining() {
   endPauseToday();
   // 3.11.1: über Mitternacht zählt der Tag, an dem das Training begann (bis 8 Stunden)
   const sd = new Date(draft.start), late = dateKey(sd) !== todayStr() && Date.now() - sd < 8 * 36e5, ts = late ? new Date(new Date(sd).setHours(23, 59, 59, 0)).toISOString() : '';
-  const e = addEvent('workout', { day: draft.day, plan: k, aim: aimOf(), warmup: draft.wu ? { dev: draft.wu.dev, done: !!draft.wu.done, min: str(draft.wu.min, 6) } : null, date: late ? dateKey(sd) : todayStr(), short: draft.short || dl(draft.day, null, k), ...(draft.extra && entries.every(en => en.type === 'ca') ? { extra: true } : {}), title: draft.title, start: draft.start, end, deload: !!draft.deload, deloadSkipped: !!draft.deloadSkipped, swaps, entries, pn: plan, out: draft.items.filter(it => !it.sets.length && it.rm && it.rm.length).map(it => ({ exId: it.ex.id, name: it.ex.name, rm: it.rm.slice() })) }, summary + (n < plan ? ` · abgebrochen (${n} von ${plan} Sätzen)` : ''), { ts });
+  const e = addEvent('workout', { day: draft.day, plan: k, aim: aimOf(), warmup: draft.wu ? { dev: draft.wu.dev, done: !!draft.wu.done, min: str(draft.wu.min, 6), ...(draft.wu.dev === 'lauf' && num(draft.wu.inc) > 0 ? { inc: num(draft.wu.inc) } : {}) } : null, date: late ? dateKey(sd) : todayStr(), short: draft.short || dl(draft.day, null, k), ...(draft.extra && entries.every(en => en.type === 'ca') ? { extra: true } : {}), title: draft.title, start: draft.start, end, deload: !!draft.deload, deloadSkipped: !!draft.deloadSkipped, swaps, entries, pn: plan, out: draft.items.filter(it => !it.sets.length && it.rm && it.rm.length).map(it => ({ exId: it.ex.id, name: it.ex.name, rm: it.rm.slice() })) }, summary + (n < plan ? ` · abgebrochen (${n} von ${plan} Sätzen)` : ''), { ts });
   // Notizen aus dem Training: privat und (im Crew-Plan) für die Crew
   draft.items.forEach(it => {
     const base = { plan: k, exId: it.ex.id, day: draft.day, workoutId: e.id, ts: end };
@@ -5339,42 +5341,28 @@ const hubMin = () => hubSet().min, hubGoal = g => hubSet().goal[HUB_SMALL.has(g)
 const HUB_C = { c: TONE_HEX.c, y: TONE_HEX.y, m: TONE_HEX.m, g: MUS_BASE };
 const HUB_LBL = { c: 'Läuft', y: 'Auffällig', m: 'Handeln', g: 'Nicht trainiert', n: 'Zu wenig Daten' };
 const AKKU_C = ['#ff4d3d', '#fff200', '#3fd16b'];
-let hubLg = null;   // 3.9.8: Legende antippen → erst alle Muskeln der Farbe auf dieser Seite, dann einzeln der Reihe nach
-const hubSide = g => ({ f: HUB_GR[g].some(k => FRONT_IDS.has(k)), b: HUB_GR[g].some(k => BACK_IDS.has(k)) });
+let hubLg = null;   // 3.9.8: Legende antippen → erst alle Muskeln der Farbe, dann einzeln der Reihe nach
 function hubBlink(gs) {
   const set = new Set(gs);
   document.querySelectorAll('#hub .hubfig [data-m]').forEach(el => { el.classList.remove('blink'); if (set.has(HUB_OF[el.dataset.m])) { void el.getBoundingClientRect(); el.classList.add('blink'); } });
 }
-// 3.9.8: Drehen tauscht nur die Figur (vorher wurde die ganze Karte neu gebaut; auf dem iPhone klemmte danach das Scrollen)
-function hubSwap() {
-  const h = $('#hub'); if (!h) return;
-  const st_ = h.querySelector('.hubzs'), fig = h.querySelector('.hubfig'), b = h.querySelector('[data-act="hub-flip"]');
-  if (st_) { const z = zsState(st_); z.sc = 1; z.tx = z.ty = 0; z.g = null; st_.classList.remove('zoomed'); }
-  if (fig) fig.innerHTML = hubFig(hubView);
-  if (b) b.setAttribute('aria-label', hubView === 'front' ? 'Rückseite zeigen' : 'Vorderseite zeigen');
-  if (!hubLg) { h.querySelectorAll('.lgb.on').forEach(x => x.classList.remove('on')); const c = $('#hubcap'); if (c) c.textContent = 'Farbe oder Muskel antippen · 2 Finger zoomen'; }
-}
+// 3.11.4: Vorne und hinten stehen nebeneinander, deshalb blinken alle Muskeln der Farbe gleichzeitig (Manu 27.12.)
 function hubLegend(k) {
-  const { G } = hubData(), on = g => hubView === 'front' ? hubSide(g).f : hubSide(g).b;
-  const gs = Object.keys(G).filter(g => G[g].st === k).sort((a, b) => (hubSide(b).f - hubSide(a).f));
+  const { G } = hubData(), gs = Object.keys(G).filter(g => G[g].st === k);
   if (!gs.length) return;
   let pick, cap;
   if (!hubLg || hubLg.k !== k) {
-    if (!gs.some(on)) hubView = hubView === 'front' ? 'back' : 'front';
-    pick = gs.filter(on); hubLg = { k, i: -1 };
-    cap = `${HUB_LBL[k]}: ${pick.length} ${hubView === 'front' ? 'vorne' : 'hinten'}${gs.length > pick.length ? ` · ${gs.length - pick.length} ${hubView === 'front' ? 'hinten' : 'vorne'}` : ''} · weiter tippen für einzeln`;
+    pick = gs; hubLg = { k, i: -1 };
+    cap = `${HUB_LBL[k]}: ${gs.length} ${gs.length === 1 ? 'Muskel' : 'Muskeln'}${gs.length > 1 ? ' · weiter tippen für einzeln' : ''}`;
   } else {
     hubLg.i = (hubLg.i + 1) % gs.length; const g = gs[hubLg.i];
-    if (!on(g)) hubView = hubView === 'front' ? 'back' : 'front';
     pick = [g]; cap = `${g} · ${hubLg.i + 1} von ${gs.length} · Muskel antippen für Details`;
   }
   hubLg.cap = cap;
-  const h = $('#hub'), flip = h && h.querySelector('[data-act="hub-flip"]') && h.querySelector('.hubfig svg') && (h.querySelector('.hubfig svg').getAttribute('aria-label') === 'Vorderseite') !== (hubView === 'front');
-  if (h && flip) hubSwap();
+  const h = $('#hub');
   if (h) { h.querySelectorAll('.lgb').forEach(b => b.classList.toggle('on', b.dataset.k === k)); const c = $('#hubcap'); if (c) c.textContent = cap; }
   hubBlink(pick);
 }
-let hubView = 'front';
 const hubSince = days => Date.now() - days * 864e5;
 const hubDone = en => (en.type === 'ca' ? [] : en.sets.filter(s => int(s.r) > 0));   // 3.11: Cardio zählt nicht als Satz je Muskel
 function hubData() {
@@ -5864,7 +5852,7 @@ function hubMus(g) {
     Object.entries(all).forEach(([k, o]) => { if (k !== '_ex' && o && o.steps) o.steps.forEach(x => { if (x.done && !x.locked && (x.kind === 'gear' || x.kind === 'replace')) { x.locked = true; todo.push({ ...x, tsFrom: o.ts }); } }); });
     if (todo.length) { hubDoneSave(all); todo.forEach(x => hubLockSwap(x)); } }
   const { G } = hubData(), o = G[g], s = o.st, p = cfg.me, goal = hubGoal(g), col = s === 'g' || s === 'n' ? '#8a8a92' : HUB_C[s];
-  const view = BODY.front.some(([k]) => HUB_OF[k] === g) && (hubView === 'front' || !BODY.back.some(([k]) => HUB_OF[k] === g)) ? 'front' : 'back';
+  const view = BODY.front.some(([k]) => HUB_OF[k] === g) ? 'front' : 'back';
   const exs = Object.values(o.ex).sort((a, b) => b.role - a.role || b.n - a.n);
   const daysTxt = e => [...e.days].map(d => esc(dl(d, p))).join(', ');
   const rows = exs.map(e => { const sp = hubSpark(p, e.id); return `<div class="ex"><span>${esc(e.name)}<small>${e.role === 1 ? 'Hauptmuskel' : 'Hilfsmuskel, zählt halb'} · ${e.n} ${e.n === 1 ? 'Satz' : 'Sätze'} an ${daysTxt(e)}</small></span><span style="color:${col}">${sp.svg}</span><span class="pc" style="color:${col}">${sp.pc}</span></div>`; }).join('');
@@ -6387,8 +6375,7 @@ function viewProfile(p) {
   const since = s.first[p];
   const meta = `${since ? 'Trainiert seit ' + new Date(since).toLocaleDateString('de-DE') : 'Noch keine Einträge'}`;
   // 3.10: eigenes Profil „Seit … · [Icon] Ziel ›“, Tippen öffnet die Einstellungen; „als Nächstes“ steht im Trainer auf Start
-  const chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  const ownMeta = `<div class="pmeta"><span class="mono muted small">${since ? 'Seit ' + new Date(since).toLocaleDateString('de-DE') : 'Noch keine Einträge'}</span><a class="pgoal" href="#einstellungen" aria-label="Ziel ändern">${AIM_ICON[aimOf(p)]}${AIM_NAME[aimOf(p)]}${chev}</a></div>`;
+  const ownMeta = `<div class="pmeta"><span class="mono muted small">${since ? 'Seit ' + new Date(since).toLocaleDateString('de-DE') : 'Noch keine Einträge'}</span><a class="tgoal" href="#einstellungen" aria-label="Ziel: ${AIM_NAME[aimOf(p)]}, ändern">${AIM_ICON[aimOf(p)]}</a></div>`;
   const bid = (PROFILES[p] || {}).buddy_id;
   const idLine = own && bid ? `<button data-act="acct-copy" style="background:none;border:0;color:#fff;padding:2px 0;display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:-4px" aria-label="Buddy-ID ${esc(bid)} kopieren"><span class="mono" style="font-size:16px;font-weight:700;letter-spacing:.08em">#${esc(bid)}</span>${ICON.copy.replace(/18/g, '16')}</button>` : '';
   const goal = weekGoal(p), wkN = ws.filter(w => weekOf(w.ts) === weekOf(Date.now())).length, pzD = own ? pauseDaysInWeek(p, weekOf(Date.now())) : 0, eGoal = own ? effGoal(p, weekOf(Date.now())) : goal;
@@ -7433,12 +7420,7 @@ function emptyDevices() {
   ['crew', 'mine'].forEach(k => { try { const pl = planOf(cfg.me, k); pdays(cfg.me, k).forEach(d => ((pl[d] || {}).exercises || []).forEach(x => { if (!usesEmpty(x)) return; const key = emptyKey(x); if (!m.has(key)) m.set(key, { key, name: key === '_smith' ? 'Smith-Maschine' : x.name, x }); })); } catch (e) {} });
   return [...m.values()].sort((a, b) => (a.key === '_smith' ? -1 : b.key === '_smith' ? 1 : 0));
 }
-// 3.9.9.5: Kurzinfo für die Zeile „Mein Studio“ in den Einstellungen (Manu: kg/lb · Scheiben · Leergewichte)
-function studioLine() {
-  const u = unitAll(), n = myPlates(u).length, ev = emptyDevices(), open = ev.filter(dv => { const e = emptyOf(dv.key); return !(e && e.kg != null); }).length;
-  const lw = ev.length ? (open ? `${open} Leergewicht${open === 1 ? '' : 'e'} offen` : `${ev.length} Leergewicht${ev.length === 1 ? '' : 'e'}`) : '';
-  return `${u} · ${n} Scheiben${lw ? ' · ' + lw : ''}`;
-}
+// 3.11.4: Zeile „Mein Studio“ in den Einstellungen ohne Anzahl (Manu 27.12.); offene Leergewichte zeigt der Punkt
 const studioOpen = () => emptyDevices().some(dv => { const e = emptyOf(dv.key); return !(e && e.kg != null); });
 function gearSettings() {
   const u = unitAll(), s = st(), own = s.plates[cfg.me], pi = platesInfo(), pset = myPlates(u);
@@ -7471,7 +7453,7 @@ function viewSettings() {
     <div class="secl">Profil</div>
     <div class="rows glass"><label class="row" style="min-height:72px">${avatar(cfg.me, 46)}<span style="display:flex;flex-direction:column"><b>${nm(cfg.me)}</b><span class="small muted">Profilbild sehen deine Buddies</span></span><span class="v" style="color:var(--fg);font-family:var(--body);font-weight:600;flex:none">Ändern</span><input type="file" id="av-file2" accept="image/*" hidden></label>
       <button class="row" data-act="kurz-open">Kürzel im Kalender<span class="v">${esc(kurzMap()[cfg.me] || '–')}${(PROFILES[cfg.me] || {}).kurz ? '' : ' · automatisch'}</span></button><button class="row" data-act="aim-open">Ziel<span class="v">${AIM_NAME[aimOf()]} ›</span></button>${expOf() ? `<div class="row">Erfahrung<span class="v">${EXP_NAME[expOf()]}</span></div>` : ''}
-      <a class="row" href="#studio"><span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="display:flex;align-items:center;gap:8px">Mein Studio${studioOpen() ? '<i aria-label="Leergewicht offen" style="width:7px;height:7px;border-radius:50%;background:var(--m);flex:none"></i>' : ''}</span><span class="small muted">${studioLine()}</span></span><span class="v" style="margin-left:auto">›</span></a></div>
+      <a class="row" href="#studio"><span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="display:flex;align-items:center;gap:8px">Mein Studio${studioOpen() ? '<i aria-label="Leergewicht offen" style="width:7px;height:7px;border-radius:50%;background:var(--m);flex:none"></i>' : ''}</span><span class="small muted">Gewichte, Scheiben</span></span><span class="v" style="margin-left:auto">›</span></a></div>
     <div class="secl">Vault</div>
     <div class="rows glass">
       ${hasVault ? `<button class="row" data-act="v-change">Vault-Code ändern<span class="v">• • • •</span></button>
@@ -8069,7 +8051,7 @@ const actions = {
     propagateDown(i, j);
     saveDraft(); rerenderCard(i);
   },
-  'wu-done': () => { const w = draft.wu; const v = ($('#wu-min') || {}).value; if (v != null) w.min = String(v).slice(0, 6); w.done = !w.done; if (w.done && !w.min) w.min = '6:00'; saveDraft(); render(); },
+  'wu-done': () => { const w = draft.wu; const v = ($('#wu-min') || {}).value; if (v != null) w.min = String(v).slice(0, 6); wuInc(); w.done = !w.done; if (w.done && !w.min) w.min = '6:00'; saveDraft(); render(); },
   'wu-dev': () => sheet(`<h2>Aufwärm-Gerät</h2><p class="muted" style="margin:-6px 0 0">Gilt für diesen Trainingstag, nur für dich.</p><div class="rows glass">${Object.entries(WU_DEV).map(([k, v]) => `<button class="row" data-act="wu-devpick" data-v="${k}">${v}<span class="v">${k === draft.wu.dev ? ICON.check : ''}</span></button>`).join('')}</div><button class="btn ghost" data-act="mclose">Abbrechen</button>`),
   'wu-devpick': t => { const k = t.dataset.v; if (!WU_DEV[k]) return; draft.wu.dev = k; const m = LS.get('wu.dev', {}); m[draft.day] = k; LS.set('wu.dev', m); closeModal(); saveDraft(); render(); },
   'wu-skip': () => sheet(`<span class="eyebrow">Aufwärmen</span><h2>Aufwärmen überspringen?</h2><p class="muted" style="margin:-6px 0 0">5–8 Minuten locker machen Muskeln und Gelenke warm. Du bist in den ersten Sätzen kräftiger und beweglicher, und das Risiko für Zerrungen sinkt.</p><div class="btnrow"><button class="btn ghost" data-act="wu-skipok">Überspringen</button><button class="btn primary" data-act="mclose">Aufwärmen</button></div>`),
@@ -8329,7 +8311,6 @@ const actions = {
   'hub-mus': t => hubMus(t.dataset.g),
   'hub-more': () => { hubAllOpen = !hubAllOpen; render(); },
   'hub-apply': () => hubApplyPlan(),
-  'hub-flip': () => { hubView = hubView === 'front' ? 'back' : 'front'; hubLg = null; hubSwap(); },
   'hub-plan': () => { closeModal(); location.hash = '#plan'; },
   'hub-go': t => { const sp = HUB_STEPS[+t.dataset.n]; if (sp) hubGo(sp); },
   'hub-all': () => { const sp = HUB_STEPS[0]; if (sp && sp.hub) hubApplyAll(sp.hub.g); },
@@ -8607,6 +8588,7 @@ document.addEventListener('input', e => {
     }
   }
   if (t.id === 'sp-size' && SPOT.ed) { SPOT.ed.textSize = +t.value; layoutEditor(); return; }
+  if (t.id === 'wu-min' || t.id === 'wu-inc') { if (draft && draft.wu) { if (t.id === 'wu-inc') draft.wu.inc = t.value.slice(0, 5); else draft.wu.min = t.value.slice(0, 6); saveDraft(); } return; }
   if (view === 'bearbeiten' && edraft && (t.dataset.f || t.dataset.note != null)) { withEd(() => draftInput(t)); return; }
   if (t.id === 'pk-q' && PK) { PK.q = t.value; PK.sel = ''; renderPick(); return; }
   if (t.id === 'lf-name') { libSim(); lfCheck(); return; }

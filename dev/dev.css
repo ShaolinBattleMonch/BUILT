@@ -37,3 +37,4 @@ button em { display: block; margin-top: 4px; font: 600 12px var(--body); font-st
 .dv-veil { position: fixed; inset: 0; z-index: 9500; background: #000; display: grid; place-items: center; color: #fff; }
 .dv-veil div { display: flex; flex-direction: column; align-items: center; gap: 10px; font: 500 14px var(--body); color: #a8a8a8; }
 .dv-veil b { font: 700 28px "Unbounded", sans-serif; color: #fff; letter-spacing: .02em; }
+.dv-size button[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; } .dv-size button[aria-pressed="true"] small { color: #555; }

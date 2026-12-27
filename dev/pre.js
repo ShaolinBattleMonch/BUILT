@@ -7,6 +7,26 @@
   const SP = Storage.prototype, _get = SP.getItem, _set = SP.setItem, _rem = SP.removeItem;
   const rget = k => _get.call(RLS, k), rset = (k, v) => _set.call(RLS, k, v), rrem = k => _rem.call(RLS, k);
 
+  // ---------- 3.11.4: Bildschirmgröße (CSS-Punkte, oben/unten = geschützter Rand). Die App läuft dann in einem Rahmen genau dieser Größe. ----------
+  const SIZES = {
+    se: ['iPhone SE', 375, 667, 20, 0], mini: ['iPhone 13 mini', 375, 812, 50, 34], e17: ['iPhone 17e, 14', 390, 844, 47, 34], i16: ['iPhone 16, 15', 393, 852, 59, 34],
+    pro: ['iPhone 18 Pro, 17', 402, 874, 62, 34], air: ['iPhone Air', 420, 912, 68, 34], plus: ['iPhone 16 Plus', 430, 932, 59, 34], max: ['iPhone 18 Pro Max', 440, 956, 62, 34],
+    a360: ['Android klein', 360, 800, 24, 16], a412: ['Android groß', 412, 915, 24, 16]
+  };
+  const size = SIZES[rget('dev.size')] ? rget('dev.size') : '', framed = window.top !== window && window.name === 'built-dev-frame';
+  if (size && !framed) {
+    const [n, w, h] = SIZES[size], hash = location.hash;
+    window.stop();   // die App startet nur im Rahmen, nicht doppelt
+    document.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>DEV BUILT</title><style>html,body{margin:0;height:100%;background:#1b1b1e;overflow:hidden}#fr{position:absolute;left:50%;top:50%;border:0;border-radius:44px;background:#000;box-shadow:0 0 0 1px #555,0 0 0 10px #000,0 0 0 11px #444}#ft{position:absolute;left:12px;top:10px;color:#a8a8a8;font:500 12px/1.4 ui-monospace,monospace}</style></head><body></body>';
+    const f = document.createElement('iframe'), t = document.createElement('div');
+    f.id = 'fr'; f.name = 'built-dev-frame'; f.allow = 'camera; clipboard-read; clipboard-write; web-share'; f.src = location.pathname + hash; f.title = 'DEV BUILT ' + n;
+    f.style.width = w + 'px'; f.style.height = h + 'px'; t.id = 'ft';
+    const fit = () => { const k = Math.min(1, (innerWidth - 24) / w, (innerHeight - 24) / h); f.style.transform = `translate(-50%,-50%) scale(${k})`; t.innerHTML = `${n}<br>${w} × ${h}${k < 1 ? '<br>' + Math.round(k * 100) + ' %' : ''}`; t.hidden = innerWidth < w * k + 260; };
+    document.body.append(t, f); fit(); addEventListener('resize', fit);
+    throw new Error('DEV: App läuft im Rahmen');
+  }
+  if (framed && size) { const z = SIZES[size], r = document.documentElement.style; r.setProperty('--sat', z[3] + 'px'); r.setProperty('--sab', z[4] + 'px'); }
+
   // ---------- Personen ----------
   const pid = n => `de000000-0000-4000-8000-00000000000${n}`;
   const PERSONS = [
@@ -220,7 +240,7 @@
   }
   window.supabase = { createClient };
 
-  window.DEV = {
+  window.DEV = { SIZES, size: framed ? size : '',
     PERSONS, CREW_ID, byId, me: who, PFX, RD,
     get DB() { return DB; }, loaded, save, saveNow, hooks, open: () => openGate(), gate,
     clock: { now, off, setOff: ms => rset('dev.off', String(ms)), fix: t => { fixed = t; }, unfix: () => { fixed = null; } },
