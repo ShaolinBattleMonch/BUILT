@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.11.5';
+const APP_VERSION = '3.11.6';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -4472,9 +4472,9 @@ let TIMER = null, tmrTO = 0, audioCtx = null;
    nach „Limit“ +30 s (Schoenfeld et al. 2016, Grgic et al. 2017: längere Pausen bei schweren Mehrgelenkübungen). */
 const REST_HEAVY = new Set(['kniebeugen', 'frontkniebeugen', 'kreuzheben', 'rdl', 'bankdruecken', 'kh-bankdruecken', 'lh-schraegbank', 'enges-bankdruecken', 'klimmzuege', 'klimmzuege-eng', 'lh-rudern', 't-bar-rudern', 'schulterdruecken', 'military-press', 'beinpresse', 'hackenschmidt', 'hip-thrust']);
 const REST_ISO = new Set(['kabelflys', 'butterfly', 'kh-flys', 'pullover', 'kabel-pullover', 'ueberkopf-trizeps', 'trizeps-seil', 'trizeps-stange', 'french-press', 'kickbacks', 'seitheben', 'seitheben-kabel', 'frontheben', 'reverse-flys', 'facepulls', 'shrugs', 'sz-curls', 'kh-curls', 'hammer-curls', 'schraegbank-curls', 'konzentrationscurls', 'kabel-curls', 'scott-curls', 'reverse-curls', 'handgelenk-curls', 'beinstrecker', 'beinbeuger', 'beinbeuger-sitzend', 'abduktoren', 'adduktoren', 'wadenheben', 'wadenheben-sitzend', 'hyperextensions', 'beinheben', 'knieheben', 'plank', 'seitstuetz', 'crunches', 'kabel-crunch', 'russian-twist', 'ab-wheel', 'pallof', 'holzhacker']);
-function restSec(x, f) {
+function restSec(x, f, aim = aimOf()) {
   const id = REST_HEAVY.has(x.id) || REST_ISO.has(x.id) ? x.id : (x.from && x.from.id) || x.id;
-  const R = AIM_REST[aimOf()] || AIM_REST.muskel;   // 3.10: Pause je Ziel
+  const R = AIM_REST[aim] || AIM_REST.muskel;   // 3.10: Pause je Ziel
   const base = REST_HEAVY.has(id) ? R[0] : REST_ISO.has(id) || x.type === 'tr' || x.type === 'time' ? R[2] : R[1];
   return base + (f === 'lim' ? 30 : 0);
 }
@@ -7165,6 +7165,38 @@ function deleteSheet() {
     <div class="btnrow col"><button class="btn danger" data-act="del-yes">Ja, Konto löschen</button><button class="btn ghost" data-act="mclose">Abbrechen</button></div>`);
 }
 
+/* ---------- 3.11.6: Geschätzte Dauer eines Trainingstags (Manu 27.12.) ----------
+   Aufwärmen 6 Min. + je Satz Arbeitszeit und Satzpause des eigenen Ziels (restSec) + Weg und Einstellen je Übung.
+   Eine Wiederholung rechnet mit 4 s (0,5–8 s wirken für den Muskelaufbau ähnlich: Schoenfeld et al. 2015).
+   Ab 3 eigenen Trainings gleicht das tatsächliche Tempo die Schätzung an (Median der letzten 8, 0,6- bis 1,5-fach). */
+const REP_SEC = 4, SETUP_SEC = 45, WARM_SEC = 360;
+function setSec(x, reps) {
+  if (x.type === 'ca') return reps * 60;
+  const side = PER_SIDE.has(x.id) ? 2 : 1;
+  return (isTimed(x.type) || x.kt ? reps : reps * REP_SEC) * side + (SIDE_HOLD.has(x.id) ? SIDE_SWITCH : 0);
+}
+// list: [{ x, reps: [Wdh., Sekunden oder Minuten je Satz] }]
+function rawSec(list, aim) {
+  let t = 0, last = 0;
+  list.forEach(({ x, reps }) => { if (!reps.length) return; last = x.type === 'ca' ? 0 : restSec(x, '', aim); t += SETUP_SEC + (x.warmup ? 90 : 0) + reps.reduce((a, r) => a + setSec(x, r) + last, 0); });
+  return t ? t - last + (list.some(o => o.x.type !== 'ca' && o.reps.length) ? WARM_SEC : 0) : 0;
+}
+function paceOf(p = cfg.me) {
+  const q = st().workouts.filter(w => w.person === p && !w.abort && !w.data.abort && !w.data.deload && w.data.start && w.data.end).slice(-8).map(w => {
+    const real = (new Date(w.data.end) - new Date(w.data.start)) / 1000; if (real < 900 || real > 3 * 3600) return 0;
+    const raw = rawSec((w.data.entries || []).map(en => { const L = libGet(en.exId), x = L ? { ...exFromLib(L), type: en.type === 'kt' ? 'kg' : en.type, kt: en.type === 'kt' } : { id: en.exId, type: en.type }; return { x, reps: (en.sets || []).map(z => int(en.type === 'tr' ? z.w : z.r)).filter(r => r > 0) }; }), w.data.aim || 'muskel');
+    return raw ? real / raw : 0;
+  }).filter(Boolean).sort((a, b) => a - b);
+  return q.length < 3 ? 1 : Math.min(1.5, Math.max(0.6, q[q.length >> 1]));
+}
+// Minuten auf 5 gerundet, 0 = keine Übungen
+function planMinutes(exs) {
+  const list = exs.map(e => { const x = aimEx(e); return { x, reps: Array.from({ length: Math.max(1, +x.sets || 1) }, () => (x.min + x.max) / 2) }; });
+  const raw = rawSec(list); if (!raw) return 0;
+  return Math.max(5, Math.round(raw * (list.every(o => o.x.type === 'ca') ? 1 : paceOf()) / 300) * 5);
+}
+const planDur = exs => { const m = planMinutes(exs); return !m ? '' : m < 60 ? `ca. ${m} min` : `ca. ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
+
 /* ---------- Plan-Builder ----------
    Oben Mein Plan / Crew-Plan, darunter die Trainingstage als Kürzel (bis zu 6), „+ Tag“ und der Stift für Name, Kürzel und Löschen.
    Änderungen am Crew-Plan gehen als Vorschlag an die Crew (Glocke), Mein Plan gilt nur für mich. */
@@ -7203,6 +7235,7 @@ function viewPlan() {
     <div class="dayrow"><div class="dscroll"><div class="rowc" role="group" aria-label="Trainingstag">${chips}</div></div><button class="iconbtn" data-act="bday-edit" aria-label="Trainingstag umbenennen" style="width:44px;height:44px">${ICON.pen || '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>'}</button></div>
     <div class="pbtns"><a class="btn ghost glass" href="#bibliothek">${ICON.book}Bibliothek</a><a class="btn ghost glass" href="#notizen:${k}">${ICON.note.replace('<svg ', '<svg width="20" height="20" ')}Notizen</a></div>
     <div class="dayt"><span class="day t-${DAY_TONE[d]}">${esc(w.short || DAY_SHORT[d])}</span><b>${esc(w.title)}</b></div>
+    ${w.exercises.length ? `<div class="dayd mono">${w.exercises.length} ${w.exercises.length === 1 ? 'Übung' : 'Übungen'} · ${(n => `${n} ${n === 1 ? 'Satz' : 'Sätze'}`)(w.exercises.reduce((a, x) => a + (+x.sets || 0), 0))} · ${planDur(w.exercises)}</div>` : ''}
     <section class="card" style="padding:4px 16px 16px">${rows || '<div class="empty">Noch keine Übungen an diesem Tag.</div>'}
       <button class="btn ghost" data-act="badd" style="margin-top:8px">+ Übung hinzufügen</button></section>
     ${crew && mates.length ? `<p class="small muted" style="margin:0 2px">${mates.map(nm).join(', ')} ${mates.length === 1 ? 'bekommt' : 'bekommen'} nur Änderungen an gemeinsamen Übungen gemeldet. Übungen mit „Nur ich“ lösen nie eine Meldung aus.</p>` : ''}
