@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.11.2';
+const APP_VERSION = '3.11.3';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -8704,7 +8704,7 @@ document.addEventListener('click', e => {
 document.addEventListener('touchstart', e => {
   SW = null; const tab = swipeTab(); if (!tab || e.touches.length !== 1) return;
   const t = e.target, x = e.touches[0].clientX;
-  if (t.closest('input, textarea, select, .tabbar, .head, [data-noswipe]') || hScroll(t) || x < 20 || x > innerWidth - 20) return;
+  if (t.closest('input, textarea, select, .tabbar, .head, .zs.zoomed, [data-noswipe]') || hScroll(t) || x < 20 || x > innerWidth - 20) return;
   SW = { tab, x0: x, y0: e.touches[0].clientY, t0: Date.now(), dx: 0, lock: null, el: $('#page main.view') };
 }, { passive: true });
 document.addEventListener('touchmove', e => {
