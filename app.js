@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.12.0';
+const APP_VERSION = '3.12.1';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -4489,7 +4489,7 @@ function exCard(it, i, P) {   // P: nur die Teile für die Supersatz-Karte { ab,
   // 3.11: Cardio: Minuten und die Werte des Geräts
   const caRow = (s, j) => `<label class="field"><input id="r-${i}-${j}" data-i="${i}" data-j="${j}" data-f="r" inputmode="numeric" autocomplete="off" aria-label="Minuten Satz ${j + 1}" value="${esc(s.r)}" placeholder="${it.tt || x.min}"><span>Min.</span></label>${caF(x).map(([k, l, im]) => `<label class="field"><input id="${k}-${i}-${j}" data-i="${i}" data-j="${j}" data-f="${k}" inputmode="${im}" autocomplete="off" aria-label="${esc(l)} Satz ${j + 1}" value="${esc(s[k])}" placeholder="–"></label>`).join('')}`;
   const rowL = it.sets.map((s, j) => `<div class="set ${s.done ? 'ok' : ''}${rate === j ? ' rating' : ''}" data-row="${i}-${j}">
-      <span class="n">${P ? `<span class="ab${P.on === j ? ' on' : ''}">${P.ab}</span>` : j + 1}</span>${x.type === 'ca' ? caRow(s, j) : wField(s, j)}
+      <span class="n">${P ? `<span class="abx${P.on === j ? ' on' : ''}">${P.ab}</span>` : j + 1}</span>${x.type === 'ca' ? caRow(s, j) : wField(s, j)}
       ${x.type === 'ca' ? '' : hold ? tField(s, j, 'r') : `<label class="field"><input id="r-${i}-${j}" data-i="${i}" data-j="${j}" data-f="r" inputmode="numeric" autocomplete="off" aria-label="Wiederholungen Satz ${j + 1}" value="${esc(s.r)}" placeholder="${s.t && !draft.deload ? 'mind. ' + s.t : lastReps(j)}"${s.t && !draft.deload ? ' class="rt"' : ''}><span>×</span></label>`}
       ${checkBtn(s, j)}${rateMask(s, j)}
     </div>${s.lab && !P && x.type !== 'time' ? `<div class="setlab" id="sl-${i}-${j}"><span></span><span class="${s.mk === 'deload' ? 'dl' : ''}${x.type === 'kg' ? ' c' : ''}">${esc(uText(s.lab, u))}</span></div>` : ''}`), rows = rowL.join('');
@@ -4498,7 +4498,7 @@ function exCard(it, i, P) {   // P: nur die Teile für die Supersatz-Karte { ab,
     : x.type === 'time' ? `<div class="cols"><span></span><span class="r">Sekunden</span><span></span></div>`
     : x.type === 'tr' ? `<div class="cols"><span></span><span class="r">Zeit</span><span class="r">Wdh.</span><span></span></div>`
     : `<div class="cols"><span></span><span class="r">${x.type === 'bw' ? '± kg' : u}</span><span class="r">Wdh.</span><span></span></div>`;
-  const warm = hasWarmup(it) ? `<div class="wsets"><div class="wset ${it.wu[0] ? 'ok' : ''}"><span class="n">${P ? `<span class="ab${P.won ? ' on' : ''}">${P.ab}</span>` : 'W'}</span><span class="wv wv2" id="wu-${i}">${warmupLabel(it)}</span><button class="check" data-act="wu" data-i="${i}" aria-label="Aufwärmsatz erledigt" aria-pressed="${!!it.wu[0]}">${ICON.check}</button></div></div>` : '';
+  const warm = hasWarmup(it) ? `<div class="wsets"><div class="wset ${it.wu[0] ? 'ok' : ''}"><span class="n">${P ? `<span class="abx${P.won ? ' on' : ''}">${P.ab}</span>` : 'W'}</span><span class="wv wv2" id="wu-${i}">${warmupLabel(it)}</span><button class="check" data-act="wu" data-i="${i}" aria-label="Aufwärmsatz erledigt" aria-pressed="${!!it.wu[0]}">${ICON.check}</button></div></div>` : '';
   const kgTag = '', cls = `${x.type}${x.kt ? ' kt' : ''}`;
   if (P) return { rows: rowL.map(z => `<div class="sets ${cls}">${z}</div>`), warm, u, unit };
   const gs = x.type === 'kg' ? gearsOf(x) : [], g = xg(x), gr = it.removed ? '' : gripOf(x), grOff = !draft.edit && it.sets.some(z => z.done);
@@ -4549,7 +4549,7 @@ function ssCard(ia) {
   const fresh = !ed && its.every(t => t.sets.every(z => !z.done)), wOpen = fresh ? [0, 1].find(k => hasWarmup(its[k]) && !its[k].wu[0]) : null;
   const P = its.map((t, k) => exCard(t, ia + k, { ab: 'AB'[k], on: nx && nx.i === ia + k && wOpen == null ? nx.j : -1, won: wOpen === k }));
   const sub = (t, k) => { const x = t.ex, g = xg(x), gr = gripOf(x); return [g && g !== 'bw' ? gearLabel(g) : '', gr ? gripLabel(gr) : '', `${x.min}–${x.max}${P[k].unit || ' Wdh.'}`].filter(Boolean).join(' · '); };
-  const head = its.map((t, k) => { const x = t.ex, gr = gripOf(x), off = !ed && t.sets.some(z => z.done); return `<div class="ssx"><span class="ab">${'AB'[k]}</span><h3>${esc(x.name)}</h3><span class="tgt">${esc(sub(t, k))}</span>${gr ? `<button type="button" class="gripb" id="ddi-${ia + k}" data-act="ss-grip" data-i="${ia + k}" aria-label="Griff ${esc(x.name)}: ${gripLabel(gr)}${off ? ', nach dem ersten Satz fest' : ', ändern'}" ${off ? 'disabled' : 'aria-haspopup="listbox"'}>${GRIPS[gr][1]}${off ? ICON_LOCK14 : ICON.down}</button>` : ''}</div>`; }).join('');
+  const head = its.map((t, k) => { const x = t.ex, gr = gripOf(x), off = !ed && t.sets.some(z => z.done); return `<div class="ssx"><span class="abx">${'AB'[k]}</span><h3>${esc(x.name)}</h3><span class="tgt">${esc(sub(t, k))}</span>${gr ? `<button type="button" class="gripb" id="ddi-${ia + k}" data-act="ss-grip" data-i="${ia + k}" aria-label="Griff ${esc(x.name)}: ${gripLabel(gr)}${off ? ', nach dem ersten Satz fest' : ', ändern'}" ${off ? 'disabled' : 'aria-haspopup="listbox"'}>${GRIPS[gr][1]}${off ? ICON_LOCK14 : ICON.down}</button>` : ''}</div>`; }).join('');
   const hints = ed ? '' : ssHints(ia);
   const warm = P.some(p => p.warm) ? `<div class="ssr"><div class="rh"><b class="all">Aufwärmen</b></div>${P.map(p => p.warm).join('')}</div>` : '';
   const kgL = its[0].ex.type === 'kg' ? P[0].u : its[1].ex.type === 'kg' ? P[1].u : its.some(t => t.ex.type === 'bw') ? '± kg' : '', wl = its.every(t => t.ex.type === 'time' || t.ex.kt) ? 'Sek.' : 'Wdh.';
@@ -4567,7 +4567,7 @@ function ssHints(ia) {
   if (draft.deload) return `<div class="exhint">${whyText(DELOAD_HINT, its[0])}</div>`;
   if (its[0].ssh) out.push(`<div class="exhint"><span><b>${esc(its[0].ssh.b)}</b> ${esc(its[0].ssh.t)}</span>${its[0].ssh.swap ? `<div class="btnrow"><button class="btn small" data-act="ss-swap" data-i="${ia}">Reihenfolge tauschen</button></div>` : ''}</div>`);
   its.forEach((t, k) => {
-    const u = unitOf(t.ex), R = s => uText(s, u).replace(/\bSatz (?=\d)/g, 'Runde '), ab = `<span class="ab">${'AB'[k]}</span>`, ups = t.sets.map((z, j) => ({ z, j })).filter(o => o.z.lab && o.z.mk === 'up');
+    const u = unitOf(t.ex), R = s => uText(s, u).replace(/\bSatz (?=\d)/g, 'Runde '), ab = `<span class="abx">${'AB'[k]}</span>`, ups = t.sets.map((z, j) => ({ z, j })).filter(o => o.z.lab && o.z.mk === 'up');
     if (!t.hint || t.ssq) return;
     if (ups.length && t.kind === 'up') { const L = ups[0].z.lab, same = ups.every(o => o.z.lab === L); out.push(`<div class="exhint ssh">${ab}<span><b>Runde ${setRange(ups.map(o => o.j))} ${same ? esc(R(L.replace(/^[↑↓]\s*/, ''))) : 'schwerer'}</b></span></div>`); }
     else if (t.phase || ['new', 'up', 'down', 'backoff', 'gap', 'plateau'].includes(t.kind)) out.push(`<div class="exhint ssh">${ab}${R(whyText(t.hint, t, u))}</div>`);
@@ -6551,7 +6551,7 @@ function gkOpen(id) {
 }
 function gkDraw() {
   const o = GK, old = $('#gk-list'), top = old ? old.scrollTop : 0, n = o.sel.size, N = o.list.length, V = o.V;
-  const bx = k => `<span class="bx${k ? ' y' : ''}">${k === 2 ? '<i></i>' : k ? ICON.check : ''}</span>`, st3 = (a, b) => (a === b && b ? 1 : a ? 2 : 0);
+  const bx = k => `<span class="gkb${k ? ' y' : ''}">${k === 2 ? '<i></i>' : k ? ICON.check : ''}</span>`, st3 = (a, b) => (a === b && b ? 1 : a ? 2 : 0);
   const ms = []; o.list.forEach(h => { const m = h.ts.slice(0, 7); (ms.find(z => z[0] === m) || (ms.push([m, []]), ms[ms.length - 1]))[1].push(h); });
   const mName = m => { const d = new Date(m + '-15T12:00'); return d.toLocaleDateString('de-DE', { month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet gksheet tone-${V.tk}" role="dialog" aria-modal="true" aria-label="Griff korrigieren"><div class="rowbetween"><span class="eyebrow">${esc(V.name)} · ${gripLabel(o.from)}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div><h2>Griff korrigieren</h2>
@@ -7669,7 +7669,7 @@ function viewPlan() {
   const rows = w.exercises.map((x, i) => {
     const y = w.exercises[i + 1], ss = z => x.ss && z && z.ss === x.ss; if (ss(w.exercises[i - 1])) return '';
     if (ss(y)) { const rg = z => { const q = aimEx(z); return `${q.min}–${q.max}${isTimed(z.type) || q.kt ? ' s' : ' Wdh.'}`; }; return `<div class="prow sspr tone-${DAY_TONE[d]}">
-      <div class="n"><span class="ssl">${ICON_LINK}Supersatz · ${x.sets} ${+x.sets === 1 ? 'Runde' : 'Runden'}</span><b>${esc(exName(x))} + ${esc(exName(y))}</b><span class="ssp"><span><i class="ab">A</i>${rg(x)}</span><span><i class="ab">B</i>${rg(y)}</span></span>${x.warmup || y.warmup ? '<span class="tags"><span class="tag">Aufwärmsatz</span></span>' : ''}</div>
+      <div class="n"><span class="ssl">${ICON_LINK}Supersatz · ${x.sets} ${+x.sets === 1 ? 'Runde' : 'Runden'}</span><b>${esc(exName(x))} + ${esc(exName(y))}</b><span class="ssp"><span><i class="abx">A</i>${rg(x)}</span><span><i class="abx">B</i>${rg(y)}</span></span>${x.warmup || y.warmup ? '<span class="tags"><span class="tag">Aufwärmsatz</span></span>' : ''}</div>
       <div class="tools"><button class="tool" data-act="bmove" data-i="${i}" data-v="-1" aria-label="Nach oben" ${i === 0 ? 'disabled' : ''}>${ICON.up}</button><button class="tool" data-act="bmove" data-i="${i}" data-v="1" aria-label="Nach unten" ${i + 1 === w.exercises.length - 1 ? 'disabled' : ''}>${ICON.down}</button></div>
       ${notesBlock(x.id, k)}${notesBlock(y.id, k)}
       <div class="acts"><button data-act="bedit" data-i="${i}">Bearbeiten</button><button data-act="bsplit" data-i="${i}">Trennen</button><button class="del" data-act="bremove" data-i="${i}">Entfernen</button></div>
@@ -7875,7 +7875,7 @@ function ssForm() {
   PK = { ctx: 'ssf', day: builder.day, vals: null, day_: [], reopen: ssForm };
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><form class="sheet full form tone-${tk}" id="ssform" novalidate>
     ${sheetHead(`Mein Plan · ${esc(w.short || DAY_SHORT[builder.day])}`, 'Supersatz im Plan')}<h2>Supersatz im Plan</h2>
-    <div class="seg sstog" role="group" aria-label="Übung">${S.ex.map((q, k) => `<button type="button" data-act="ss-tab" data-v="${k}" aria-pressed="${k === S.tab}"><span class="ab">${'AB'[k]}</span><span class="ddn">${esc((libGet(q.id) || {}).name || '')}</span></button>`).join('')}</div>
+    <div class="seg sstog" role="group" aria-label="Übung">${S.ex.map((q, k) => `<button type="button" data-act="ss-tab" data-v="${k}" aria-pressed="${k === S.tab}"><span class="abx">${'AB'[k]}</span><span class="ddn">${esc((libGet(q.id) || {}).name || '')}</span></button>`).join('')}</div>
     <div class="pfinfo"><div class="rowbetween"><b>${esc(L.name)}</b><span class="tag" style="margin:0">${typeTag(L)}</span></div><div id="pf-mus">${musPreview(musFor(L, o.grip), tk)}</div><span class="small ${L.cue ? 'muted' : 'warn-t'}">${L.cue ? esc(L.cue) : 'Noch keine Ausführungshinweise hinterlegt.'}</span></div>
     <div class="grid2"><label><span>${fromLab(L.type)}</span><input class="inp" id="f-min" name="min" inputmode="numeric" value="${esc(o.min)}"></label><label>bis<input class="inp" id="f-max" name="max" inputmode="numeric" value="${esc(o.max)}"></label></div>
     ${ggFields(L, o.gear, o.grip, { tk, crew: false })}
@@ -7987,7 +7987,7 @@ const studioOpen = () => emptyDevices().some(dv => { const e = emptyOf(dv.key); 
 function gearSettings() {
   const u = unitAll(), s = st(), own = s.plates[cfg.me], pi = platesInfo(), pset = myPlates(u);
   const ed = k => SET_EDIT === k ? `<div class="redit"><span class="field"><input id="se-in" inputmode="decimal" autocomplete="off" value="${esc(k.startsWith('bar:') ? fmtIn(roundU(toU(barW(k.slice(4)), u), u)) : (() => { const e = emptyOf(k.slice(3)); return e && e.kg != null ? fmtIn(roundU(toU(e.kg, u), u)) : ''; })())}" placeholder="${k.startsWith('ew:') ? 'unbekannt' : ''}" aria-label="Gewicht in ${u}"><span>${u}</span></span><button type="button" class="btn small primary" data-act="set-save" data-k="${esc(k)}">Fertig</button></div>` : '';
-  const row = (k, ic, lab, val) => `<button class="row${SET_EDIT === k ? ' open' : ''}" data-act="set-edit" data-k="${esc(k)}" aria-expanded="${SET_EDIT === k}"><span class="rgi">${ICON[ic]}</span><span class="rlab">${lab}</span><span class="v">${val}</span><span class="rpen">${ICON.pen12}</span></button>${ed(k)}`;
+  const row = (k, ic, lab, val) => `<button class="row${SET_EDIT === k ? ' open' : ''}" data-act="set-edit" data-k="${esc(k)}" aria-expanded="${SET_EDIT === k}"><span class="rgi">${ICON[ic] || ic}</span><span class="rlab">${lab}</span><span class="v">${val}</span><span class="rpen">${ICON.pen12}</span></button>${ed(k)}`;
   const bars = ['lh', 'sz'].map(k => row('bar:' + k, gearIco(k), esc((GEAR.find(z => z[0] === k) || [0, k])[1]), fmtU(barW(k), u))).join('');
   const pms = emptyDevices().map(dv => { const e = emptyOf(dv.key); return row('ew:' + dv.key, 'gMa', esc(dv.name), e && e.kg != null ? `<span style="white-space:nowrap">${fmtU(e.kg, u)}${e.by && e.by !== cfg.me ? ' · ' + nm(e.by) : ''}</span>` : '<span class="unk">unbekannt</span>'); }).join('');
   const shared = own ? own.share : true;

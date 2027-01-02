@@ -1655,11 +1655,11 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .gkrow b { flex: none; font-size: 15px; font-weight: 700; }
 .gkrow .muted { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gkm .gkrow + .gkrow { border-top: 1px solid rgba(255,255,255,.1); }
-.bx { width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.4); display: grid; place-items: center; flex: none; }
-.bx.y { background: var(--tone); border-color: var(--tone); color: #000; }
-.tone-p .bx.y, .tone-m .bx.y { color: #fff; }
-.bx svg { width: 16px; height: 16px; }
-.bx i { width: 12px; height: 3px; border-radius: 2px; background: currentColor; }
+.gkb { width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.4); display: grid; place-items: center; flex: none; }
+.gkb.y { background: var(--tone); border-color: var(--tone); color: #000; }
+.tone-p .gkb.y, .tone-m .gkb.y { color: #fff; }
+.gkb svg { width: 16px; height: 16px; }
+.gkb i { width: 12px; height: 3px; border-radius: 2px; background: currentColor; }
 .vlh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .vlh .lnk { white-space: nowrap; }
 #undo { position: fixed; left: 16px; right: 16px; bottom: calc(100px + var(--sab)); z-index: 120; max-width: 568px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; color: #000; border-radius: 18px; padding: 4px 6px 4px 18px; font: 600 15px var(--body); }
@@ -1670,9 +1670,9 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .rmask.blinkt button { border-color: var(--tone); box-shadow: inset 0 0 0 1px var(--tone); }
 .ssl { display: flex; align-items: center; gap: 8px; font: 500 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--tone); }
 .ssl svg { width: 16px; height: 16px; flex: none; }
-.ab { width: 22px; height: 22px; border-radius: 7px; display: inline-grid; place-items: center; flex: none; font: 700 12px var(--mono); font-style: normal; border: 1px solid rgba(255,255,255,.3); color: #fff; letter-spacing: 0; }
-.ab.on { background: var(--tone); border-color: var(--tone); color: #000; }
-.tone-p .ab.on, .tone-m .ab.on, .ab.on.lt { color: #fff; }
+.abx { width: 22px; height: 22px; border-radius: 7px; display: inline-grid; place-items: center; flex: none; font: 700 12px var(--mono); font-style: normal; border: 1px solid rgba(255,255,255,.3); color: #fff; letter-spacing: 0; }
+.abx.on { background: var(--tone); border-color: var(--tone); color: #000; }
+.tone-p .abx.on, .tone-m .abx.on, .abx.on.lt { color: #fff; }
 .ssf { display: flex; flex-direction: column; gap: 8px; }
 .ssbox { border-top: 1px solid rgba(255,255,255,.12); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .ss3 { display: grid; grid-template-columns: 1.16fr 1.16fr .8fr; gap: 8px; margin-top: 6px; }
@@ -1681,12 +1681,11 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .addset svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 .sstog { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .sstog button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
-.sstog button .ab { width: 20px; height: 20px; font-size: 11px; border-color: currentColor; color: inherit; }
+.sstog button .abx { width: 20px; height: 20px; font-size: 11px; border-color: currentColor; color: inherit; }
 .sstog button[aria-pressed="false"] { color: #a5a5a5; }
-.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .ssp { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .ssp span { display: inline-flex; align-items: center; gap: 7px; font: 400 13px var(--mono); color: var(--dim); }
-.ssp .ab { width: 18px; height: 18px; border-radius: 6px; font-size: 10px; }
+.ssp .abx { width: 18px; height: 18px; border-radius: 6px; font-size: 10px; }
 .sshead { display: flex; flex-direction: column; gap: 14px; }
 .ssx { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; position: relative; }
 .ssx h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; margin: 0; }
@@ -1705,7 +1704,7 @@ i.f2i { font-style: normal; font-weight: 500; color: var(--faint); }
 .ssr .rh .r { text-align: right; padding-right: 12px; }
 .ssr .n { display: grid; place-items: center; }
 .ssh { display: flex; align-items: flex-start; gap: 12px; flex-direction: row; }
-.ssh .ab { margin-top: -1px; }
+.ssh .abx { margin-top: -1px; }
 .sscard .wsets { margin: 0; padding: 0; border: 0; }
 .sscard .wset .n, .ssr .set .n { display: grid; place-items: center; }
 .sspr .n .ssl { margin-bottom: 6px; }
