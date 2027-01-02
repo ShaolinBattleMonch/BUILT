@@ -4,7 +4,7 @@
    zuerst auf dem Handy, beim Sync in der Google-Tabelle. Der aktuelle Stand wird immer aus dem Log berechnet.
    Ausnahme: der Vault. Seine Bilder bleiben verschlüsselt nur auf diesem Handy und werden nie synchronisiert. */
 
-const APP_VERSION = '3.11.6';
+const APP_VERSION = '3.12.0';
 const SCRIPT_MIN = 0;            // Google-Skript entfällt ab 3.0
 /* Supabase: Projekt in Frankfurt. Der Publishable Key ist öffentlich, Zugriff regeln die Zeilenrechte in der Datenbank. */
 const SB_URL = (() => { try { return localStorage.getItem('built.sb.url') || 'https://orfbfukamifoqpnpdckb.supabase.co'; } catch (e) { return 'https://orfbfukamifoqpnpdckb.supabase.co'; } })();
@@ -106,7 +106,7 @@ const DEFAULT_PLAN = {
 
 /* ---------- Muskeln: Körper-Illustration (eigene Zeichnung) und Bibliothek ---------- */
 const BODY = {"sil":"M91.0,50.0C87.8,53.0 92.2,63.8 90.0,68.0C87.8,72.2 82.7,73.3 78.0,75.0C73.3,76.7 66.5,76.5 62.0,78.0C57.5,79.5 53.8,80.7 51.0,84.0C48.2,87.3 46.2,92.0 45.0,98.0C43.8,104.0 44.7,111.7 44.0,120.0C43.3,128.3 41.7,140.3 41.0,148.0C40.3,155.7 40.8,159.0 40.0,166.0C39.2,173.0 37.3,182.0 36.0,190.0C34.7,198.0 33.1,206.7 32.0,214.0C30.9,221.3 30.8,228.7 29.5,234.0C28.2,239.3 25.4,241.3 24.0,246.0C22.6,250.7 20.7,257.7 21.0,262.0C21.3,266.3 23.8,271.7 25.7,272.0C27.6,272.3 30.9,268.0 32.7,264.0C34.5,260.0 34.8,254.0 36.7,248.0C38.6,242.0 41.8,236.3 44.0,228.0C46.2,219.7 48.3,207.0 50.0,198.0C51.7,189.0 52.8,181.7 54.0,174.0C55.2,166.3 56.0,159.0 57.0,152.0C58.0,145.0 58.8,136.0 60.0,132.0C61.2,128.0 62.8,125.0 64.0,128.0C65.2,131.0 66.2,141.7 67.0,150.0C67.8,158.3 69.0,169.0 69.0,178.0C69.0,187.0 67.7,196.7 67.0,204.0C66.3,211.3 66.2,214.3 65.0,222.0C63.8,229.7 61.0,239.3 59.5,250.0C58.0,260.7 56.5,274.7 55.9,286.0C55.3,297.3 56.0,309.0 55.9,318.0C55.8,327.0 55.9,331.0 55.1,340.0C54.3,349.0 51.9,361.7 51.1,372.0C50.3,382.3 50.4,394.3 50.3,402.0C50.2,409.7 51.0,413.7 50.3,418.0C49.6,422.3 46.2,425.0 46.0,428.0C45.8,431.0 46.0,434.7 49.0,436.0C52.0,437.3 61.3,438.0 64.0,436.0C66.7,434.0 65.0,428.3 65.0,424.0C65.0,419.7 63.6,417.3 64.3,410.0C65.0,402.7 67.3,390.0 69.1,380.0C70.8,370.0 73.2,358.3 74.8,350.0C76.3,341.7 76.7,338.3 78.4,330.0C80.1,321.7 82.9,310.7 85.2,300.0C87.5,289.3 90.0,274.0 92.5,266.0C95.0,258.0 98.8,254.3 100.0,252.0C101.2,249.7 98.8,249.7 100.0,252.0C101.2,254.3 105.0,258.0 107.5,266.0C110.0,274.0 112.5,289.3 114.8,300.0C117.1,310.7 119.9,321.7 121.6,330.0C123.3,338.3 123.7,341.7 125.2,350.0C126.8,358.3 129.2,370.0 130.9,380.0C132.7,390.0 135.0,402.7 135.7,410.0C136.4,417.3 134.9,419.7 135.0,424.0C135.1,428.3 133.3,434.0 136.0,436.0C138.7,438.0 148.0,437.3 151.0,436.0C154.0,434.7 154.2,431.0 154.0,428.0C153.8,425.0 150.4,422.3 149.7,418.0C149.0,413.7 149.8,409.7 149.7,402.0C149.6,394.3 149.7,382.3 148.9,372.0C148.1,361.7 145.7,349.0 144.9,340.0C144.1,331.0 144.2,327.0 144.1,318.0C144.0,309.0 144.7,297.3 144.1,286.0C143.5,274.7 142.0,260.7 140.5,250.0C139.0,239.3 136.2,229.7 135.0,222.0C133.8,214.3 133.7,211.3 133.0,204.0C132.3,196.7 131.0,187.0 131.0,178.0C131.0,169.0 132.2,158.3 133.0,150.0C133.8,141.7 134.8,131.0 136.0,128.0C137.2,125.0 138.8,128.0 140.0,132.0C141.2,136.0 142.0,145.0 143.0,152.0C144.0,159.0 144.8,166.3 146.0,174.0C147.2,181.7 148.3,189.0 150.0,198.0C151.7,207.0 153.8,219.7 156.0,228.0C158.2,236.3 161.4,242.0 163.3,248.0C165.2,254.0 165.5,260.0 167.3,264.0C169.1,268.0 172.4,272.3 174.3,272.0C176.2,271.7 178.7,266.3 179.0,262.0C179.3,257.7 177.4,250.7 176.0,246.0C174.6,241.3 171.8,239.3 170.5,234.0C169.2,228.7 169.1,221.3 168.0,214.0C166.9,206.7 165.3,198.0 164.0,190.0C162.7,182.0 160.8,173.0 160.0,166.0C159.2,159.0 159.7,155.7 159.0,148.0C158.3,140.3 156.7,128.3 156.0,120.0C155.3,111.7 156.2,104.0 155.0,98.0C153.8,92.0 151.8,87.3 149.0,84.0C146.2,80.7 142.5,79.5 138.0,78.0C133.5,76.5 126.7,76.7 122.0,75.0C117.3,73.3 112.2,72.2 110.0,68.0C107.8,63.8 112.2,53.0 109.0,50.0C105.8,47.0 94.2,47.0 91.0,50.0Z","names":{"brust_o":["Obere Brust","Pectoralis major, Pars clavicularis"],"brust_u":["Untere Brust","Pectoralis major, Pars sternocostalis"],"serratus":["Sägemuskel","Serratus anterior"],"schulter_v":["Vordere Schulter","Deltoideus, Pars clavicularis"],"schulter_s":["Seitliche Schulter","Deltoideus, Pars acromialis"],"schulter_h":["Hintere Schulter","Deltoideus, Pars spinalis"],"nacken":["Nacken","Trapezius, Pars descendens"],"trapez_mu":["Mittlerer/unterer Trapez","Trapezius, Pars transversa et ascendens"],"rhomboiden":["Rautenmuskeln","Rhomboideus major/minor"],"rotatoren":["Rotatorenmanschette","Infraspinatus, Teres minor"],"teres":["Großer Rundmuskel","Teres major"],"latissimus":["Latissimus","Latissimus dorsi"],"ruecken_u":["Rückenstrecker","Erector spinae"],"bizeps":["Bizeps","Biceps brachii"],"brachialis":["Oberarmmuskel","Brachialis"],"brachiorad":["Oberarmspeichenmuskel","Brachioradialis"],"ua_beuger":["Unterarmbeuger","Flexoren des Unterarms"],"ua_strecker":["Unterarmstrecker","Extensoren des Unterarms"],"trizeps_l":["Trizeps, langer Kopf","Triceps brachii, Caput longum"],"trizeps_s":["Trizeps, seitlicher Kopf","Triceps brachii, Caput laterale"],"bauch":["Gerader Bauchmuskel","Rectus abdominis"],"bauch_s":["Schräge Bauchmuskeln","Obliquus externus abdominis"],"hueftbeuger":["Hüftbeuger","Iliopsoas"],"gluteus_m":["Mittlerer Gesäßmuskel","Gluteus medius"],"gluteus":["Großer Gesäßmuskel","Gluteus maximus"],"quad_rf":["Gerader Oberschenkelmuskel","Rectus femoris"],"quad_vl":["Äußerer Quadrizeps","Vastus lateralis"],"quad_vm":["Innerer Quadrizeps","Vastus medialis"],"adduktoren":["Adduktoren","Adductor longus/magnus"],"hams_a":["Beinbeuger außen","Biceps femoris"],"hams_i":["Beinbeuger innen","Semitendinosus, Semimembranosus"],"waden":["Zwillingswadenmuskel","Gastrocnemius"],"soleus":["Schollenmuskel","Soleus"],"schienbein":["Schienbeinmuskel","Tibialis anterior"]},"front":[["brust_o","M99.4,83.7C97.6,81.4 92.5,80.0 88.4,79.4C84.3,78.9 78.7,79.1 75.0,80.5C71.2,81.9 66.0,86.1 66.0,88.1C66.0,90.0 71.2,91.5 75.0,92.4C78.7,93.3 84.3,93.3 88.4,93.5C92.5,93.6 97.6,95.1 99.4,93.5C101.2,91.8 101.2,86.1 99.4,83.7Z M100.6,93.5C102.4,95.1 107.5,93.6 111.6,93.5C115.7,93.3 121.3,93.3 125.0,92.4C128.8,91.5 134.0,90.0 134.0,88.1C134.0,86.1 128.8,81.9 125.0,80.5C121.3,79.1 115.7,78.9 111.6,79.4C107.5,80.0 102.4,81.4 100.6,83.7C98.8,86.1 98.8,91.8 100.6,93.5Z",84.6,87.3],["brust_u","M99.4,95.2C97.7,90.7 92.8,95.3 88.8,95.2C84.8,95.0 79.3,94.1 75.4,94.1C71.5,94.1 67.2,93.2 65.3,95.2C63.5,97.1 63.3,102.0 64.2,106.0C65.1,109.9 67.6,115.7 70.9,118.9C74.3,122.2 79.7,124.9 84.4,125.4C89.0,125.9 96.4,127.2 98.9,122.2C101.4,117.1 101.1,99.7 99.4,95.2Z M101.1,122.2C103.6,127.2 111.0,125.9 115.6,125.4C120.3,124.9 125.7,122.2 129.1,118.9C132.4,115.7 134.9,109.9 135.8,106.0C136.7,102.0 136.5,97.1 134.7,95.2C132.8,93.2 128.5,94.1 124.6,94.1C120.7,94.1 115.2,95.0 111.2,95.2C107.2,95.3 102.3,90.7 100.6,95.2C98.9,99.7 98.6,117.1 101.1,122.2Z",81.0,106.5],["serratus","M65.9,123.2C64.2,123.7 62.0,126.4 61.4,129.7C60.9,132.9 61.4,139.7 62.5,142.6C63.7,145.5 66.6,148.0 68.1,146.9C69.6,145.9 70.9,139.6 71.5,136.1C72.1,132.7 72.4,128.6 71.5,126.4C70.6,124.3 67.6,122.6 65.9,123.2Z M128.5,126.4C127.6,128.6 127.9,132.7 128.5,136.1C129.1,139.6 130.4,145.9 131.9,146.9C133.4,148.0 136.3,145.5 137.5,142.6C138.6,139.7 139.1,132.9 138.6,129.7C138.0,126.4 135.8,123.7 134.1,123.2C132.4,122.6 129.4,124.3 128.5,126.4Z",66.8,134.2],["schulter_v","M70.8,78.8C70.1,77.0 65.2,79.1 63.0,80.9C60.7,82.7 58.3,85.6 57.4,89.6C56.4,93.5 56.8,100.4 57.4,104.7C57.9,109.0 59.4,115.5 60.7,115.5C62.0,115.5 64.1,108.7 65.2,104.7C66.3,100.7 66.5,96.1 67.5,91.7C68.4,87.4 71.6,80.6 70.8,78.8Z M132.5,91.7C133.5,96.1 133.7,100.7 134.8,104.7C135.9,108.7 138.0,115.5 139.3,115.5C140.6,115.5 142.1,109.0 142.6,104.7C143.2,100.4 143.6,93.5 142.6,89.6C141.7,85.6 139.3,82.7 137.0,80.9C134.8,79.1 129.9,77.0 129.2,78.8C128.4,80.6 131.6,87.4 132.5,91.7Z",63.1,95.1],["schulter_s","M59.7,78.6C59.1,77.9 53.9,81.8 51.8,85.1C49.8,88.3 47.9,93.5 47.4,98.0C46.8,102.5 47.4,108.8 48.5,112.1C49.6,115.3 52.8,118.7 54.1,117.5C55.4,116.2 56.1,109.2 56.3,104.5C56.5,99.8 54.6,93.7 55.2,89.4C55.8,85.1 60.2,79.3 59.7,78.6Z M144.8,89.4C145.4,93.7 143.5,99.8 143.7,104.5C143.9,109.2 144.6,116.2 145.9,117.5C147.2,118.7 150.4,115.3 151.5,112.1C152.6,108.8 153.2,102.5 152.6,98.0C152.1,93.5 150.2,88.3 148.2,85.1C146.1,81.8 140.9,77.9 140.3,78.6C139.8,79.3 144.2,85.1 144.8,89.4Z",53.3,97.9],["nacken","M89.6,63.3C87.8,63.1 85.0,68.5 81.8,70.9C78.6,73.2 70.2,75.9 70.6,77.4C71.0,78.8 80.3,80.4 84.0,79.5C87.8,78.6 92.1,74.7 93.0,72.0C93.9,69.3 91.5,63.5 89.6,63.3Z M107.0,72.0C107.9,74.7 112.2,78.6 116.0,79.5C119.7,80.4 129.0,78.8 129.4,77.4C129.8,75.9 121.4,73.2 118.2,70.9C115.0,68.5 112.2,63.1 110.4,63.3C108.5,63.5 106.1,69.3 107.0,72.0Z",83.8,72.6],["latissimus","M64.8,127.0C63.5,127.4 62.4,133.5 62.5,137.8C62.7,142.1 64.6,151.1 65.9,152.9C67.2,154.7 69.6,151.5 70.4,148.6C71.1,145.7 71.3,139.2 70.4,135.6C69.5,132.0 66.1,126.6 64.8,127.0Z M129.6,135.6C128.7,139.2 128.9,145.7 129.6,148.6C130.4,151.5 132.8,154.7 134.1,152.9C135.4,151.1 137.3,142.1 137.5,137.8C137.6,133.5 136.5,127.4 135.2,127.0C133.9,126.6 130.5,132.0 129.6,135.6Z",67,150],["bizeps","M56.3,116.2C55.0,116.2 53.1,118.8 51.8,122.7C50.5,126.7 49.2,134.4 48.4,140.0C47.7,145.6 47.0,151.7 47.3,156.2C47.7,160.7 49.2,166.8 50.7,167.0C52.2,167.2 55.0,162.1 56.3,157.3C57.6,152.4 58.0,143.6 58.5,137.8C59.1,132.1 60.0,126.3 59.6,122.7C59.3,119.1 57.6,116.2 56.3,116.2Z M140.4,122.7C140.0,126.3 140.9,132.1 141.5,137.8C142.0,143.6 142.4,152.4 143.7,157.3C145.0,162.1 147.8,167.2 149.3,167.0C150.8,166.8 152.3,160.7 152.7,156.2C153.0,151.7 152.3,145.6 151.6,140.0C150.8,134.4 149.5,126.7 148.2,122.7C146.9,118.8 145.0,116.2 143.7,116.2C142.4,116.2 140.7,119.1 140.4,122.7Z",53,136],["brachialis","M48.3,126.4C47.9,126.4 45.8,134.5 44.9,139.4C44.0,144.3 42.7,150.9 42.7,155.6C42.7,160.3 44.2,167.3 44.9,167.5C45.6,167.7 46.8,161.4 47.1,156.7C47.5,152.0 47.0,144.4 47.1,139.4C47.3,134.4 48.6,126.4 48.3,126.4Z M152.9,139.4C153.0,144.4 152.5,152.0 152.9,156.7C153.2,161.4 154.4,167.7 155.1,167.5C155.8,167.3 157.3,160.3 157.3,155.6C157.3,150.9 156.0,144.3 155.1,139.4C154.2,134.5 152.1,126.4 151.7,126.4C151.4,126.4 152.7,134.4 152.9,139.4Z",45.8,147.5],["brachiorad","M44.4,167.2C43.1,167.9 41.4,170.9 39.9,175.8C38.4,180.6 36.6,189.7 35.5,196.3C34.3,203.0 33.0,211.4 33.2,215.8C33.4,220.1 35.3,224.2 36.6,222.2C37.9,220.2 39.6,210.2 41.1,203.9C42.6,197.6 44.4,189.8 45.5,184.4C46.7,179.0 48.0,174.3 47.8,171.5C47.6,168.6 45.7,166.4 44.4,167.2Z M152.2,171.5C152.0,174.3 153.3,179.0 154.5,184.4C155.6,189.8 157.4,197.6 158.9,203.9C160.4,210.2 162.1,220.2 163.4,222.2C164.7,224.2 166.6,220.1 166.8,215.8C167.0,211.4 165.7,203.0 164.5,196.3C163.4,189.7 161.6,180.6 160.1,175.8C158.6,170.9 156.9,167.9 155.6,167.2C154.3,166.4 152.4,168.6 152.2,171.5Z",40.5,192.1],["ua_beuger","M50.4,168.7C49.3,169.8 48.4,175.7 47.1,181.7C45.8,187.6 44.1,196.6 42.6,204.3C41.1,212.1 38.4,222.9 38.1,228.1C37.8,233.3 39.5,238.0 41.0,235.7C42.5,233.3 45.3,221.4 47.1,214.1C48.8,206.7 50.4,197.9 51.5,191.4C52.7,184.9 54.0,178.9 53.8,175.2C53.6,171.4 51.5,167.6 50.4,168.7Z M146.2,175.2C146.0,178.9 147.3,184.9 148.5,191.4C149.6,197.9 151.2,206.7 152.9,214.1C154.7,221.4 157.5,233.3 159.0,235.7C160.5,238.0 162.2,233.3 161.9,228.1C161.6,222.9 158.9,212.1 157.4,204.3C155.9,196.6 154.2,187.6 152.9,181.7C151.6,175.7 150.7,169.8 149.6,168.7C148.5,167.6 146.4,171.4 146.2,175.2Z",46.5,199.9],["bauch","M99.4,123.5C97.3,107.2 89.3,120.1 86.6,122.5C83.9,124.8 83.8,129.7 83.3,137.6C82.7,145.5 82.9,159.4 83.3,170.0C83.6,180.6 84.0,193.7 85.5,201.3C87.0,208.9 89.9,212.1 92.2,215.3C94.6,218.6 98.2,236.0 99.4,220.7C100.6,205.4 101.5,139.9 99.4,123.5Z M100.6,220.7C101.8,236.0 105.4,218.6 107.8,215.3C110.1,212.1 113.0,208.9 114.5,201.3C116.0,193.7 116.4,180.6 116.7,170.0C117.1,159.4 117.3,145.5 116.7,137.6C116.2,129.7 116.1,124.8 113.4,122.5C110.7,120.1 102.7,107.2 100.6,123.5C98.5,139.9 99.4,205.4 100.6,220.7Z",92,178],["bauch_s","M82.6,126.2C81.1,122.8 74.7,124.6 72.5,128.3C70.2,132.1 69.3,140.8 69.1,148.9C68.9,157.0 70.2,168.8 71.4,176.9C72.5,185.0 73.8,192.2 75.8,197.5C77.9,202.7 82.6,211.3 83.7,208.3C84.8,205.2 82.9,189.0 82.6,179.1C82.2,169.2 81.4,157.7 81.4,148.9C81.4,140.0 84.0,129.6 82.6,126.2Z M118.6,148.9C118.6,157.7 117.8,169.2 117.4,179.1C117.1,189.0 115.2,205.2 116.3,208.3C117.4,211.3 122.1,202.7 124.2,197.5C126.2,192.2 127.5,185.0 128.6,176.9C129.8,168.8 131.1,157.0 130.9,148.9C130.7,140.8 129.8,132.1 127.5,128.3C125.3,124.6 118.9,122.8 117.4,126.2C116.0,129.6 118.6,140.0 118.6,148.9Z",76,160],["hueftbeuger","M87.0,212.0C84.5,210.0 80.9,211.8 80.2,215.2C79.6,218.7 81.5,228.2 83.3,232.5C85.1,236.8 89.2,242.1 91.1,241.2C93.0,240.3 95.5,232.0 94.8,227.1C94.1,222.3 89.4,214.0 87.0,212.0Z M105.2,227.1C104.5,232.0 107.0,240.3 108.9,241.2C110.8,242.1 114.9,236.8 116.7,232.5C118.5,228.2 120.4,218.7 119.8,215.2C119.1,211.8 115.5,210.0 113.0,212.0C110.6,214.0 105.9,222.3 105.2,227.1Z",87.3,225.6],["gluteus_m","M70.1,203.2C68.8,203.6 66.4,208.2 65.6,211.8C64.9,215.4 64.7,223.4 65.6,224.8C66.5,226.2 69.9,223.0 71.2,220.5C72.5,218.0 73.6,212.6 73.5,209.7C73.3,206.8 71.4,202.8 70.1,203.2Z M126.5,209.7C126.4,212.6 127.5,218.0 128.8,220.5C130.1,223.0 133.5,226.2 134.4,224.8C135.3,223.4 135.1,215.4 134.4,211.8C133.6,208.2 131.2,203.6 129.9,203.2C128.6,202.8 126.7,206.8 126.5,209.7Z",69.2,214.0],["quad_rf","M78.4,226.4C76.6,227.2 74.0,239.0 72.3,248.0C70.5,257.0 68.9,270.7 68.0,280.4C67.1,290.2 66.6,299.9 66.9,306.4C67.1,312.8 68.0,320.0 69.6,319.3C71.2,318.6 74.4,310.3 76.4,302.0C78.4,293.8 80.6,279.4 81.7,269.6C82.7,259.9 83.4,250.9 82.9,243.7C82.4,236.5 80.2,225.7 78.4,226.4Z M117.1,243.7C116.6,250.9 117.3,259.9 118.3,269.6C119.4,279.4 121.6,293.8 123.6,302.0C125.6,310.3 128.8,318.6 130.4,319.3C132.0,320.0 132.9,312.8 133.1,306.4C133.4,299.9 132.9,290.2 132.0,280.4C131.1,270.7 129.5,257.0 127.7,248.0C126.0,239.0 123.4,227.2 121.6,226.4C119.8,225.7 117.6,236.5 117.1,243.7Z",75.6,265],["quad_vl","M70.4,228.5C68.8,229.2 64.6,239.3 62.3,247.9C60.1,256.6 58.0,269.7 56.9,280.3C55.9,290.9 55.5,304.1 56.2,311.6C56.8,319.2 59.6,327.3 61.1,325.7C62.6,324.1 64.1,311.3 65.3,301.9C66.6,292.6 67.3,279.2 68.4,269.5C69.4,259.8 71.5,250.4 71.8,243.6C72.2,236.8 72.0,227.8 70.4,228.5Z M128.2,243.6C128.5,250.4 130.6,259.8 131.6,269.5C132.7,279.2 133.4,292.6 134.7,301.9C135.9,311.3 137.4,324.1 138.9,325.7C140.4,327.3 143.2,319.2 143.8,311.6C144.5,304.1 144.1,290.9 143.1,280.3C142.0,269.7 139.9,256.6 137.7,247.9C135.4,239.3 131.2,229.2 129.6,228.5C128.0,227.8 127.8,236.8 128.2,243.6Z",61.4,282],["quad_vm","M81.5,281.2C80.0,281.6 77.2,292.7 75.9,298.5C74.6,304.2 73.6,311.3 73.7,315.8C73.8,320.3 75.3,325.5 76.8,325.5C78.3,325.5 81.3,320.6 82.7,315.8C84.0,310.9 85.3,302.1 85.1,296.3C84.9,290.6 83.1,280.8 81.5,281.2Z M114.9,296.3C114.7,302.1 116.0,310.9 117.3,315.8C118.7,320.6 121.7,325.5 123.2,325.5C124.7,325.5 126.2,320.3 126.3,315.8C126.4,311.3 125.4,304.2 124.1,298.5C122.8,292.7 120.0,281.6 118.5,281.2C116.9,280.8 115.1,290.6 114.9,296.3Z",79.3,305.5],["adduktoren","M88.5,231.7C85.7,232.5 83.5,245.8 82.4,253.3C81.2,260.9 81.0,270.8 81.5,277.1C81.9,283.4 83.4,292.2 85.2,291.1C87.0,290.1 90.0,277.6 92.3,270.6C94.7,263.6 100.0,255.5 99.4,249.0C98.8,242.5 91.4,231.0 88.5,231.7Z M100.6,249.0C100.0,255.5 105.3,263.6 107.7,270.6C110.0,277.6 113.0,290.1 114.8,291.1C116.6,292.2 118.1,283.4 118.5,277.1C119.0,270.8 118.8,260.9 117.6,253.3C116.5,245.8 114.3,232.5 111.5,231.7C108.6,231.0 101.2,242.5 100.6,249.0Z",88.3,262.2],["waden","M71.4,337.2C69.9,338.7 67.9,348.0 66.9,354.5C65.8,361.0 65.1,371.1 65.2,376.1C65.3,381.2 66.1,386.2 67.4,384.8C68.7,383.3 71.6,374.0 73.0,367.5C74.4,361.0 76.1,350.9 75.8,345.9C75.5,340.8 72.8,335.8 71.4,337.2Z M124.2,345.9C123.9,350.9 125.6,361.0 127.0,367.5C128.4,374.0 131.3,383.3 132.6,384.8C133.9,386.2 134.7,381.2 134.8,376.1C134.9,371.1 134.2,361.0 133.1,354.5C132.1,348.0 130.1,338.7 128.6,337.2C127.2,335.8 124.5,340.8 124.2,345.9Z",70.0,361.0],["soleus","M58.3,370.6C57.5,371.0 54.8,386.4 54.2,392.2C53.7,398.0 54.0,405.5 54.8,405.2C55.6,404.8 58.5,395.8 59.1,390.0C59.6,384.3 59.1,370.2 58.3,370.6Z M140.9,390.0C141.5,395.8 144.4,404.8 145.2,405.2C146.0,405.5 146.3,398.0 145.8,392.2C145.2,386.4 142.5,371.0 141.7,370.6C140.9,370.2 140.4,384.3 140.9,390.0Z",56.6,389.5],["schienbein","M63.7,336.2C62.4,336.5 59.6,346.4 58.0,354.5C56.4,362.6 54.7,376.1 54.0,384.8C53.2,393.4 52.9,403.1 53.4,406.4C53.9,409.6 55.8,408.5 57.1,404.2C58.4,399.9 59.9,389.1 61.3,380.5C62.8,371.8 65.7,359.8 66.0,352.4C66.4,345.0 65.0,335.8 63.7,336.2Z M134.0,352.4C134.3,359.8 137.2,371.8 138.7,380.5C140.1,389.1 141.6,399.9 142.9,404.2C144.2,408.5 146.1,409.6 146.6,406.4C147.1,403.1 146.8,393.4 146.0,384.8C145.3,376.1 143.6,362.6 142.0,354.5C140.4,346.4 137.6,336.5 136.3,336.2C135.0,335.8 133.6,345.0 134.0,352.4Z",59.1,374.1]],"back":[["schulter_s","M50.2,82.9C49.2,82.9 46.6,87.5 45.7,91.5C44.7,95.5 44.0,102.7 44.6,106.6C45.1,110.6 47.9,116.0 49.0,115.3C50.2,114.5 50.9,106.3 51.3,102.3C51.7,98.3 51.5,94.7 51.3,91.5C51.1,88.3 51.1,82.9 50.2,82.9Z M148.7,91.5C148.5,94.7 148.3,98.3 148.7,102.3C149.1,106.3 149.8,114.5 151.0,115.3C152.1,116.0 154.9,110.6 155.4,106.6C156.0,102.7 155.3,95.5 154.3,91.5C153.4,87.5 150.8,82.9 149.8,82.9C148.9,82.9 148.9,88.3 148.7,91.5Z",48.7,98.3],["schulter_h","M66.8,81.2C64.7,79.4 59.3,80.9 56.7,82.3C54.1,83.7 51.9,86.3 51.1,89.9C50.4,93.5 50.7,102.1 52.2,103.9C53.7,105.7 57.3,102.5 60.1,100.7C62.9,98.9 67.9,96.3 69.0,93.1C70.2,89.9 68.9,83.0 66.8,81.2Z M131.0,93.1C132.1,96.3 137.1,98.9 139.9,100.7C142.7,102.5 146.3,105.7 147.8,103.9C149.3,102.1 149.6,93.5 148.9,89.9C148.1,86.3 145.9,83.7 143.3,82.3C140.7,80.9 135.3,79.4 133.2,81.2C131.1,83.0 129.8,89.9 131.0,93.1Z",59.3,91.8],["nacken","M99.4,56.8C97.9,53.2 93.8,60.7 90.4,63.3C87.1,65.8 83.3,69.2 79.2,71.9C75.1,74.6 65.1,77.5 65.8,79.5C66.5,81.4 78.1,82.9 83.7,83.8C89.3,84.7 96.8,89.4 99.4,84.9C102.0,80.4 100.9,60.4 99.4,56.8Z M100.6,84.9C103.2,89.4 110.7,84.7 116.3,83.8C121.9,82.9 133.5,81.4 134.2,79.5C134.9,77.5 124.9,74.6 120.8,71.9C116.7,69.2 112.9,65.8 109.6,63.3C106.2,60.7 102.1,53.2 100.6,56.8C99.1,60.4 98.0,80.4 100.6,84.9Z",86.3,73.3],["trapez_mu","M99.4,84.7C98.1,73.3 93.4,83.9 91.7,86.8C90.1,89.7 89.7,95.6 89.5,101.9C89.3,108.2 89.7,117.6 90.6,124.6C91.5,131.6 93.6,139.0 95.1,144.1C96.5,149.1 98.7,164.8 99.4,154.9C100.1,145.0 100.7,96.0 99.4,84.7Z M100.6,154.9C101.3,164.8 103.5,149.1 104.9,144.1C106.4,139.0 108.5,131.6 109.4,124.6C110.3,117.6 110.7,108.2 110.5,101.9C110.3,95.6 109.9,89.7 108.3,86.8C106.6,83.9 101.9,73.3 100.6,84.7C99.3,96.0 99.9,145.0 100.6,154.9Z",94.3,116.2],["rhomboiden","M89.5,88.8C88.2,86.7 82.6,88.6 80.6,91.0C78.5,93.3 76.8,98.4 77.2,102.9C77.6,107.4 80.7,114.6 82.8,118.0C84.9,121.4 88.6,125.7 89.5,123.4C90.5,121.0 88.4,109.7 88.4,103.9C88.4,98.2 90.8,91.0 89.5,88.8Z M111.6,103.9C111.6,109.7 109.5,121.0 110.5,123.4C111.4,125.7 115.1,121.4 117.2,118.0C119.3,114.6 122.4,107.4 122.8,102.9C123.2,98.4 121.5,93.3 119.4,91.0C117.4,88.6 111.8,86.7 110.5,88.8C109.2,91.0 111.6,98.2 111.6,103.9Z",84.7,104.7],["rotatoren","M76.4,94.2C74.8,92.9 69.7,94.2 67.5,96.3C65.2,98.5 62.6,103.9 63.0,107.1C63.4,110.4 66.9,114.5 69.7,115.8C72.5,117.0 78.5,116.7 79.8,114.7C81.1,112.7 78.1,107.3 77.6,103.9C77.0,100.5 78.1,95.4 76.4,94.2Z M122.4,103.9C121.9,107.3 118.9,112.7 120.2,114.7C121.5,116.7 127.5,117.0 130.3,115.8C133.1,114.5 136.6,110.4 137.0,107.1C137.4,103.9 134.8,98.5 132.5,96.3C130.3,94.2 125.2,92.9 123.6,94.2C121.9,95.4 123.0,100.5 122.4,103.9Z",72.3,105.3],["teres","M70.1,117.6C67.2,117.2 63.8,117.9 62.3,119.7C60.8,121.5 59.9,126.6 61.2,128.4C62.5,130.2 67.0,131.6 70.1,130.5C73.3,129.4 80.2,124.0 80.2,121.9C80.2,119.7 73.1,117.9 70.1,117.6Z M119.8,121.9C119.8,124.0 126.7,129.4 129.9,130.5C133.0,131.6 137.5,130.2 138.8,128.4C140.1,126.6 139.2,121.5 137.7,119.7C136.2,117.9 132.8,117.2 129.9,117.6C126.9,117.9 119.8,119.7 119.8,121.9Z",68.8,123.6],["latissimus","M81.2,118.0C77.1,115.1 69.8,122.5 66.6,127.7C63.5,132.9 62.0,141.8 62.2,149.3C62.3,156.9 65.0,166.6 67.8,173.1C70.6,179.6 74.8,184.4 79.0,188.2C83.1,192.0 89.8,198.6 92.4,195.8C95.0,192.9 94.8,179.4 94.6,170.9C94.4,162.5 93.5,153.8 91.3,145.0C89.0,136.2 85.3,120.9 81.2,118.0Z M108.7,145.0C106.5,153.8 105.6,162.5 105.4,170.9C105.2,179.4 105.0,192.9 107.6,195.8C110.2,198.6 116.9,192.0 121.0,188.2C125.2,184.4 129.4,179.6 132.2,173.1C135.0,166.6 137.7,156.9 137.8,149.3C138.0,141.8 136.5,132.9 133.4,127.7C130.2,122.5 122.9,115.1 118.8,118.0C114.7,120.9 111.0,136.2 108.7,145.0Z",79.4,158.5],["ruecken_u","M98.4,150.9C97.5,139.7 94.1,145.7 92.8,149.8C91.5,153.9 90.8,166.5 90.6,175.7C90.4,184.9 90.4,198.0 91.7,204.9C93.0,211.7 97.3,225.8 98.4,216.8C99.6,207.8 99.4,162.0 98.4,150.9Z M101.6,216.8C102.7,225.8 107.0,211.7 108.3,204.9C109.6,198.0 109.6,184.9 109.4,175.7C109.2,166.5 108.5,153.9 107.2,149.8C105.9,145.7 102.5,139.7 101.6,150.9C100.6,162.0 100.4,207.8 101.6,216.8Z",94.4,179.6],["ua_strecker","M48.6,164.7C46.6,166.1 44.2,172.2 41.9,178.7C39.7,185.2 36.9,195.6 35.2,203.6C33.5,211.5 31.7,221.5 31.8,226.2C32.0,230.9 34.5,234.7 36.3,231.6C38.2,228.6 40.8,215.4 43.0,207.9C45.3,200.3 47.9,192.6 49.8,186.3C51.6,180.0 54.4,173.7 54.2,170.1C54.1,166.5 50.7,163.2 48.6,164.7Z M145.8,170.1C145.6,173.7 148.4,180.0 150.2,186.3C152.1,192.6 154.7,200.3 157.0,207.9C159.2,215.4 161.8,228.6 163.7,231.6C165.5,234.7 168.0,230.9 168.2,226.2C168.3,221.5 166.5,211.5 164.8,203.6C163.1,195.6 160.3,185.2 158.1,178.7C155.8,172.2 153.4,166.1 151.4,164.7C149.3,163.2 145.9,166.5 145.8,170.1Z",42.6,196.1],["trizeps_l","M59.1,104.2C57.8,103.7 55.4,110.7 54.6,116.1C53.9,121.5 54.2,130.3 54.6,136.6C55.0,142.9 55.7,153.2 56.9,153.9C58.0,154.6 60.4,146.7 61.3,140.9C62.3,135.2 62.8,125.4 62.5,119.3C62.1,113.2 60.4,104.7 59.1,104.2Z M137.5,119.3C137.2,125.4 137.7,135.2 138.7,140.9C139.6,146.7 142.0,154.6 143.1,153.9C144.3,153.2 145.0,142.9 145.4,136.6C145.8,130.3 146.1,121.5 145.4,116.1C144.6,110.7 142.2,103.7 140.9,104.2C139.6,104.7 137.9,113.2 137.5,119.3Z",58.2,128.5],["trizeps_s","M51.1,108.2C50.0,109.6 47.8,117.4 46.6,123.3C45.5,129.2 44.2,137.9 44.4,143.8C44.6,149.8 46.3,157.7 47.8,158.9C49.3,160.2 52.4,156.2 53.4,151.4C54.3,146.5 53.4,135.9 53.4,129.8C53.4,123.7 53.7,118.3 53.4,114.7C53.0,111.1 52.2,106.7 51.1,108.2Z M146.6,114.7C146.3,118.3 146.6,123.7 146.6,129.8C146.6,135.9 145.7,146.5 146.6,151.4C147.6,156.2 150.7,160.2 152.2,158.9C153.7,157.7 155.4,149.8 155.6,143.8C155.8,137.9 154.5,129.2 153.4,123.3C152.2,117.4 150.0,109.6 148.9,108.2C147.8,106.7 147.0,111.1 146.6,114.7Z",50.0,132.9],["bauch_s","M65.8,174.8C64.7,175.8 63.4,187.0 63.5,192.0C63.7,197.1 65.4,203.6 66.9,205.0C68.4,206.4 71.9,203.9 72.5,200.7C73.1,197.4 71.4,189.9 70.3,185.6C69.1,181.2 66.9,173.7 65.8,174.8Z M129.7,185.6C128.6,189.9 126.9,197.4 127.5,200.7C128.1,203.9 131.6,206.4 133.1,205.0C134.6,203.6 136.3,197.1 136.5,192.0C136.6,187.0 135.3,175.8 134.2,174.8C133.1,173.7 130.9,181.2 129.7,185.6Z",67.8,191.6],["gluteus_m","M71.6,204.2C68.3,205.3 66.0,208.0 64.9,211.8C63.8,215.6 63.1,224.4 64.9,226.9C66.8,229.4 72.4,229.1 76.1,226.9C79.9,224.7 85.8,217.5 87.3,213.9C88.8,210.3 87.7,206.9 85.1,205.3C82.5,203.7 75.0,203.1 71.6,204.2Z M114.9,205.3C112.3,206.9 111.2,210.3 112.7,213.9C114.2,217.5 120.1,224.7 123.9,226.9C127.6,229.1 133.2,229.4 135.1,226.9C136.9,224.4 136.2,215.6 135.1,211.8C134.0,208.0 131.7,205.3 128.4,204.2C125.0,203.1 117.5,203.7 114.9,205.3Z",75.0,214.8],["gluteus","M87.6,213.0C83.4,213.5 77.9,222.0 74.2,225.9C70.5,229.9 66.9,231.5 65.3,236.7C63.8,242.0 62.5,252.4 64.9,257.3C67.2,262.1 73.7,265.5 79.4,265.9C85.2,266.3 96.1,266.6 99.4,259.4C102.7,252.2 101.4,230.4 99.4,222.7C97.4,215.0 91.8,212.4 87.6,213.0Z M100.6,222.7C98.6,230.4 97.3,252.2 100.6,259.4C103.9,266.6 114.8,266.3 120.6,265.9C126.3,265.5 132.8,262.1 135.1,257.3C137.5,252.4 136.2,242.0 134.7,236.7C133.1,231.5 129.5,229.9 125.8,225.9C122.1,222.0 116.6,213.5 112.4,213.0C108.2,212.4 102.6,215.0 100.6,222.7Z",81.8,240.1],["quad_vl","M62.4,260.0C61.8,256.7 58.3,273.6 57.2,281.6C56.2,289.5 55.6,304.2 56.1,307.5C56.6,310.7 59.3,308.9 60.3,301.0C61.4,293.1 62.9,263.2 62.4,260.0Z M139.7,301.0C140.7,308.9 143.4,310.7 143.9,307.5C144.4,304.2 143.8,289.5 142.8,281.6C141.7,273.6 138.2,256.7 137.6,260.0C137.1,263.2 138.6,293.1 139.7,301.0Z",59.0,287.5],["adduktoren","M93.4,260.7C92.8,258.5 89.3,268.2 88.2,273.6C87.1,279.0 86.3,290.9 86.9,293.1C87.4,295.2 90.6,292.0 91.7,286.6C92.8,281.2 93.9,262.8 93.4,260.7Z M108.3,286.6C109.4,292.0 112.6,295.2 113.1,293.1C113.7,290.9 112.9,279.0 111.8,273.6C110.7,268.2 107.2,258.5 106.6,260.7C106.1,262.8 107.2,281.2 108.3,286.6Z",90.0,278.5],["hams_a","M66.7,262.7C64.5,264.7 62.1,274.1 60.8,281.1C59.5,288.1 58.5,298.0 58.9,304.8C59.3,311.7 61.6,319.8 63.3,322.1C65.0,324.5 68.2,323.4 69.3,318.9C70.5,314.4 69.5,303.4 70.2,295.1C70.9,286.8 74.2,274.6 73.6,269.2C73.0,263.8 68.8,260.7 66.7,262.7Z M126.4,269.2C125.8,274.6 129.1,286.8 129.8,295.1C130.5,303.4 129.5,314.4 130.7,318.9C131.8,323.4 135.0,324.5 136.7,322.1C138.4,319.8 140.7,311.7 141.1,304.8C141.5,298.0 140.5,288.1 139.2,281.1C137.9,274.1 135.5,264.7 133.3,262.7C131.2,260.7 127.0,263.8 126.4,269.2Z",66.1,293.4],["hams_i","M76.8,266.2C74.5,270.5 74.3,282.0 73.7,290.0C73.0,297.9 72.0,308.1 72.8,313.7C73.5,319.3 76.3,325.6 78.3,323.4C80.2,321.3 82.6,308.9 84.6,300.8C86.6,292.7 89.8,281.0 90.2,274.8C90.7,268.7 89.5,265.5 87.2,264.0C85.0,262.6 79.1,261.9 76.8,266.2Z M112.8,264.0C110.5,265.5 109.3,268.7 109.8,274.8C110.2,281.0 113.4,292.7 115.4,300.8C117.4,308.9 119.8,321.3 121.7,323.4C123.7,325.6 126.5,319.3 127.2,313.7C128.0,308.1 127.0,297.9 126.3,290.0C125.7,282.0 125.5,270.5 123.2,266.2C120.9,261.9 115.0,262.6 112.8,264.0Z",80.5,290.4],["waden","M58.8,332.4C56.6,334.6 55.1,343.4 54.2,349.7C53.4,356.0 52.9,365.5 53.8,370.2C54.7,374.9 57.8,380.1 59.6,377.8C61.4,375.4 63.4,363.0 64.6,356.2C65.9,349.3 68.2,340.7 67.2,336.7C66.2,332.8 61.0,330.3 58.8,332.4Z M132.8,336.7C131.8,340.7 134.1,349.3 135.4,356.2C136.6,363.0 138.6,375.4 140.4,377.8C142.2,380.1 145.3,374.9 146.2,370.2C147.1,365.5 146.6,356.0 145.8,349.7C144.9,343.4 143.4,334.6 141.2,332.4C139.0,330.3 133.8,332.8 132.8,336.7Z M68.4,334.6C66.8,337.8 66.1,349.3 65.6,356.2C65.0,363.0 64.1,373.1 65.2,375.6C66.4,378.1 70.6,375.6 72.5,371.3C74.4,367.0 76.0,355.4 76.4,349.7C76.8,343.9 76.2,339.2 74.9,336.7C73.5,334.2 69.9,331.3 68.4,334.6Z M125.1,336.7C123.8,339.2 123.2,343.9 123.6,349.7C124.0,355.4 125.6,367.0 127.5,371.3C129.4,375.6 133.6,378.1 134.8,375.6C135.9,373.1 135.0,363.0 134.4,356.2C133.9,349.3 133.2,337.8 131.6,334.6C130.1,331.3 126.5,334.2 125.1,336.7Z",59.7,353.8],["soleus","M53.6,368.6C51.9,370.2 50.7,385.2 50.7,391.3C50.6,397.4 51.3,403.0 53.3,405.3C55.2,407.7 59.6,408.2 62.2,405.3C64.8,402.4 67.5,393.4 68.9,388.0C70.4,382.6 72.3,374.0 71.0,372.9C69.6,371.8 63.8,382.3 60.9,381.6C58.0,380.8 55.3,367.0 53.6,368.6Z M139.1,381.6C136.2,382.3 130.4,371.8 129.0,372.9C127.7,374.0 129.6,382.6 131.1,388.0C132.5,393.4 135.2,402.4 137.8,405.3C140.4,408.2 144.8,407.7 146.7,405.3C148.7,403.0 149.4,397.4 149.3,391.3C149.3,385.2 148.1,370.2 146.4,368.6C144.7,367.0 142.0,380.8 139.1,381.6Z",60.1,387.6]],"right":{"f":["adduktoren","brachialis","brachiorad","gluteus_m","hams_i","nacken","quad_vm","rhomboiden","schulter_s","serratus","soleus","teres","trizeps_s","waden"],"b":["brachialis","brachiorad","gluteus_m","hams_i","quad_vl","quad_vm","rhomboiden","schulter_s","soleus","teres","trizeps_s"]},"groups":{"Brust":["brust_o","brust_u","serratus"],"Schulter":["schulter_v","schulter_s","schulter_h","rotatoren","nacken"],"Rücken":["trapez_mu","rhomboiden","teres","latissimus","ruecken_u"],"Arme":["bizeps","brachialis","brachiorad","ua_beuger","ua_strecker","trizeps_l","trizeps_s"],"Bauch":["bauch","bauch_s","hueftbeuger"],"Beine":["gluteus","gluteus_m","quad_rf","quad_vl","quad_vm","adduktoren","hams_a","hams_i","waden","soleus","schienbein"]}};
-const EX_LIB = [["bankdruecken","Bankdrücken","kg","brust_u,brust_o","schulter_v,trizeps_s,trizeps_l"],["kh-bankdruecken","Bankdrücken (Kurzhantel)","kg","brust_u","brust_o,schulter_v,trizeps_s,trizeps_l"],["schraegbank","Schrägbankdrücken","kg","brust_o","brust_u,schulter_v,trizeps_s"],["lh-schraegbank","Schrägbankdrücken (Langhantel)","kg","brust_o","brust_u,schulter_v,trizeps_s,trizeps_l"],["negativbank","Negativbankdrücken","kg","brust_u","trizeps_s,trizeps_l,schulter_v"],["brustpresse","Brustpresse","kg","brust_u","brust_o,schulter_v,trizeps_s"],["dips","Dips","bw","brust_u,trizeps_l,trizeps_s","brust_o,schulter_v"],["liegestuetze","Liegestütze","bw","brust_u","brust_o,schulter_v,trizeps_s,trizeps_l,serratus,bauch"],["kabelflys","Flys","kg","brust_u,brust_o","schulter_v"],["butterfly","Butterfly","kg","brust_u","brust_o,schulter_v"],["kh-flys","Kurzhantel-Flys","kg","brust_u","brust_o,schulter_v"],["pullover","Pullover","kg","latissimus,brust_u","teres,trizeps_l,serratus"],["ueberkopf-trizeps","Überkopf-Trizepsstrecken","kg","trizeps_l","trizeps_s"],["trizeps-seil","Trizepsdrücken mit Seil","kg","trizeps_s,trizeps_l",""],["trizeps-stange","Trizepsdrücken mit Stange","kg","trizeps_s","trizeps_l"],["french-press","French Press","kg","trizeps_l,trizeps_s",""],["enges-bankdruecken","Enges Bankdrücken","kg","trizeps_s,trizeps_l","brust_u,schulter_v"],["bankdips","Bankdips","bw","trizeps_s,trizeps_l","schulter_v,brust_u"],["kickbacks","Trizeps-Kickbacks","kg","trizeps_l,trizeps_s","schulter_h"],["schulterdruecken","Schulterdrücken sitzend","kg","schulter_v","schulter_s,trizeps_s,trizeps_l,nacken"],["military-press","Schulterdrücken stehend","kg","schulter_v","schulter_s,trizeps_s,brust_o,nacken,bauch"],["seitheben","Seitheben","kg","schulter_s","schulter_v,nacken"],["seitheben-kabel","Seitheben am Kabel","kg","schulter_s","schulter_v,nacken"],["frontheben","Frontheben","kg","schulter_v","brust_o,schulter_s"],["reverse-flys","Reverse Flys","kg","schulter_h","rhomboiden,trapez_mu,rotatoren"],["rear-delt-rudern","Rear-Delt-Rudern (Brust aufgestützt)","kg","schulter_h,rhomboiden","trapez_mu,latissimus,bizeps,brachialis"],["facepulls","Face Pulls","kg","schulter_h,rotatoren","rhomboiden,trapez_mu,nacken"],["aufrechtes-rudern","Aufrechtes Rudern","kg","schulter_s,nacken","schulter_v,bizeps"],["shrugs","Shrugs","kg","nacken","trapez_mu,ua_beuger"],["klimmzuege","Klimmzüge","bw","latissimus,teres","rhomboiden,trapez_mu,schulter_h,bizeps,brachialis,ua_beuger"],["klimmzuege-eng","Klimmzüge eng (Untergriff)","bw","latissimus,bizeps","teres,brachialis,rhomboiden,trapez_mu"],["latzug","Latzug breit","kg","latissimus,teres","rhomboiden,trapez_mu,schulter_h,bizeps,brachialis"],["latzug-eng","Latzug eng","kg","latissimus","teres,bizeps,brachialis,rhomboiden"],["lh-rudern","Rudern vorgebeugt","kg","latissimus,rhomboiden,trapez_mu","teres,schulter_h,bizeps,brachialis,ruecken_u,hams_a"],["kh-rudern","Rudern einarmig","kg","latissimus,rhomboiden","teres,trapez_mu,schulter_h,bizeps,brachialis"],["kabelrudern","Kabelrudern sitzend","kg","latissimus,rhomboiden,trapez_mu","teres,schulter_h,bizeps,brachialis,ruecken_u"],["t-bar-rudern","T-Bar-Rudern","kg","rhomboiden,trapez_mu,latissimus","teres,schulter_h,bizeps,ruecken_u"],["maschinenrudern","Rudern an der Maschine","kg","rhomboiden,trapez_mu,latissimus","teres,schulter_h,bizeps"],["kabel-pullover","Pullover mit gestreckten Armen","kg","latissimus","teres,trizeps_l"],["kreuzheben","Kreuzheben","kg","gluteus,ruecken_u,hams_a,hams_i","quad_vl,quad_vm,quad_rf,adduktoren,nacken,trapez_mu,ua_beuger"],["hyperextensions","Hyperextensions","bw","ruecken_u","gluteus,hams_a,hams_i"],["sz-curls","Bizeps-Curls","kg","bizeps","brachialis,brachiorad"],["kh-curls","Kurzhantel-Curls","kg","bizeps","brachialis,brachiorad"],["hammer-curls","Hammer-Curls","kg","brachialis,brachiorad","bizeps"],["schraegbank-curls","Schrägbank-Curls","kg","bizeps","brachialis"],["konzentrationscurls","Konzentrationscurls","kg","bizeps","brachialis"],["kabel-curls","Bizeps-Curls am Kabel","kg","bizeps","brachialis,brachiorad"],["scott-curls","Scott-Curls","kg","bizeps,brachialis","brachiorad"],["reverse-curls","Reverse Curls","kg","brachiorad,brachialis","ua_strecker,bizeps"],["handgelenk-curls","Handgelenk-Curls","kg","ua_beuger",""],["kniebeugen","Kniebeugen","kg","quad_rf,quad_vl,quad_vm,gluteus","adduktoren,hams_a,hams_i,ruecken_u,soleus"],["frontkniebeugen","Frontkniebeugen","kg","quad_vl,quad_vm,quad_rf","gluteus,adduktoren,ruecken_u,bauch"],["goblet-squat","Goblet Squat","kg","quad_vl,quad_vm,quad_rf,gluteus","adduktoren,bauch"],["beinpresse","Beinpresse","kg","quad_vl,quad_vm,quad_rf,gluteus","adduktoren,hams_a,soleus"],["hackenschmidt","Hackenschmidt-Kniebeugen","kg","quad_vl,quad_vm,quad_rf","gluteus,adduktoren"],["ausfallschritte","Ausfallschritte","kg","quad_vl,quad_vm,quad_rf,gluteus","adduktoren,gluteus_m,hams_a,soleus"],["bulgarian","Bulgarische Split Squats","kg","quad_vl,quad_vm,gluteus","quad_rf,adduktoren,gluteus_m,hams_a"],["step-ups","Step-ups","kg","quad_vl,quad_vm,gluteus","quad_rf,gluteus_m,hams_a"],["beinstrecker","Beinstrecker","kg","quad_rf,quad_vl,quad_vm",""],["rdl","Rumänisches Kreuzheben","kg","hams_a,hams_i,gluteus","ruecken_u,adduktoren,ua_beuger,nacken"],["beinbeuger","Beinbeuger liegend","kg","hams_a,hams_i","waden"],["beinbeuger-sitzend","Beinbeuger sitzend","kg","hams_a,hams_i","waden"],["hip-thrust","Hip Thrust","kg","gluteus","hams_a,hams_i,quad_vl,gluteus_m,adduktoren"],["abduktoren","Abduktoren","kg","gluteus_m","gluteus"],["adduktoren","Adduktoren","kg","adduktoren",""],["wadenheben","Wadenheben stehend","kg","waden","soleus"],["wadenheben-sitzend","Wadenheben sitzend","kg","soleus","waden"],["tibialis","Tibialis heben","bw","schienbein",""],["beinheben","Hängendes Beinheben","bw","hueftbeuger,bauch","bauch_s,quad_rf,ua_beuger"],["knieheben","Hängendes Knieheben","bw","hueftbeuger,bauch","bauch_s"],["plank","Plank","time","bauch","bauch_s,schulter_v,gluteus,quad_rf"],["seitstuetz","Seitstütz","time","bauch_s","gluteus_m,bauch"],["crunches","Crunches","bw","bauch","bauch_s"],["kabel-crunch","Kabel-Crunch","kg","bauch","bauch_s"],["russian-twist","Russian Twist","bw","bauch_s","bauch,hueftbeuger"],["ab-wheel","Ab Wheel Rollout","bw","bauch","bauch_s,latissimus,schulter_v,hueftbeuger"],["pallof","Pallof Press","kg","bauch_s","bauch"],["holzhacker","Holzhacker","kg","bauch_s","bauch,schulter_v"],["burpees","Burpees","tr","quad_vl,quad_vm,brust_u,schulter_v,bauch","gluteus,trizeps_l,quad_rf,waden"],["mountain-climbers","Mountain Climbers","tr","bauch,hueftbeuger","schulter_v,brust_u,quad_rf"],["jumping-jacks","Jumping Jacks","tr","waden,schulter_s","gluteus_m,adduktoren,soleus"],["bear-crawl","Bear Crawl","tr","schulter_v,bauch","quad_vl,trizeps_l,brust_u"],["seilspringen","Seilspringen","time","waden,soleus","quad_vl,schulter_v,ua_beuger"],["kb-swings","Kettlebell Swings","kg","gluteus,hams_a,hams_i","ruecken_u,schulter_v,bauch"],["laufband","Laufband","ca","","quad_vl,quad_vm,gluteus,hams_a,waden"],["rad","Fahrrad-Ergometer","ca","","quad_vl,quad_vm,quad_rf,gluteus,waden"],["rudergeraet","Rudergerät","ca","","latissimus,rhomboiden,quad_vl,gluteus,bizeps"],["crosstrainer","Crosstrainer","ca","","quad_vl,gluteus,schulter_v,latissimus"],["stepper","Stepper","ca","","gluteus,quad_vl,waden"]];
+const EX_LIB = [["bankdruecken","Bankdrücken","kg","brust_u,brust_o","schulter_v,trizeps_s,trizeps_l"],["kh-bankdruecken","Bankdrücken (Kurzhantel)","kg","brust_u","brust_o,schulter_v,trizeps_s,trizeps_l"],["schraegbank","Schrägbankdrücken","kg","brust_o","brust_u,schulter_v,trizeps_s"],["lh-schraegbank","Schrägbankdrücken (Langhantel)","kg","brust_o","brust_u,schulter_v,trizeps_s,trizeps_l"],["negativbank","Negativbankdrücken","kg","brust_u","trizeps_s,trizeps_l,schulter_v"],["brustpresse","Brustpresse","kg","brust_u","brust_o,schulter_v,trizeps_s"],["dips","Dips","bw","brust_u,trizeps_l,trizeps_s","brust_o,schulter_v"],["liegestuetze","Liegestütze","bw","brust_u","brust_o,schulter_v,trizeps_s,trizeps_l,serratus,bauch"],["kabelflys","Flys","kg","brust_u,brust_o","schulter_v"],["butterfly","Butterfly","kg","brust_u","brust_o,schulter_v"],["kh-flys","Kurzhantel-Flys","kg","brust_u","brust_o,schulter_v"],["pullover","Pullover","kg","latissimus,brust_u","teres,trizeps_l,serratus"],["ueberkopf-trizeps","Überkopf-Trizepsstrecken","kg","trizeps_l","trizeps_s"],["trizeps-seil","Trizepsdrücken","kg","trizeps_s,trizeps_l",""],["trizeps-stange","Trizepsdrücken mit Stange","kg","trizeps_s","trizeps_l"],["french-press","French Press","kg","trizeps_l,trizeps_s",""],["enges-bankdruecken","Enges Bankdrücken","kg","trizeps_s,trizeps_l","brust_u,schulter_v"],["bankdips","Bankdips","bw","trizeps_s,trizeps_l","schulter_v,brust_u"],["kickbacks","Trizeps-Kickbacks","kg","trizeps_l,trizeps_s","schulter_h"],["schulterdruecken","Schulterdrücken sitzend","kg","schulter_v","schulter_s,trizeps_s,trizeps_l,nacken"],["military-press","Schulterdrücken stehend","kg","schulter_v","schulter_s,trizeps_s,brust_o,nacken,bauch"],["seitheben","Seitheben","kg","schulter_s","schulter_v,nacken"],["seitheben-kabel","Seitheben am Kabel","kg","schulter_s","schulter_v,nacken"],["frontheben","Frontheben","kg","schulter_v","brust_o,schulter_s"],["reverse-flys","Reverse Flys","kg","schulter_h","rhomboiden,trapez_mu,rotatoren"],["rear-delt-rudern","Rear-Delt-Rudern (Brust aufgestützt)","kg","schulter_h,rhomboiden","trapez_mu,latissimus,bizeps,brachialis"],["facepulls","Face Pulls","kg","schulter_h,rotatoren","rhomboiden,trapez_mu,nacken"],["aufrechtes-rudern","Aufrechtes Rudern","kg","schulter_s,nacken","schulter_v,bizeps"],["shrugs","Shrugs","kg","nacken","trapez_mu,ua_beuger"],["klimmzuege","Klimmzüge","bw","latissimus,teres","rhomboiden,trapez_mu,schulter_h,bizeps,brachialis,ua_beuger"],["klimmzuege-eng","Klimmzüge eng (Untergriff)","bw","latissimus,bizeps","teres,brachialis,rhomboiden,trapez_mu"],["latzug","Latzug","kg","latissimus,teres","rhomboiden,trapez_mu,schulter_h,bizeps,brachialis"],["latzug-eng","Latzug eng","kg","latissimus","teres,bizeps,brachialis,rhomboiden"],["lh-rudern","Rudern vorgebeugt","kg","latissimus,rhomboiden,trapez_mu","teres,schulter_h,bizeps,brachialis,ruecken_u,hams_a"],["kh-rudern","Rudern einarmig","kg","latissimus,rhomboiden","teres,trapez_mu,schulter_h,bizeps,brachialis"],["kabelrudern","Kabelrudern sitzend","kg","latissimus,rhomboiden,trapez_mu","teres,schulter_h,bizeps,brachialis,ruecken_u"],["t-bar-rudern","T-Bar-Rudern","kg","rhomboiden,trapez_mu,latissimus","teres,schulter_h,bizeps,ruecken_u"],["maschinenrudern","Rudermaschine","kg","rhomboiden,trapez_mu,latissimus","teres,schulter_h,bizeps"],["kabel-pullover","Pullover mit gestreckten Armen","kg","latissimus","teres,trizeps_l"],["kreuzheben","Kreuzheben","kg","gluteus,ruecken_u,hams_a,hams_i","quad_vl,quad_vm,quad_rf,adduktoren,nacken,trapez_mu,ua_beuger"],["hyperextensions","Hyperextensions","bw","ruecken_u","gluteus,hams_a,hams_i"],["sz-curls","Bizeps-Curls","kg","bizeps","brachialis,brachiorad"],["kh-curls","Kurzhantel-Curls","kg","bizeps","brachialis,brachiorad"],["hammer-curls","Hammer-Curls","kg","brachialis,brachiorad","bizeps"],["schraegbank-curls","Schrägbank-Curls","kg","bizeps","brachialis"],["konzentrationscurls","Konzentrationscurls","kg","bizeps","brachialis"],["kabel-curls","Bizeps-Curls am Kabel","kg","bizeps","brachialis,brachiorad"],["scott-curls","Scott-Curls","kg","bizeps,brachialis","brachiorad"],["reverse-curls","Reverse Curls","kg","brachiorad,brachialis","ua_strecker,bizeps"],["handgelenk-curls","Handgelenk-Curls","kg","ua_beuger",""],["kniebeugen","Kniebeugen","kg","quad_rf,quad_vl,quad_vm,gluteus","adduktoren,hams_a,hams_i,ruecken_u,soleus"],["frontkniebeugen","Frontkniebeugen","kg","quad_vl,quad_vm,quad_rf","gluteus,adduktoren,ruecken_u,bauch"],["goblet-squat","Goblet Squat","kg","quad_vl,quad_vm,quad_rf,gluteus","adduktoren,bauch"],["beinpresse","Beinpresse","kg","quad_vl,quad_vm,quad_rf,gluteus","adduktoren,hams_a,soleus"],["hackenschmidt","Hackenschmidt-Kniebeugen","kg","quad_vl,quad_vm,quad_rf","gluteus,adduktoren"],["ausfallschritte","Ausfallschritte","kg","quad_vl,quad_vm,quad_rf,gluteus","adduktoren,gluteus_m,hams_a,soleus"],["bulgarian","Bulgarische Split Squats","kg","quad_vl,quad_vm,gluteus","quad_rf,adduktoren,gluteus_m,hams_a"],["step-ups","Step-ups","kg","quad_vl,quad_vm,gluteus","quad_rf,gluteus_m,hams_a"],["beinstrecker","Beinstrecker","kg","quad_rf,quad_vl,quad_vm",""],["rdl","Rumänisches Kreuzheben","kg","hams_a,hams_i,gluteus","ruecken_u,adduktoren,ua_beuger,nacken"],["beinbeuger","Beinbeuger liegend","kg","hams_a,hams_i","waden"],["beinbeuger-sitzend","Beinbeuger sitzend","kg","hams_a,hams_i","waden"],["hip-thrust","Hip Thrust","kg","gluteus","hams_a,hams_i,quad_vl,gluteus_m,adduktoren"],["abduktoren","Abduktoren","kg","gluteus_m","gluteus"],["adduktoren","Adduktoren","kg","adduktoren",""],["wadenheben","Wadenheben stehend","kg","waden","soleus"],["wadenheben-sitzend","Wadenheben sitzend","kg","soleus","waden"],["tibialis","Tibialis heben","bw","schienbein",""],["beinheben","Hängendes Beinheben","bw","hueftbeuger,bauch","bauch_s,quad_rf,ua_beuger"],["knieheben","Hängendes Knieheben","bw","hueftbeuger,bauch","bauch_s"],["plank","Plank","time","bauch","bauch_s,schulter_v,gluteus,quad_rf"],["seitstuetz","Seitstütz","time","bauch_s","gluteus_m,bauch"],["crunches","Crunches","bw","bauch","bauch_s"],["kabel-crunch","Kabel-Crunch","kg","bauch","bauch_s"],["russian-twist","Russian Twist","bw","bauch_s","bauch,hueftbeuger"],["ab-wheel","Ab Wheel Rollout","bw","bauch","bauch_s,latissimus,schulter_v,hueftbeuger"],["pallof","Pallof Press","kg","bauch_s","bauch"],["holzhacker","Holzhacker","kg","bauch_s","bauch,schulter_v"],["burpees","Burpees","tr","quad_vl,quad_vm,brust_u,schulter_v,bauch","gluteus,trizeps_l,quad_rf,waden"],["mountain-climbers","Mountain Climbers","tr","bauch,hueftbeuger","schulter_v,brust_u,quad_rf"],["jumping-jacks","Jumping Jacks","tr","waden,schulter_s","gluteus_m,adduktoren,soleus"],["bear-crawl","Bear Crawl","tr","schulter_v,bauch","quad_vl,trizeps_l,brust_u"],["seilspringen","Seilspringen","time","waden,soleus","quad_vl,schulter_v,ua_beuger"],["kb-swings","Kettlebell Swings","kg","gluteus,hams_a,hams_i","ruecken_u,schulter_v,bauch"],["laufband","Laufband","ca","","quad_vl,quad_vm,gluteus,hams_a,waden"],["rad","Fahrrad-Ergometer","ca","","quad_vl,quad_vm,quad_rf,gluteus,waden"],["rudergeraet","Rudergerät","ca","","latissimus,rhomboiden,quad_vl,gluteus,bizeps"],["crosstrainer","Crosstrainer","ca","","quad_vl,gluteus,schulter_v,latissimus"],["stepper","Stepper","ca","","gluteus,quad_vl,waden"]];
 const TONE_HEX = { y: '#fff200', m: '#ec008c', c: '#00aeef', g: '#3fd16b', r: '#ff4d3d', v: '#9b7bff' };
 const normName = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9äöüß]+/g, ' ').trim();
 EX_LIB.push(
@@ -157,6 +157,8 @@ const VAR_CUE = {
 };
 // 3.9.3: Namen bis 3.9.2. Wer eine Bibliotheks-Übung nur angepasst hat (Ausführung o. Ä.), bekommt trotzdem den neuen Bewegungsnamen.
 const LIB_OLD_NAME = {"bankdruecken": "Bankdrücken (Langhantel)", "schraegbank": "Schrägbankdrücken (Kurzhantel, 30°)", "brustpresse": "Brustpresse (Maschine)", "dips": "Dips (Brust-Fokus)", "kabelflys": "Kabelzug-Flys", "butterfly": "Butterfly (Maschine)", "pullover": "Pullover (Kurzhantel)", "ueberkopf-trizeps": "Überkopf-Trizepsstrecken am Kabel", "trizeps-seil": "Trizepsdrücken am Kabel (Seil)", "trizeps-stange": "Trizepsdrücken am Kabel (Stange)", "french-press": "French Press (SZ-Stange)", "schulterdruecken": "Schulterdrücken (Kurzhantel)", "military-press": "Schulterdrücken stehend (Langhantel)", "seitheben": "Seitheben (Kurzhantel)", "facepulls": "Face Pulls am Kabel", "shrugs": "Shrugs (Kurzhantel)", "latzug": "Latzug (breiter Griff)", "latzug-eng": "Latzug eng (neutraler Griff)", "lh-rudern": "Langhantelrudern vorgebeugt", "kh-rudern": "Kurzhantelrudern einarmig", "kabelrudern": "Kabelrudern sitzend (enger Griff)", "kabel-pullover": "Kabel-Pullover (gestreckte Arme)", "sz-curls": "Langhantel-Curls (SZ-Stange)", "hammer-curls": "Hammer-Curls (Kurzhantel)", "scott-curls": "Scott-Curls (Preacher)", "kniebeugen": "Kniebeugen (Langhantel)", "beinbeuger": "Beinbeuger", "abduktoren": "Abduktoren (Maschine)", "adduktoren": "Adduktoren (Maschine)", "holzhacker": "Holzhacker am Kabel"};
+// 3.12: Namen bis 3.11.6 (Griff steht jetzt extra, „Rudermaschine“ trennt vom Rudergerät mit rollendem Sitz)
+const LIB_OLD_NAME2 = { latzug: 'Latzug breit', 'trizeps-seil': 'Trizepsdrücken mit Seil', maschinenrudern: 'Rudern an der Maschine' };
 const LIB_BY_ID = Object.fromEntries(EX_LIB.map(e => [e[0], e]));
 const KOND = new Set(['burpees', 'mountain-climbers', 'jumping-jacks', 'bear-crawl', 'seilspringen', 'kb-swings', 'laufband', 'rad', 'rudergeraet', 'crosstrainer', 'stepper']);   // Gruppe „Kondition“
 const TIMED_RANGE = { tr: [30, 45], time: [30, 60] };   // Vorgabe in Sekunden für neue Zeit-Übungen
@@ -296,7 +298,7 @@ const mixHex = (a, b, t) => { const h = x => [1, 3, 5].map(i => parseInt(x.slice
 const MUS_BASE = '#505057';
 const musOf = x => {
   const lib = _st && _st.lib, L = x && lib && lib[libTarget(lib, x.id)];
-  if (L && !L.del) return { p: L.p.slice(), s: L.s.slice() };
+  if (L && !L.del) return gripMus(L.id, gripOf(x)) || { p: L.p.slice(), s: L.s.slice() };
   return (x && x.muscles) || (x ? libMuscles(x.id, x.name) : { p: [], s: [] });
 };
 const musOrder = m => m.p.concat(m.s);
@@ -756,6 +758,9 @@ function cleanEx(x) {
   o.muscles = cleanMuscles(x.muscles) || libMuscles(id, o.name);
   if (type === 'kg' && (GEAR_KEYS.includes(x.gear) || x.gear === 'ma')) o.gear = x.gear;
   if (x.tpl && typeof x.tpl === 'string') o.tpl = str(x.tpl, 64);
+  if ((type === 'kg' || type === 'bw') && GRIPS[x.grip]) o.grip = x.grip;   // 3.12: Griff oder Aufsatz
+  if ((type === 'kg' || type === 'bw') && GRIPS[x.mg]) o.mg = x.mg;   // 3.12: mein Griff, wenn ich vom Crew-Plan abweiche
+  if (x.ss && typeof x.ss === 'string') o.ss = str(x.ss, 24);   // 3.12: Supersatz, zwei Übungen mit derselben Kennung
   if (x.replaces) o.replaces = str(x.replaces, 64);
   if (x.kt && type === 'kg') o.kt = 1;   // 3.11: nur im laufenden Training
   return o;
@@ -781,6 +786,8 @@ function cleanEntry(en) {
   if ((isTimed(type) || type === 'kt') && int(en.tt)) o.tt = int(en.tt);
   if ((type === 'kg' || type === 'kt') && (GEAR_KEYS.includes(en.g) || en.g === 'ma')) o.g = en.g;
   if ((type === 'kg' || type === 'kt') && en.e) o.e = 1;
+  if (['kg', 'kt', 'bw'].includes(type) && GRIPS[en.gr]) o.gr = en.gr;
+  if (en.ss && typeof en.ss === 'object' && en.ss.w) o.ss = { w: str(en.ss.w, 64), k: en.ss.k === 'b' ? 'b' : 'a', ...(int(en.ss.x) ? { x: Math.min(120, int(en.ss.x)) } : {}) };
   if (en.from && typeof en.from === 'object' && en.from.id) o.from = { id: str(en.from.id, 64), name: str(en.from.name, 80) };
   return o;
 }
@@ -807,7 +814,7 @@ function st() { return _st || (_st = buildState()); }
 function buildState() {
   const all = events.slice().sort((a, b) => a.seq - b.seq)
     .concat(pending.filter(p => !seenIds.has(p.id)).sort((a, b) => a.ts.localeCompare(b.ts)));
-  const s = { aim: {}, exmode: {}, gpref: {}, gfix: {}, spotSeen: {}, spotMyReact: {}, spotReacts: {}, pauses: {}, plans: {}, mine: {}, last: {}, lastBy: {}, workouts: [], extras: [], lastCa: {}, skips: [], swaps: [], feed: [], changes: {}, lastChange: {}, lastShared: {}, decisions: {}, lastAction: {}, hist: {}, wedits: [], exInfo: {}, bw: {}, avatars: {}, first: {}, gym: {}, plates: {}, empty: {}, lib: null, libWarn: [], libHist: {} };
+  const s = { aim: {}, exmode: {}, gpref: {}, gfix: {}, grfix: {}, spotSeen: {}, spotMyReact: {}, spotReacts: {}, pauses: {}, plans: {}, mine: {}, last: {}, lastBy: {}, workouts: [], extras: [], lastCa: {}, skips: [], swaps: [], feed: [], changes: {}, lastChange: {}, lastShared: {}, decisions: {}, lastAction: {}, hist: {}, wedits: [], exInfo: {}, bw: {}, avatars: {}, first: {}, gym: {}, plates: {}, empty: {}, lib: null, libWarn: [], libHist: {} };
   _st = s; // für dl() während des Aufbaus
   // Nachträgliche Änderungen an abgeschlossenen Trainings: es gilt die jeweils letzte, nur von derselben Person
   const edits = {}, libEv = [], planHints = {};
@@ -849,7 +856,7 @@ function buildState() {
       if (d.extra) { e.abort = null; s.extras.push(e); s.lastCa[e.person] = e.ts; }
       else { s.workouts.push(e); s.last[e.person] = s.lastBy[e.person + '|' + d.plan] = { day: d.day, plan: d.plan, ts: e.ts, kind: 'workout' }; }
       d.entries.forEach(en => {
-        (s.hist[e.person][en.exId] = s.hist[e.person][en.exId] || []).push({ ts: e.ts, wid: e.id, sets: en.sets, rm: en.rm || [], tt: en.tt || 0, note: en.note, feel: en.feel, type: en.type, name: en.name, day: d.day, person: e.person, aim: AIM_KEYS.includes(d.aim) ? d.aim : 'muskel', deload: d.deload, load: en.load, g: en.g, e: en.e });
+        (s.hist[e.person][en.exId] = s.hist[e.person][en.exId] || []).push({ ts: e.ts, wid: e.id, sets: en.sets, rm: en.rm || [], tt: en.tt || 0, note: en.note, feel: en.feel, type: en.type, name: en.name, day: d.day, person: e.person, aim: AIM_KEYS.includes(d.aim) ? d.aim : 'muskel', deload: d.deload, load: en.load, g: en.g, e: en.e, gr: en.gr, ss: en.ss, ed: d.edited || '' });
         s.exInfo[en.exId] = { name: en.name, type: en.type };
       });
       s.feed.push(e);
@@ -957,9 +964,14 @@ function buildState() {
       // 3.9.3: mein Gerät je Bewegung; „Korrigieren, Verlauf bleibt“ schreibt meine bisherigen Einträge auf das neue Gerät um
       const ok = g => GEAR_KEYS.includes(g);
       if (typeof d.exId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(d.exId) && ok(d.to || d.g)) {
-        (s.gpref[e.person] = s.gpref[e.person] || {})[d.exId] = d.to || d.g;
-        if (e.type === 'gear_fix' && ok(d.from)) (s.gfix[e.person] = s.gfix[e.person] || []).push({ exId: d.exId, from: d.from, to: d.to, ts: e.ts });
+        // 3.12: je Griff ein eigenes Gerät (Enges Bankdrücken an der Smith, normales an der Langhantel)
+        const mv = LIB_MOVE[d.exId], gr = GRIPS[d.gr] ? d.gr : (mv && mv[2]) || '';
+        (s.gpref[e.person] = s.gpref[e.person] || {})[(mv && mv[2] ? mv[0] : d.exId) + (gr ? '|' + gr : '')] = d.to || d.g;
+        if (e.type === 'gear_fix' && ok(d.from)) (s.gfix[e.person] = s.gfix[e.person] || []).push({ exId: d.exId, from: d.from, to: d.to, ts: e.ts, gr: GRIPS[d.gr] ? d.gr : '' });
       }
+    } else if (e.type === 'grip_fix') {
+      // 3.12: „Griff korrigieren“: nur die gewählten Trainings (wids). Die Einträge selbst bleiben unverändert, das Ereignis ordnet sie beim Lesen zu
+      if (typeof d.exId === 'string' && GRIPS[d.from] && GRIPS[d.to] && Array.isArray(d.wids)) (s.grfix[e.person] = s.grfix[e.person] || []).push({ exId: d.exId, from: d.from, to: d.to, wids: new Set(d.wids.slice(0, 2000)), ts: e.ts });
     } else if (e.type === 'empty_w') {
       if (typeof d.exId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(d.exId)) {
         const kg = d.kg == null || d.kg === '' ? null : num(d.kg);
@@ -1024,7 +1036,9 @@ function assignGear(s) {
         if (h.type !== 'kg') return;
         const mv = LIB_MOVE[id];
         h.g = gearFix(mv ? mv[0] : id, h.g || (mv && mv[1]) || first || gm[id] || '') || GEAR_DEFAULT[id] || '';
-        (s.gfix[p] || []).forEach(f => { if (f.exId === (mv ? mv[0] : id) && f.from === h.g && h.ts <= f.ts) h.g = f.to; });
+        // 3.12: bei Übungen, die als Griff weiterleben, gilt eine alte Korrektur nur für ihre eigene Kennung, eine neue nur für ihren Griff
+        const tid = mv ? mv[0] : id, X = { id: tid, type: 'kg' };
+        (s.gfix[p] || []).forEach(f => { if ((f.gr ? f.exId === tid && gripCanon(X, h.gr || (mv && mv[2])) === gripCanon(X, f.gr) : f.exId === (mv && mv[2] ? id : tid)) && f.from === h.g && h.ts <= f.ts) h.g = f.to; });
       });
       s.hist[p][id] = keep;
       if (!keep.length) delete s.hist[p][id];
@@ -1053,29 +1067,51 @@ function buildLib(s, libEv, planHints) {
   // Name im Feld „Zusammengeführt in“ aus dem Blatt → Kennung
   Object.values(lib).forEach(L => { if (L.into && !lib[L.into]) { const t = Object.values(lib).find(y => normName(y.name) === normName(L.into)); L.into = t && t.id !== L.id ? t.id : ''; } if (L.into === L.id) L.into = ''; });
   // 3.9.3: zusammengelegte Übungen hängen immer an ihrer Bewegung, alte Seed-Namen werden zu Bewegungsnamen
-  Object.entries(LIB_MOVE).forEach(([id, [to]]) => { if (lib[id] && lib[to]) { lib[id].into = to; lib[id].hidden = true; } });
-  Object.entries(LIB_OLD_NAME).forEach(([id, n]) => { const L = lib[id]; if (L && LIB_SEED[id] && L.name === n) L.name = LIB_SEED[id].name; });
+  Object.entries(LIB_MOVE).forEach(([id, [to, , gr]]) => {
+    if (!lib[id] || !lib[to]) return;
+    // 3.12: das Ziel muss sichtbar bleiben, auch wenn jemand nur die andere Ausführung benutzt oder beide andersherum zusammengeführt hat
+    if (gr) { if (lib[to].into === id) { lib[to].into = ''; lib[to].hidden = false; } if (!lib[id].hidden && !lib[id].del && !lib[id].into) { lib[to].hidden = false; lib[to].del = false; } }
+    lib[id].into = to; lib[id].hidden = true;
+  });
+  [LIB_OLD_NAME, LIB_OLD_NAME2].forEach(o => Object.entries(o).forEach(([id, n]) => { const L = lib[id]; if (L && LIB_SEED[id] && L.name === n) L.name = LIB_SEED[id].name; }));
   s.lib = lib; s.libWarn = warn;
   const T = id => libTarget(lib, id);
   PEOPLE.forEach(p => Object.keys(s.hist[p]).forEach(id => {
     const t = T(id); if (t === id) return;
+    const mg = moveGrip(lib, id); if (mg) s.hist[p][id].forEach(h => { h.gr = h.gr || mg; });
     s.hist[p][t] = (s.hist[p][t] || []).concat(s.hist[p][id]).sort((a, b) => a.ts.localeCompare(b.ts)); delete s.hist[p][id];
   }));
+  // 3.12: jeder Verlaufseintrag bekommt seinen Griff: gespeichert, sonst aus der alten Übung (Enges Bankdrücken = eng), sonst der Standard.
+  // Danach gelten die nachträglichen Korrekturen. Die Einträge im Log bleiben unverändert.
+  const GRS = new Map();
+  PEOPLE.forEach(p => Object.entries(s.hist[p]).forEach(([id, list]) => list.forEach(h => {
+    const X = { id, type: h.type === 'kt' ? 'kg' : h.type, tpl: (lib[id] || {}).tpl, gear: h.g };
+    if (!gripsOf(X).length) { h.gr = ''; return; }
+    h.gr = gripFix(X, h.gr);
+    (s.grfix[p] || []).forEach(f => { if (T(f.exId) === id && f.wids.has(h.wid) && !(h.ed && h.ed > f.ts) && gripCanon(X, f.from) === gripCanon(X, h.gr)) h.gr = gripFix(X, f.to); });
+    GRS.set(h.sets, h.gr);
+  })));
   PEOPLE.flatMap(p => [s.plans[p], s.mine[p]]).filter(Boolean).forEach(plan => PD(plan).forEach(d => {
     const pl = plan[d], seen = new Set();
     pl.exercises = pl.exercises.filter(x => {
-      const mv = LIB_MOVE[x.id]; if (mv && !x.gear && x.type === 'kg') x.gear = mv[1];
+      const mv = LIB_MOVE[x.id], mg = moveGrip(lib, x.id); if (mv && mv[1] && !x.gear && x.type === 'kg') x.gear = mv[1];
       x.id = T(x.id); if (x.gear) x.gear = gearFix(x.id, x.gear);
-      const key = x.id + '|' + (x.type === 'kg' ? gearOf(x) : ''); if (seen.has(key)) return false; seen.add(key);
+      const gc = gripCanon(x, x.grip || mg); if (gc) x.grip = gc; else delete x.grip;   // Standard = leer, damit Pläne gleich bleiben
+      if (x.mg && gripCanon(x, x.mg) === gc) delete x.mg;
+      const key = x.id + '|' + (x.type === 'kg' ? gearOf(x) : '') + '|' + gc; if (seen.has(key)) return false; seen.add(key);
       const L = lib[x.id];
-      if (L && !L.del) { x.name = L.name; x.type = L.type; x.muscles = { p: L.p.slice(), s: L.s.slice() }; x.cue = L.cue; x.video = L.video; if (isTimed(x.type)) x.step = 0; if (x.type !== 'kg') x.warmup = false; }
+      if (L && !L.del) { x.name = L.name; x.type = L.type; x.muscles = gripMus(L.id, gripOf(x)) || { p: L.p.slice(), s: L.s.slice() }; x.cue = L.cue; x.video = L.video; if (isTimed(x.type)) x.step = 0; if (x.type !== 'kg') x.warmup = false; }
       return true;
     });
+    // 3.12: Supersatz nur im eigenen Plan und nur als Paar direkt untereinander
+    const ex = pl.exercises, mineP = PEOPLE.some(p => s.mine[p] === plan);
+    ex.forEach((x, i) => { if (!x.ss) return; const n = ex.filter(y => y.ss === x.ss).length, nb = (ex[i + 1] || {}).ss === x.ss || (ex[i - 1] || {}).ss === x.ss; if (!mineP || n !== 2 || !nb) x.ss_ = 1; });
+    ex.forEach(x => { if (x.ss_) { delete x.ss_; delete x.ss; } });
   }));
   // Trainings nur als Kopie anpassen: die Einträge im Log bleiben unverändert (Zusammenführen lässt sich trennen)
   const swapW = new Map();
   const fixW = w => {
-    const ents = w.data.entries.map(en => { const f = histFix(en.exId, w.ts), t = f ? f.to : T(en.exId), L = lib[t], mv = LIB_MOVE[en.exId]; return t !== en.exId || (L && L.name !== en.name) ? { ...en, exId: t, name: L ? L.name : en.name, ...(f ? { g: f.g } : mv && !en.g && en.type === 'kg' ? { g: mv[1] } : {}) } : en; });
+    const ents = w.data.entries.map(en => { const f = histFix(en.exId, w.ts), t = f ? f.to : T(en.exId), L = lib[t], mv = LIB_MOVE[en.exId], gr = GRS.get(en.sets) || ''; return t !== en.exId || (L && L.name !== en.name) || gr !== (en.gr || '') ? { ...en, exId: t, name: L ? L.name : en.name, ...(gr ? { gr } : {}), ...(f ? { g: f.g } : mv && mv[1] && !en.g && en.type === 'kg' ? { g: mv[1] } : {}) } : en; });
     if (ents.every((en, i) => en === w.data.entries[i])) return w;
     const nw = { ...w, data: { ...w.data, entries: ents } }; swapW.set(w, nw); return nw;
   };
@@ -1153,11 +1189,18 @@ function feelText(en) {
   return en.feel ? FEEL[en.feel] : '';
 }
 // 3.9.3: Vergleich und Steigerung je Geräte-Art. Mit Gerät (g) zählen nur Einträge an dieser Art.
-const gOk = (h, g) => !g || (h.type !== 'kg' && h.type !== 'kt') || (h.g || '') === g;
+// 3.12: dazu Griff und Supersatz. Schlüssel „Gerät~Griff~n|s“ (xk), nur das Gerät geht weiter. Supersätze zählen nur gegen Supersätze.
+const gOk = (h, k) => {
+  if (!k) return true;
+  const [g, r, s] = String(k).split('~'), kg = h.type === 'kg' || h.type === 'kt';
+  return !(g && kg && (h.g || '') !== g) && !(r && (kg || h.type === 'bw') && (h.gr || '') !== r) && !(s === 'n' && h.ss) && !(s === 's' && !h.ss);
+};
 let VLAIM = '';   // 3.10: Verlauf je Ziel, gesetzt nur während viewExercise
 const normalSessions = (p, id, type, g) => (st().hist[p][id] || []).filter(h => !h.deload && (!type || h.type === type) && gOk(h, g) && (!VLAIM || h.aim === VLAIM));
 const lastAny = (p, id, g) => { const h = (st().hist[p][id] || []).filter(z => gOk(z, g)); return h.length ? h[h.length - 1] : null; };
 const xg = x => (x && x.type === 'kg' ? gearOf(x) : '');
+const xk = x => (x ? [xg(x), gripOf(x), x.ss ? 's' : 'n'].join('~') : '');
+const hk = h => (h ? [h.type === 'kg' ? h.g || '' : '', h.gr || '', h.ss ? 's' : 'n'].join('~') : '');   // Schlüssel eines Verlaufseintrags
 
 // 3.9.5: Rekord = neue geschätzte Maximalkraft des besten Satzes (wie Fortschritt im Verlauf, Epley mit Bewertung).
 // Steigerung = besser als das letzte normale Training; mehrere Verbesserungen je Übung werden einzeln aufgeführt.
@@ -1165,9 +1208,9 @@ function improvements(e) {
   if (e.data.deload) return [];
   const out = [];
   (e.data.entries || []).forEach(en => {
-    const own = (st().hist[e.person][en.exId] || []).find(x => x.wid === e.id);
-    const h = normalSessions(e.person, en.exId, en.type, own && own.type === 'kg' ? own.g || '' : '');
-    const i = h.findIndex(x => x.wid === e.id);
+    const all = (st().hist[e.person][en.exId] || []).filter(x => x.wid === e.id), own = all.find(x => x.sets === en.sets) || all.find(x => (x.gr || '') === (en.gr || '')) || all[0];
+    const h = normalSessions(e.person, en.exId, en.type, hk(own));
+    const i = h.indexOf(own);
     if (i <= 0 || !en.sets.length) return;
     const prev = h.slice(0, i), last = prev[prev.length - 1], me = h[i];
     const str = x => sessionStrength(x, null, e.person, undefined, true);   // 3.9.6: Rekorde nur aus Gewicht × Wdh., ohne Bewertung
@@ -1190,7 +1233,7 @@ function improvements(e) {
     }
     if (!labels.length && !pr) return;
     if (!labels.length) { const b = done(en.sets).reduce((a, z) => (num(z.w) * (1 + int(z.r) / 30) > num(a.w) * (1 + int(a.r) / 30) ? z : a)); labels.push(`Bester Satz ${fmtN(num(b.w))}×${int(b.r)}`); }
-    out.push({ name: en.name, exId: en.exId, labels, label: labels.join(' · '), pr });
+    out.push({ name: enName(en), exId: en.exId, labels, label: labels.join(' · '), pr });
   });
   return out;
 }
@@ -1314,7 +1357,7 @@ function planTime(x, h, n) {
    an der Obergrenze +1 Stufe und die Zeit geht zurück auf die Untergrenze. Startgewicht 60 % des letzten Wiederholungs-Gewichts
    (Kraftausdauer-Bereich 40–60 % 1RM, ACSM 2009). Abbruch vor Ablauf zählt als Limit, zweimal nicht gehalten → −10 s. */
 function planKt(x, p, n) {
-  const g = xg(x), step = stepOf(x);
+  const g = xk(x), step = stepOf(x);
   const mk = (w, t, kind, hint, lab = '', m = '') => ({ kind, hint, base: w, tt: t, sets: Array.from({ length: n }, () => ({ w, mk: m, lab })) });
   const h = normalSessions(p, x.id, 'kt', g).map(evalSess).map(z => ({ ...z, sets: z.sets.filter(q => int(q.r) > 0) })).filter(z => z.sets.length);
   if (!h.length) {
@@ -1376,7 +1419,7 @@ function planCa(x, h, n) {
    Wiederholungen: Summe der Sätze mit gleichem Gewicht + 1, gleichmäßig verteilt, als Mindestziel. */
 // 3.4: Gerät je Übung. 3.9.3: Bibliothek nach Bewegungen. Eine Übung ist eine Bewegung, das Gerät wählt man dazu.
 // Neun Geräte-Arten. „ma“ (bis 3.9.2 „Maschine / Kabel“) gibt es nicht mehr: alte Angaben werden je Bewegung zu Kabel oder Maschine.
-const GEAR = [['lh', 'Langhantel'], ['sz', 'SZ-Stange'], ['smith', 'Smith-Maschine'], ['kh', 'Kurzhantel'], ['kb', 'Kettlebell'], ['pm', 'Maschine mit Scheiben'], ['st', 'Maschine mit Steckgewicht'], ['ca', 'Kabel'], ['bw', 'Körpergewicht']];
+const GEAR = [['lh', 'Langhantel'], ['sz', 'SZ-Stange'], ['smith', 'Smith'], ['kh', 'Kurzhantel'], ['kb', 'Kettlebell'], ['pm', 'Scheiben'], ['st', 'Steckgewicht'], ['ca', 'Kabel'], ['bw', 'Körpergewicht']];
 const GEAR_KEYS = GEAR.map(g => g[0]);
 // Geräte-Arten je Bewegung, die erste ist der Standard (Zuordnungsliste „BUILT · Bibliothek nach Bewegungen“, 15.12.2026)
 const LIB_GEARS = (() => {
@@ -1419,7 +1462,9 @@ const LIB_GEARS = (() => {
 })();
 // Zusammengelegte Übungen: alte Kennung → [Bewegung, Gerät]. Verlauf, Pläne und Trainings ziehen beim Aufbau um, der Log bleibt unverändert.
 const LIB_MOVE = { 'kh-bankdruecken': ['bankdruecken', 'kh'], 'lh-schraegbank': ['schraegbank', 'lh'], 'kh-flys': ['kabelflys', 'kh'], 'seitheben-kabel': ['seitheben', 'ca'], 'kh-curls': ['sz-curls', 'kh'], 'kabel-curls': ['sz-curls', 'ca'] };
-Object.entries(LIB_MOVE).forEach(([id, [, g]]) => { LIB_GEARS[id] = [g]; });
+// 3.12: dieselbe Bewegung mit anderem Griff: alte Kennung → [Bewegung, , Griff]. Das Gerät bleibt, der Griff trennt die Verläufe.
+Object.assign(LIB_MOVE, { 'enges-bankdruecken': ['bankdruecken', '', 'eng'], 'latzug-eng': ['latzug', '', 'ruder'], 'klimmzuege-eng': ['klimmzuege', '', 'unter'], 'diamant-liegestuetze': ['liegestuetze', '', 'eng'], 'trizeps-stange': ['trizeps-seil', '', 'stange'] });
+Object.entries(LIB_MOVE).forEach(([id, [, g]]) => { if (g) LIB_GEARS[id] = [g]; });
 const GEAR_DEFAULT = Object.fromEntries(Object.entries(LIB_GEARS).map(([id, l]) => [id, l[0]]));
 // Passende Geräte-Arten einer Übung; eigene Übungen erben die Arten ihrer Vorlage (x.tpl), sonst alle
 const gearsOf = x => (x && (LIB_GEARS[x.id] || LIB_GEARS[x.tpl])) || GEAR_KEYS.filter(k => k !== 'bw');
@@ -1433,6 +1478,90 @@ function gearFix(id, g) {
 const GEAR_DAT = { lh: 'der Langhantel', sz: 'der SZ-Stange', smith: 'der Smith-Maschine', kh: 'der Kurzhantel', kb: 'der Kettlebell', pm: 'der Maschine mit Scheiben', st: 'der Maschine', ca: 'Kabel', bw: 'Körpergewicht' };
 const gearDat = g => (g === 'ca' ? 'am Kabel' : g === 'bw' ? 'mit Körpergewicht' : 'an ' + (GEAR_DAT[g] || 'diesem Gerät'));
 const gearOf = x => gearFix(x.id, x.gear) || GEAR_DEFAULT[x.id] || GEAR_DEFAULT[x.tpl] || (x.type === 'kg' ? '' : 'bw');
+/* ---------- 3.12: Griffe und Aufsätze (Konzept 01./02.01.2027) ----------
+   Jeder Griff hat eigenen Verlauf, eigene Rekorde und, wo er die Arbeit verschiebt, eigene Muskeln. Der erste Griff ist der Standard;
+   Einträge ohne Angabe zählen dazu. Gespeichert als „grip“ im Plan und „gr“ am Eintrag.
+   Muskeln je Griff sind Startwerte, die Belege sind dünn: Bankdrücken Griffweite (Saeterbakken et al. 2021, PMC8296276),
+   Latzug Griffvarianten (PMC12452428), Griffweite und Unterarmhaltung am Latzug (Penn State), Kabelrudern (johk.pl/?p=9499),
+   Aufrechtes Rudern (PubMed 22362088), Klimmzug-Griffe (PubMed 28011412), Kreuzgriff (Beggs 2011). */
+const gIc = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const GEAR_SVG = {
+  lh: gIc('<path d="M2 12h20"/><rect x="5" y="6" width="3" height="12" rx="1"/><rect x="16" y="6" width="3" height="12" rx="1"/>'),
+  sz: gIc('<path d="M2 12h2"/><path d="M20 12h2"/><rect x="4" y="7" width="2.5" height="10" rx="1.1"/><rect x="17.5" y="7" width="2.5" height="10" rx="1.1"/><path d="M6.5 12L8.5 10l2.5 4 1-1.5 1 1.5 2.5-4 2 2"/>'),
+  kh: gIc('<g transform="rotate(-45 12 12)"><path d="M9 12h6"/><rect x="4" y="6.5" width="5" height="11" rx="1.6"/><rect x="15" y="6.5" width="5" height="11" rx="1.6"/></g>'),
+  kb: gIc('<path d="M8.2 10.2 7.4 6.4A2.4 2.4 0 0 1 9.8 3.5h4.4a2.4 2.4 0 0 1 2.4 2.9l-.8 3.8"/><circle cx="12" cy="15" r="6"/>'),
+  smith: gIc('<path d="M6 3v18M18 3v18"/><path d="M2 12h20"/><path d="M3.5 21h5M15.5 21h5"/>'),
+  pm: gIc('<path d="M4 4v16"/><path d="M4 12h16"/><rect x="8" y="4" width="3.5" height="16" rx="1.5"/><rect x="13" y="7" width="3" height="10" rx="1.3"/>'),
+  st: gIc('<rect x="3.5" y="3" width="12" height="4.6" rx="1.3"/><rect x="3.5" y="9.7" width="12" height="4.6" rx="1.3"/><rect x="3.5" y="16.4" width="12" height="4.6" rx="1.3"/><path d="M15.5 12h5"/><path d="M20.5 10v4"/>'),
+  ca: gIc('<circle cx="8.5" cy="7" r="4.5"/><circle cx="8.5" cy="7" r="1.2" fill="currentColor" stroke="none"/><path d="M13 7v8"/><path d="M13 15l-3.5 5.5h7z"/>'),
+  bw: gIc('<circle cx="12" cy="4.8" r="2.3"/><path d="M5 9.5h14M12 9.5V15M12 15l-3.5 6M12 15l3.5 6"/>')
+};
+const GRIPS = {
+  normal: ['Normal', gIc('<path d="M2 5h20"/><circle cx="12" cy="18.5" r="2.8" fill="currentColor" stroke="none"/><path d="M5.5 5 4.5 13.5 7.5 20M18.5 5 19.5 13.5 16.5 20"/>')],
+  eng: ['Eng', gIc('<path d="M2 5h20"/><circle cx="12" cy="18.5" r="2.8" fill="currentColor" stroke="none"/><path d="M10 5 6 13.5 7.5 20M14 5 18 13.5 16.5 20"/>')],
+  breit: ['Breit', gIc('<path d="M2 5h20"/><circle cx="12" cy="18.5" r="2.8" fill="currentColor" stroke="none"/><path d="M3 5 3 13.5 7.5 20M21 5 21 13.5 16.5 20"/>')],
+  ober: ['Obergriff', gIc('<path d="M2 4h20"/><circle cx="12" cy="9.5" r="2.6" fill="currentColor" stroke="none"/><path d="M4.5 4 6 11.5l6 3.5 6-3.5L19.5 4M12 15v6.5"/>')],
+  unter: ['Untergriff', gIc('<path d="M2 10.5h20"/><circle cx="12" cy="4.8" r="2.8" fill="currentColor" stroke="none"/><path d="M8 10.5 6 17.5l6-2 6 2-2-7M12 15.5v6"/>')],
+  parh: ['Parallelgriff', gIc('<path d="M6 2v6M18 2v6" stroke-width="3.6"/><path d="M6 4h12"/><circle cx="12" cy="10.5" r="2.5" fill="currentColor" stroke="none"/><path d="M6 8v4.5l6 3.2 6-3.2V8M12 15.7v6"/>')],
+  oberst: ['Obergriff', gIc('<circle cx="12" cy="4" r="2.6" fill="currentColor" stroke="none"/><path d="M2 15h20M8 9h8M8 9l-2 6M16 9l2 6"/><path d="M3.8 18.5 6 21l2.2-2.5M15.8 18.5 18 21l2.2-2.5"/>')],
+  kreuz: ['Kreuzgriff', gIc('<circle cx="12" cy="4" r="2.6" fill="currentColor" stroke="none"/><path d="M2 15h20M8 9h8M8 9l-2 6M16 9l2 6"/><path d="M3.8 18.5 6 21l2.2-2.5M15.8 21 18 18.5l2.2 2.5"/>')],
+  lat: ['Latstange', gIc('<path d="M12 2.5v4"/><path d="M2 13.5 6 7h12l4 6.5"/>')],
+  stange: ['Stange', gIc('<path d="M12 4v6"/><rect x="2" y="10" width="20" height="4.6" rx="2.3"/>')],
+  szk: ['SZ-Stange', gIc('<path d="M12 2.5v4"/><path d="M2 11h3.5l3 5 3.5-6 3.5 6 3-5H22"/>')],
+  seil: ['Seil', gIc('<path d="M12 2.5v4"/><path d="M12 6.5C7 6.5 7 12 6.5 16.5M12 6.5c5 0 5 5.5 5.5 10"/><circle cx="6.3" cy="18.8" r="2.4" fill="currentColor" stroke="none"/><circle cx="17.7" cy="18.8" r="2.4" fill="currentColor" stroke="none"/>')],
+  v: ['V-Griff', gIc('<path d="M12 2.5v4"/><path d="M12 6.5 5.5 17.5M12 6.5l6.5 11"/><path d="M2.8 15.9l5.4 3.2M21.2 15.9l-5.4 3.2"/>')],
+  ruder: ['Rudergriff', gIc('<path d="M12 3 8 11.5M12 3l4 8.5"/><rect x="5.8" y="11.5" width="4.4" height="9.5" rx="2.2"/><rect x="13.8" y="11.5" width="4.4" height="9.5" rx="2.2"/>')],
+  parallel: ['Parallelgriff', gIc('<path d="M12 2.5v4"/><path d="M4 6.5h16"/><rect x="2" y="6.5" width="4.6" height="12" rx="2.2"/><rect x="17.4" y="6.5" width="4.6" height="12" rx="2.2"/>')],
+  ein: ['Einhandgriff', gIc('<path d="M12 3 6 15M12 3l6 12"/><rect x="3.5" y="15" width="17" height="4.8" rx="2.4"/>')]
+};
+// Griffe unabhängig vom Gerät / am Kabel / an der Langhantel
+const GRIP_FIX = { bankdruecken: ['normal', 'eng'], schraegbank: ['normal', 'eng'], brustpresse: ['normal', 'eng'], liegestuetze: ['normal', 'eng'], klimmzuege: ['ober', 'breit', 'unter', 'parh'], maschinenrudern: ['eng', 'breit'],
+  'trizeps-seil': ['seil', 'stange', 'v', 'szk', 'ein'], kabelrudern: ['ruder', 'parallel', 'lat', 'stange', 'seil', 'ein'], 'kabel-pullover': ['stange', 'seil', 'lat'], 'kabel-crunch': ['seil', 'lat'], pallof: ['ein', 'seil'], holzhacker: ['ein', 'seil'] };
+const GRIP_CA = { latzug: ['lat', 'ruder', 'parallel', 'unter', 'ein'], 'ueberkopf-trizeps': ['seil', 'stange', 'szk', 'v', 'ein'], 'sz-curls': ['stange', 'szk', 'ein'], 'scott-curls': ['szk', 'stange', 'ein'], 'reverse-curls': ['stange', 'szk'], pullover: ['stange', 'seil'], 'rear-delt-rudern': ['seil', 'parallel', 'ein'], 'aufrechtes-rudern': ['stange', 'szk', 'seil'], frontheben: ['ein', 'stange', 'seil'], facepulls: ['seil', 'ein'] };
+const GRIP_LH = ['oberst', 'kreuz'], GRIP_LH_IDS = new Set(['kreuzheben', 'rdl', 'shrugs']), LATZUG_M = ['breit', 'eng', 'unter'];
+const gripId = x => { const id = (LIB_MOVE[x.id] || [x.id])[0]; return [id, x.tpl].find(k => k && (GRIP_FIX[k] || GRIP_CA[k] || GRIP_LH_IDS.has(k))) || ''; };
+// Griffe einer Übung an ihrem Gerät (g überschreibt das Gerät)
+function gripsOf(x, g) {
+  if (!x || (x.type && x.type !== 'kg' && x.type !== 'bw')) return [];
+  const k = gripId(x); if (!k) return [];
+  if (GRIP_FIX[k]) return GRIP_FIX[k];
+  const q = g || gearOf(x);
+  return GRIP_CA[k] && q === 'ca' ? GRIP_CA[k] : k === 'latzug' ? LATZUG_M : q === 'lh' && GRIP_LH_IDS.has(k) ? GRIP_LH : [];
+}
+// Derselbe Griff heißt am Latzug je nach Gerät anders: Latstange = breit, Rudergriff = eng
+const GRIP_SAME = { ruder: 'eng', eng: 'ruder', lat: 'breit', breit: 'lat' };
+function gripFix(x, gr, g) { const l = gripsOf(x, g); return !l.length ? '' : l.includes(gr) ? gr : gripId(x) === 'latzug' && l.includes(GRIP_SAME[gr]) ? GRIP_SAME[gr] : l[0]; }
+// Griff im Eintrag: meiner (mg) vor dem der Crew (grip), sonst aus der alten Kennung
+const gripRaw = x => x.mg || x.grip || (LIB_MOVE[x.id] || [])[2] || '';
+const gripOf = x => (x ? gripFix(x, gripRaw(x)) : '');
+const gk = x => gripCanon(x, gripRaw(x));   // '' = Standard
+const exName = x => x.name + gripTail(x);
+// Übung eines Tages wiederfinden: gleiche Kennung und gleicher Griff, sonst die Kennung allein
+const exIx = (list, id, gr) => { const i = list.findIndex(x => x.id === id && (gr == null || gripOf(x) === gr)); return i >= 0 ? i : list.findIndex(x => x.id === id); };
+const gripDef = x => { const k = gripId(x); return !k ? '' : (GRIP_FIX[k] || GRIP_CA[k] || GRIP_LH)[0]; };
+// Einheitliche Angabe für Plan und Vergleich: leer = Standard, am Latzug immer die Kabel-Namen
+function gripCanon(x, gr) { if (!gr || !gripId(x)) return ''; const c = gripId(x) === 'latzug' && (gr === 'eng' || gr === 'breit') ? GRIP_SAME[gr] : gr; return c === gripDef(x) ? '' : c; }
+const gripLabel = gr => (GRIPS[gr] || [''])[0];
+const gripTail = x => (gripCanon(x, gripOf(x)) ? ' · ' + gripLabel(gripOf(x)) : '');   // nur nennen, wenn es nicht der Standard ist
+const enX = en => ({ id: en.exId, name: en.name, type: en.type === 'kt' ? 'kg' : en.type, gear: en.g, grip: en.gr });
+const musX = en => enX(en);
+const enName = en => en.name + gripTail(enX(en));
+function moveGrip(lib, id) { let k = id, n = 0; while (k && n++ < 7) { if (LIB_MOVE[k] && LIB_MOVE[k][2]) return LIB_MOVE[k][2]; k = lib[k] && lib[k].into; } return ''; }
+const GRIP_SRC = { 'bankdruecken|eng': 'enges-bankdruecken', 'latzug|ruder': 'latzug-eng', 'latzug|eng': 'latzug-eng', 'klimmzuege|unter': 'klimmzuege-eng', 'liegestuetze|eng': 'diamant-liegestuetze', 'trizeps-seil|stange': 'trizeps-stange' };
+const GRIP_MUS = (() => {
+  const m = (p, s) => ({ p: csvMus(p), s: csvMus(s) }), sd = id => ({ p: LIB_SEED[id].p, s: LIB_SEED[id].s });
+  const eng = m('trizeps_s,trizeps_l,brust_u', 'brust_o,schulter_v'), ob = m('rhomboiden,trapez_mu', 'latissimus,schulter_h,teres,bizeps'), lat = sd('latzug-eng'), tri = sd('trizeps-stange');
+  return { 'bankdruecken|eng': eng, 'brustpresse|eng': eng, 'schraegbank|eng': m('trizeps_s,trizeps_l,brust_o', 'brust_u,schulter_v'), 'kabelrudern|lat': ob, 'kabelrudern|parallel': ob, 'maschinenrudern|breit': ob,
+    'latzug|ruder': lat, 'latzug|eng': lat, 'latzug|parallel': lat, 'latzug|unter': lat, 'latzug|ein': lat, 'trizeps-seil|stange': tri, 'trizeps-seil|v': tri, 'trizeps-seil|szk': tri, 'trizeps-seil|ein': tri,
+    'klimmzuege|unter': sd('klimmzuege-eng'), 'liegestuetze|eng': sd('diamant-liegestuetze') };
+})();
+// Muskeln eines Griffs, null = wie die Übung. Wer die alte Übung selbst angepasst hatte, behält seine Muskeln.
+function gripMus(id, gr) {
+  const o = gr && GRIP_MUS[id + '|' + gr]; if (!o) return null;
+  const src = GRIP_SRC[id + '|' + gr], L = src && _st && _st.lib && _st.lib[src], sd = src && LIB_SEED[src];
+  const own = L && JSON.stringify([L.p, L.s]) !== JSON.stringify([sd.p, sd.s]);
+  return own ? { p: L.p.slice(), s: L.s.slice() } : { p: o.p.slice(), s: o.s.slice() };
+}
 // Feste Stufe nach Plan: Stangen, Smith-Maschine, Körpergewicht mit Zusatzgewicht
 const isBarbell = x => x.type === 'kg' && ['lh', 'sz', 'smith', 'pm', 'bw'].includes(gearOf(x));
 /* ---------- 3.9: Scheiben, Stangen, Leergewicht, kg/lb ----------
@@ -1461,7 +1590,7 @@ function emptyIn(s, key, me = cfg.me) {
 const emptyOf = key => emptyIn(st(), key);   // { kg: Zahl | null, by, from, ts } oder null (nie gefragt)
 const baseW = (x, p = cfg.me) => { if (!isPlated(x)) return 0; const g = gearOf(x); if (!usesEmpty(x)) return barW(g, p); const e = emptyOf(emptyKey(x)); return e && e.kg != null ? e.kg : 0; };
 const unitAll = () => gymOf(cfg.me).unit || 'kg';
-const unitOf = x => (x && gymOf(cfg.me).uex[x.id]) || unitAll();
+const unitOf = x => { const e = x && gymOf(cfg.me).uex; return (e && (e[x.id] || e[GRIP_SRC[x.id + '|' + gripOf(x)]])) || unitAll(); };
 const r2 = v => Math.round(v * 100) / 100;
 const toU = (kg, u) => (u === 'lb' ? kg * LB : kg);
 const fromU = (v, u) => (u === 'lb' ? v / LB : v);
@@ -1506,7 +1635,7 @@ function rebaseDraft(fn) {
   ds.forEach((d, k) => d.items.forEach((it, i) => { const b0 = before[k][i], b1 = baseW(it.ex); if (b0 === b1) return; it.sets.forEach(z => { if (z.w !== '' && z.w != null) z.w = fmtIn(r2(num(z.w) - b0 + b1)); }); }));
   if (draft) LS.set('draft', draft); if (edraft) LS.set('edraft', edraft);
 }
-function knownWeights(p, x) { return [...new Set(normalSessions(p, x.id, etype(x), xg(x)).flatMap(s => s.sets.filter(z => int(z.r) > 0).map(z => num(z.w))))].sort((a, b) => a - b); }
+function knownWeights(p, x) { return [...new Set(normalSessions(p, x.id, etype(x), xk(x)).flatMap(s => s.sets.filter(z => int(z.r) > 0).map(z => num(z.w))))].sort((a, b) => a - b); }
 // Gelernte Stufe: kleinster Abstand zwischen zwei eingetragenen Gewichten (nur Maschinen und Kurzhanteln)
 function learnedStep(p, x) {
   if (x.type !== 'kg' || isBarbell(x)) return 0;
@@ -1626,7 +1755,7 @@ function phaseOf(x, p = cfg.me) {
   }
   const N = phaseLen(p); if (!N) return null;
   const a = aimInfo(p), aim = aimOf(p);
-  const h = normalSessions(p, x.id, etype(x), xg(x)).filter(z => z.aim === aim && !(a.since && z.ts < a.since)).map(z => ({ ...z, sets: z.sets.filter(q => int(q.r) > 0) })).filter(z => z.sets.length);
+  const h = normalSessions(p, x.id, etype(x), xk(x)).filter(z => z.aim === aim && !(a.since && z.ts < a.since)).map(z => ({ ...z, sets: z.sets.filter(q => int(q.r) > 0) })).filter(z => z.sets.length);
   if (h.length >= N || h.some(z => z.sets.some((q, j) => ['passt', 'limit'].includes(setFeel(z, j))))) return null;
   const k = h.length + 1, tech = a.exp === 'neu' && !a.prev;
   return { k, N, tech, label: `Einstieg · ${tech ? 'Technik zuerst' : 'Gewicht finden'} ${k} von ${N}`, jumps: tech ? [2, 0.10, 1, 0.10] : a.exp === 'u1' ? [3, 0.15, 2, 0.10] : [4, 0.20, 2, 0.10] };
@@ -1656,12 +1785,12 @@ function planFloor(x, r) {
 }
 function planCore(x, p = cfg.me) {
   const n = Math.max(1, +x.sets || 1);
-  if (x.type === 'tr') return planTr(x, normalSessions(p, x.id, x.type).map(evalSess), n);
-  if (x.type === 'time') return planTime(x, normalSessions(p, x.id, x.type).map(evalSess), n);
-  if (x.type === 'ca') return planCa(x, normalSessions(p, x.id, 'ca').map(evalSess), n);
+  if (x.type === 'tr') return planTr(x, normalSessions(p, x.id, x.type, xk(x)).map(evalSess), n);
+  if (x.type === 'time') return planTime(x, normalSessions(p, x.id, x.type, xk(x)).map(evalSess), n);
+  if (x.type === 'ca') return planCa(x, normalSessions(p, x.id, 'ca', xk(x)).map(evalSess), n);
   if (x.kt) return planKt(x, p, n);
   // 3.10: nur Trainings mit dem aktuellen Ziel. Nach einem Zielwechsel rechnet das erste Training das alte Gewicht auf die neue Spanne um (Epley).
-  const allS = normalSessions(p, x.id, etype(x), xg(x)).map(evalSess), aim = aimOf(p);
+  const allS = normalSessions(p, x.id, etype(x), xk(x)).map(evalSess), aim = aimOf(p);
   const h = allS.filter(z => z.aim === aim);
   const noBody = '';
   if (!h.length && allS.length && x.type === 'kg') {
@@ -1673,6 +1802,15 @@ function planCore(x, p = cfg.me) {
   }
   const blank = (hint, kind = 'new', base = null) => ({ kind, hint, base, sets: Array.from({ length: n }, () => ({ w: null })) });
   if (!h.length) {
+    // 3.12: anderer Griff oder Supersatz ist ein eigener Verlauf: nichts umrechnen, nur das letzte Gewicht zur Orientierung nennen
+    const o1 = x.type === 'kg' || x.type === 'bw' ? normalSessions(p, x.id, x.type).filter(z => (x.type !== 'kg' || (z.g || '') === xg(x)) && z.sets.some(q => int(q.r) > 0)).pop() : null;
+    if (o1) {
+      const os = o1.sets.filter(q => int(q.r) > 0), best = os.slice().sort((a, b) => num(b.w) - num(a.w) || int(b.r) - int(a.r))[0], was = x.type === 'bw' ? `${num(best.w) ? fmtSigned(num(best.w)) + ' × ' : ''}${int(best.r)} Wdh.` : `${fmtN(num(best.w))} kg × ${int(best.r)}`;
+      const find = x.type === 'bw' ? `Ziel heute ${x.min}–${x.max} Wiederholungen.` : `Finde ein Gewicht für ${x.min}–${x.max} saubere Wiederholungen.`, same = (o1.gr || '') === gripOf(x);
+      if (same && x.ss && !o1.ss) return blank(`Erstes Mal im Supersatz: Ohne Supersatz waren es zuletzt ${was}. ${find}`);
+      if (same && !x.ss && o1.ss) return blank(`Erstes Mal ohne Supersatz: Im Supersatz waren es zuletzt ${was}. ${find}`);
+      if (!same) return blank(`Erstes Mal mit ${gripLabel(gripOf(x))}: Mit ${gripLabel(o1.gr)} waren es zuletzt ${was}. ${find}`);
+    }
     if (x.type === 'bw') return blank(`Erstes Mal: Ziel ${x.min}–${x.max} Wiederholungen pro Satz.` + noBody);
     // 3.9.3: Erstes Mal an einer neuen Geräte-Art: vorsichtig starten, Gewichte anderer Geräte sind nicht vergleichbar
     const other = x.type === 'kg' && normalSessions(p, x.id, x.type).length;
@@ -1747,7 +1885,7 @@ function planCore(x, p = cfg.me) {
 }
 // Zuletzt benutzte Werte für Zusatz und Abzug (für den Umschalter +/−)
 function lastSides(p, x, j) {
-  const h = normalSessions(p, x.id, 'bw');
+  const h = normalSessions(p, x.id, 'bw', xk(x));
   let plus = null, minus = null;
   for (let i = h.length - 1; i >= 0 && (plus == null || minus == null); i--) {
     const ss = h[i].sets.filter(s => int(s.r) > 0), s = ss[j] || ss[ss.length - 1];
@@ -1757,7 +1895,7 @@ function lastSides(p, x, j) {
   return { plus, minus };
 }
 function plateauCount(p) {
-  return pdays(p, curPlan(p)).reduce((a, d) => a + planOf(p, curPlan(p))[d].exercises.filter(x => !isTimed(x.type) && isPlateau(normalSessions(p, x.id, etype(x), xg(x)), x, p)).length, 0);
+  return pdays(p, curPlan(p)).reduce((a, d) => a + planOf(p, curPlan(p))[d].exercises.filter(x => !isTimed(x.type) && isPlateau(normalSessions(p, x.id, etype(x), xk(x)), x, p)).length, 0);
 }
 
 /* ---------- 3.11: Wiedereinstieg aus der Trainingslücke (Konzept Schritt 4, Abschnitt 5, Manu 21.12.) ----------
@@ -1785,12 +1923,12 @@ function gapState(p = cfg.me) {
 }
 const gapLabel = d => (d >= 365 ? 'Über ein Jahr' : d >= 60 ? `${Math.round(d / 30)} Monate` : `${Math.round(d / 7)} Wochen`);
 // Trainings einer Übung seit dem Ende der Lücke (erstes Training danach)
-const gapSess = (p, x, g) => normalSessions(p, x.id, etype(x), xg(x)).filter(z => g.after > 0 && +new Date(z.ts) >= g.since);
+const gapSess = (p, x, g) => normalSessions(p, x.id, etype(x), xk(x)).filter(z => g.after > 0 && +new Date(z.ts) >= g.since);
 // Wirkt auf den Vorschlag einer Übung: ihr erstes Training nach der Lücke −x % vom letzten Stand davor, bei 2–4 Wochen das zweite noch einmal gleich
 function gapApply(x, r, p, g, post) {
   const f = 1 - g.pct / 100, timeCut = x.kt || x.type === 'ca' || x.type === 'time' || x.type === 'tr';
   if (!post.length) {
-    const pre = normalSessions(p, x.id, etype(x), xg(x)).filter(z => !(g.after > 0 && +new Date(z.ts) >= g.since)).pop();
+    const pre = normalSessions(p, x.id, etype(x), xk(x)).filter(z => !(g.after > 0 && +new Date(z.ts) >= g.since)).pop();
     const ls = pre ? pre.sets.filter(z => int(z.r) > 0) : [];
     r.phase = `Wiedereinstieg · −${g.pct} %`; r.kind = 'gap';
     if (timeCut) {
@@ -1833,12 +1971,89 @@ function deloadState(p) {
 const deloadW = W => (W > 0 ? W * 0.9 : W < 0 ? W * 1.1 : 0);
 
 /* ---------- Plan-Abgleich ---------- */
-const SHARED_FIELDS = ['name', 'type', 'sets', 'min', 'max', 'warmup'];
+const SHARED_FIELDS = ['name', 'type', 'sets', 'min', 'max', 'warmup', 'grip'];
 const gearLabel = g => (GEAR.find(z => z[0] === g) || [0, 'ohne Angabe'])[1];
 const GEAR_SHORT = { smith: 'Smith' };
-// 3.9.3: nur die Geräte-Arten, die zur Übung passen. Stift nur an Stangen (Smith hat jetzt ein Leergewicht).
-const gearBar = (g, type, L) => `<div class="gearf" id="f-gear-l" ${type === 'kg' ? '' : 'hidden'}><span class="gl">Gerät</span><input type="hidden" id="f-gear" name="gear" value="${esc(g)}"><div class="chips scroll gearbar" role="group" aria-label="Gerät">${GEAR.filter(([k]) => !L || gearsOf(L).includes(k)).map(([k, l]) => { const bw = k === 'lh' || k === 'sz'; return `<span class="gchip"><button type="button" class="pchip tonep" data-act="gear-pick" data-v="${k}" aria-pressed="${g === k}">${GEAR_SHORT[k] || l}${bw ? `<small id="gw-${k}">${fmtU(barW(k))}</small>` : ''}</button>${bw ? `<button type="button" class="pen" data-act="gear-pen" data-v="${k}" aria-label="${l}: Gewicht bearbeiten" aria-expanded="false"><i>${ICON.pen12}</i></button>` : ''}</span>`; }).join('')}</div><div id="gear-pop"></div><span class="help" id="f-gear-h">${gearHelp(g)}</span></div>`;
-const gearHelp = g => ({ lh: 'Je Seite eintragen, die Stange ist im Gesamtgewicht eingerechnet. Stift: Gewicht dieser Stange in deinem Studio ändern.', sz: 'Je Seite eintragen, die Stange ist im Gesamtgewicht eingerechnet. Stift: Gewicht dieser Stange in deinem Studio ändern.', smith: 'Je Seite eintragen. Das Leergewicht der Smith-Maschine fragt BUILT einmal ab, es gilt für deine ganze Crew.', pm: 'Je Seite eintragen. Das Leergewicht fragt BUILT beim ersten Training ab, es gilt für deine ganze Crew.', kh: 'Gewicht einer Hantel eintragen.', kb: 'Gewicht der Kettlebell eintragen.', ca: 'Gewicht laut Steckblock am Kabelzug.', st: 'Gewicht laut Steckblock an der Maschine.' }[g] || 'Jede Geräte-Art hat ihren eigenen Verlauf.');
+/* ---------- 3.12: Dropdowns für Gerät und Griff ----------
+   Formular und Verlauf: Feld (ddFeld) öffnet eine Liste als Fenster (ddSheet) mit Einheiten je Zeile.
+   Training und „Griff korrigieren“: die Liste klappt direkt unter dem Feld auf (ddOpen). */
+const unitsTxt = n => (n ? `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}` : 'Noch nicht trainiert');
+const ddBtn = (o, attrs, off) => `<button type="button" class="ddb" ${attrs} ${off ? 'disabled' : 'aria-haspopup="listbox"'}>${o[1]}<span class="ddn">${esc(o[0])}</span>${off ? ICON_LOCK14 : ICON.down}</button>`;
+const ddFeld = (l, o, attrs, me) => `<div class="ddfield"><span class="lh"><b>${l}</b>${me == null ? '' : `<i>${me ? ICON_LOCK14 + 'Ich' : ICON_CREW14 + 'Crew'}</i>`}</span>${ddBtn(o, attrs)}</div>`;
+const gearO = g => [GEAR_CHIP[g] || 'Gerät wählen', GEAR_SVG[g] || ''];
+const histN = (p, id, type, f) => (st().hist[p][id] || []).filter(h => (type !== 'kg' || h.type === 'kg' || h.type === 'kt') && f(h)).length;
+let DDS = null;   // offene Liste als Fenster: { eyebrow, title, tk, rows: [{ k, o, sub, pen }], on, who, pick }
+function ddSheet(o) {
+  DDS = o; let el = $('#dds');
+  if (!el) { el = document.createElement('div'); el.id = 'dds'; el.className = 'backdrop dds'; el.dataset.act = 'dds-bg'; $('#modal').append(el); }
+  el.innerHTML = `<div class="sheet tone-${o.tk || 'y'}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="rowbetween"><span class="eyebrow">${esc(o.eyebrow)}</span><button type="button" class="iconbtn" data-act="dds-x" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>
+    <h2>${esc(o.title)}</h2>${o.who ? swPair('gwho2', o.who, ['crew', ICON_CREW14, 'Für die Crew'], ['me', ICON_LOCK14, 'Nur für mich'], 'Für die Crew oder nur für mich') : ''}
+    <div class="gearlist" role="listbox">${o.rows.map(z => `<div class="gearopt glass${z.k === o.on ? ' on' : ''}" role="option" tabindex="0" aria-selected="${z.k === o.on}" data-act="dds-pick" data-v="${z.k}"><span class="gi">${z.o[1]}</span><span><b>${esc(z.o[0])}</b><span class="small muted" ${z.pen ? `id="gw-${z.k}"` : ''}>${esc(z.sub)}</span></span>${z.pen ? `<button type="button" class="gpen" data-act="gear-pen" data-v="${z.k}" aria-label="${esc(z.o[0])}: Gewicht bearbeiten" aria-expanded="false">${ICON.pen12}</button>` : ''}${z.k === o.on ? `<span class="ck">${ICON.check}</span>` : ''}</div>${z.pen ? `<div id="gp-${z.k}" hidden></div>` : ''}`).join('')}</div></div>`;
+}
+function ddsClose() { const el = $('#dds'); if (el) el.remove(); DDS = null; }
+// Liste direkt unter dem Feld: { sel, box, rows: [[k, [Name, Icon]]], on, pick, plan: { crew }, commit }
+let DDL = null;
+function ddOpen(o) { if (DDL && DDL.sel === o.sel) { ddClose(); return; } ddClose(); DDL = o; ddDraw(true); }
+function ddDraw(show) {
+  document.querySelectorAll('.ddl').forEach(e => e.remove()); document.querySelectorAll('.ddup').forEach(e => e.classList.remove('ddup'));
+  const o = DDL, b = o && document.querySelector(o.sel); if (!b) { DDL = null; return; }
+  const box = b.parentElement, card = b.closest('.ex'), P = o.plan; if (card) card.classList.add('ddup');
+  box.classList.add('ddbox2'); b.setAttribute('aria-expanded', 'true');
+  const el = document.createElement('div'); el.className = 'ddl';
+  if (o.w) el.style.cssText = `right:0;width:${o.w}px`; else el.style.cssText = `left:${b.offsetLeft}px;width:${b.offsetWidth}px`;
+  el.innerHTML = `<div role="listbox">${o.rows.map(([k, v]) => `<button type="button" role="option" aria-selected="${k === o.on}" data-act="ddl-pick" data-v="${k}">${v[1]}<span>${esc(v[0])}</span>${k === o.on ? `<i class="ck">${ICON.check}</i>` : ''}</button>`).join('')}</div>`
+    + (P ? `<label class="ddsw"><span>In Plan übernehmen</span><span class="tgl tone"><input type="checkbox" role="switch" data-chg="ddl-plan" ${P.on ? 'checked' : ''}><i aria-hidden="true"></i></span></label>${P.on && P.crew ? `<div class="ddwho">${swWho2(P.who)}</div>` : ''}` : '');
+  box.append(el);
+  if (show) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+// „Für die Crew | Nur für mich“ unter „In Plan übernehmen“
+const swWho2 = v => `<div class="seg nswitch" role="group" aria-label="Für die Crew oder nur für mich"><button type="button" data-act="ddl-who" data-v="crew" aria-pressed="${v === 'crew'}">${ICON_CREW14}Für die Crew</button><button type="button" data-act="ddl-who" data-v="me" aria-pressed="${v === 'me'}">${ICON_LOCK14}Nur für mich</button></div>`;
+// Beim Schließen gilt der Schalter: an = Griff im Plan speichern
+function ddClose(silent) {
+  const o = DDL; DDL = null;
+  document.querySelectorAll('.ddl').forEach(e => e.remove()); document.querySelectorAll('.ddup').forEach(e => e.classList.remove('ddup'));
+  const b = o && document.querySelector(o.sel); if (b) b.setAttribute('aria-expanded', 'false');
+  if (o && !silent && o.plan && o.plan.on && o.commit) o.commit(o.plan);
+}
+document.addEventListener('click', e => {
+  if (!DDL) return; const l = document.querySelector('.ddl'), b = document.querySelector(DDL.sel);
+  if ((l && l.contains(e.target)) || (b && b.contains(e.target))) return;
+  e.preventDefault(); e.stopPropagation(); inEd(() => ddClose());
+}, true);
+const inEd = fn => (view === 'bearbeiten' && edraft ? withEd(fn) : fn());
+const gripRows = (x, g) => gripsOf(x, g).map(k => [k, GRIPS[k]]);
+// Muskeln einer Bibliotheksübung mit Griff
+const musFor = (L, gr) => gripMus(L.id, gr) || { p: L.p, s: L.s };
+const libX = (L, g, gr) => ({ id: L.id, tpl: L.tpl, type: L.type, gear: g || '', ...(gr ? { grip: gr } : {}) });
+// Gerät und Griff im Formular: FG = { L, tk, crew, who ('crew'|'me'), noWho, view }
+let FG = null;
+function ggFields(L, g, gr, o) {
+  const gs = L.type === 'kg' ? gearsOf(L) : []; if (gs.length === 1) g = gs[0];
+  gr = gripFix(libX(L, g), gr, g); FG = { ...o, L };
+  const two = gs.length > 1, rs = gripsOf(libX(L, g), g), c = o.crew;
+  const f = (two ? ddFeld('Gerät', gearO(g), 'data-act="fg-gear"', c ? true : null) : '') + (rs.length ? ddFeld('Griff', GRIPS[gr], 'data-act="fg-grip"', c ? o.who === 'me' : null) : '');
+  return `<div id="f-gg" class="persbox${f ? '' : ' none'}"><input type="hidden" id="f-gear" name="gear" value="${esc(g)}"><input type="hidden" id="f-grip" name="grip" value="${esc(gr)}"><input type="hidden" id="f-gwho" name="gwho" value="${o.who || 'crew'}">${two && rs.length ? `<div class="dd2">${f}</div>` : f}</div>`;
+}
+function fgSet(c) {
+  const el = $('#f-gg'); if (!el || !FG) return;
+  const g = c.g != null ? c.g : $('#f-gear').value, gr = c.gr != null ? c.gr : $('#f-grip').value;
+  el.outerHTML = ggFields(FG.L, g, gr, { ...FG, who: c.who || FG.who });
+  const m = $('#pf-mus'); if (m) m.innerHTML = musPreview(musFor(FG.L, $('#f-grip').value), FG.tk);
+}
+// Gerät klein beim Namen, wenn es nur eins gibt (sonst steht es im Feld)
+const typeTag = L => { const gs = L.type === 'kg' ? gearsOf(L) : []; return gs.length === 1 ? GEAR_CHIP[gs[0]] : TYPE_LABEL[L.type]; };
+// Übungen, die an diesem Tag mit allen ihren Griffen stehen (dann nicht mehr wählbar)
+function fullIds(list) {
+  const by = {}; list.forEach(x => { (by[x.id] = by[x.id] || []).push(x); });
+  return new Set(Object.keys(by).filter(id => new Set(by[id].map(gripOf)).size >= Math.max(1, gripsOf(by[id][0]).length)));
+}
+// „Enges Bankdrücken“, „Latzug Untergriff“ …: gesuchter Griff, sonst der erste, der an diesem Tag noch frei ist
+const GRIP_ALIAS = [['eng', /\b(eng|enge|enges|close|diamant)/], ['breit', /\b(breit|wide)/], ['unter', /\b(unter|chin)/], ['parh', /\b(parallel|neutral)/], ['parallel', /\b(parallel|neutral)/], ['seil', /\b(seil|rope)/], ['szk', /\bsz/], ['stange', /\bstange/], ['v', /\bv griff/], ['ein', /\b(einarm|einhand)/], ['kreuz', /\bkreuzgriff/]];
+function pickGrip(L, list, q) {
+  const x = libX(L, L.type === 'kg' ? myGear(libX(L)) : ''), l = gripsOf(x), s = searchNorm(q); if (!l.length) return '';
+  const a = s && GRIP_ALIAS.find(([k, re]) => re.test(s) && (l.includes(k) || (gripId(x) === 'latzug' && l.includes(GRIP_SAME[k])))); if (a) return gripFix(x, a[0]);
+  const used = new Set((list || []).filter(y => y.id === L.id).map(y => gripCanon(y, gripOf(y)))); return l.find(k => !used.has(gripCanon(x, k))) || l[0];
+}
 function fieldChanges(a, b, sharedOnly) {
   const c = [];
   if (a.name !== b.name) c.push('Name');
@@ -1846,7 +2061,11 @@ function fieldChanges(a, b, sharedOnly) {
   if (a.sets !== b.sets) c.push(`Sätze ${a.sets} → ${b.sets}`);
   if (a.min !== b.min || a.max !== b.max) c.push(`${isTimed(b.type) ? 'Sek.' : 'Wdh.'} ${a.min}–${a.max} → ${b.min}–${b.max}`);
   if (!!a.warmup !== !!b.warmup) c.push(b.warmup ? 'Aufwärmsatz an' : 'Aufwärmsatz aus');
+  const ga = gripCanon(a, a.grip), gb = gripCanon(b, b.grip), gl = (x, k) => gripLabel(k || gripDef(x));
+  if (ga !== gb) c.push(`Griff ${gl(a, ga)} → ${gl(b, gb)}`);
   if (sharedOnly) return c;
+  if ((a.mg || '') !== (b.mg || '')) c.push(b.mg ? `Dein Griff: ${gripLabel(b.mg)}` : 'Dein Griff wie die Crew');
+  if ((a.ss || '') !== (b.ss || '')) c.push(b.ss ? 'im Supersatz' : 'nicht mehr im Supersatz');
   if (!isTimed(b.type) && (a.step || 0) !== (b.step || 0)) c.push(`Steigerung ${fmtN(a.step || 0)} → ${fmtN(b.step || 0)} kg`);
   if (gearOf(a) !== gearOf(b)) c.push(`Gerät ${gearLabel(gearOf(a))} → ${gearLabel(gearOf(b))}`);
   if ((a.cue || '') !== (b.cue || '')) c.push('Ausführung');
@@ -1855,48 +2074,59 @@ function fieldChanges(a, b, sharedOnly) {
   if (!!a.personal !== !!b.personal) c.push(b.personal ? 'jetzt abweichend (nur ich)' : 'jetzt gemeinsam');
   return c;
 }
+// 3.12: dieselbe Übung darf mit anderem Griff zweimal an einem Tag stehen. Nur dann gehört der Griff zum Schlüssel.
+function exKeys(a, b) {
+  const dup = new Set(); [a, b].forEach(l => { const s = new Set(); l.forEach(x => { if (s.has(x.id)) dup.add(x.id); s.add(x.id); }); });
+  return l => { const u = new Set(); return new Map(l.map(x => { let k = x.id; if (dup.has(x.id)) { k += '|' + gripCanon(x, x.grip); while (u.has(k)) k += '#'; } u.add(k); return [x, k]; })); };
+}
 function diffPlan(from, to, sharedOnly) {
   const out = [];
   if ((from.title || '') !== (to.title || '')) out.push({ k: 'title', a: from.title, b: to.title });
   if ((from.short || '') !== (to.short || '')) out.push({ k: 'short', a: from.short, b: to.short });
-  const fm = new Map(from.exercises.map(x => [x.id, x])), tm = new Map(to.exercises.map(x => [x.id, x]));
+  const key = exKeys(from.exercises, to.exercises), fk = key(from.exercises), tk = key(to.exercises), fromId = new Map(from.exercises.map(x => [x.id, x])), toId = new Set(to.exercises.map(x => x.id));
+  const fm = new Map([...fk].map(([x, k]) => [k, x])), tm = new Map([...tk].map(([x, k]) => [k, x])), dn = (x, k) => (k === x.id ? x.name : exName({ ...x, mg: '' }));
   to.exercises.forEach(x => {
-    if (!fm.has(x.id)) {
-      if (x.replaces && fm.has(x.replaces) && !tm.has(x.replaces)) out.push({ k: 'replace', a: fm.get(x.replaces).name, b: x.name });
-      else out.push({ k: 'add', b: x.name });
+    const k = tk.get(x);
+    if (!fm.has(k)) {
+      if (x.replaces && fromId.has(x.replaces) && !toId.has(x.replaces)) out.push({ k: 'replace', a: fromId.get(x.replaces).name, b: dn(x, k) });
+      else out.push({ k: 'add', b: dn(x, k) });
     } else {
-      const ch = fieldChanges(fm.get(x.id), x, sharedOnly);
-      if (ch.length) out.push({ k: 'edit', b: x.name, ch });
+      const ch = fieldChanges(fm.get(k), x, sharedOnly);
+      if (ch.length) out.push({ k: 'edit', b: dn(x, k), ch });
     }
   });
-  from.exercises.forEach(x => { if (!tm.has(x.id) && !to.exercises.some(y => y.replaces === x.id && !fm.has(y.id))) out.push({ k: 'remove', a: x.name }); });
-  const common = to.exercises.filter(x => fm.has(x.id)).map(x => x.id).join();
-  const commonFrom = from.exercises.filter(x => tm.has(x.id)).map(x => x.id).join();
+  from.exercises.forEach(x => { const k = fk.get(x); if (!tm.has(k) && !to.exercises.some(y => y.replaces === x.id && !toId.has(x.id) && !fm.has(tk.get(y)))) out.push({ k: 'remove', a: dn(x, k) }); });
+  const common = to.exercises.map(x => tk.get(x)).filter(k => fm.has(k)).join();
+  const commonFrom = from.exercises.map(x => fk.get(x)).filter(k => tm.has(k)).join();
   if (common !== commonFrom) out.push({ k: 'order' });
   return out;
 }
 function sharedDiff(mine, theirs) {
-  const ignore = new Set([...mine.exercises, ...theirs.exercises].filter(x => x.personal).map(x => x.id));
-  const f = p => ({ title: p.title, short: p.short, exercises: p.exercises.filter(x => !ignore.has(x.id)) });
-  return diffPlan(f(mine), f(theirs), true);
+  const key = exKeys(mine.exercises, theirs.exercises), mk = key(mine.exercises), tk = key(theirs.exercises);
+  const ignore = new Set([...mk, ...tk].filter(([x]) => x.personal).map(([, k]) => k));
+  const f = (p, m) => ({ title: p.title, short: p.short, exercises: p.exercises.filter(x => !ignore.has(m.get(x))) });
+  return diffPlan(f(mine, mk), f(theirs, tk), true);
 }
 function mergePlan(mine, theirs) {
-  const tShared = theirs.exercises.filter(x => !x.personal);
-  const tSharedIds = new Set(tShared.map(x => x.id));
-  const tPersonal = new Set(theirs.exercises.filter(x => x.personal).map(x => x.id));
-  const own = new Map(mine.exercises.map(x => [x.id, x]));
+  const key = exKeys(mine.exercises, theirs.exercises), mk = key(mine.exercises), tk = key(theirs.exercises);
+  const tShared = theirs.exercises.filter(x => !x.personal), rk = [];
+  const tSharedIds = new Set(tShared.map(x => tk.get(x)));
+  const tPersonal = new Set(theirs.exercises.filter(x => x.personal).map(x => tk.get(x)));
+  const own = new Map([...mk].map(([x, k]) => [k, x]));
   const result = tShared.map(x => {
-    const m = own.get(x.id);
-    if (!m) { const n = clone(x); delete n.replaces; return n; }
+    const k = tk.get(x), m = own.get(k); rk.push(k);
+    if (!m) { const n = clone(x); delete n.replaces; delete n.mg; delete n.ss; return n; }
     const n = clone(m); SHARED_FIELDS.forEach(f => { n[f] = x[f]; }); n.personal = false; delete n.replaces;
+    if (!n.grip) delete n.grip; if (gripCanon(m, m.grip) !== gripCanon(x, x.grip)) delete n.mg;   // neuer Griff der Crew: meine Abweichung gilt nicht mehr
     if (isTimed(n.type)) n.step = 0;
     return n;
   });
   mine.exercises.forEach((x, i) => {
-    if (tSharedIds.has(x.id) || !(x.personal || tPersonal.has(x.id))) return;
+    const k = mk.get(x);
+    if (tSharedIds.has(k) || !(x.personal || tPersonal.has(k))) return;
     let pos = 0;
-    for (let j = i - 1; j >= 0; j--) { const idx = result.findIndex(y => y.id === mine.exercises[j].id); if (idx >= 0) { pos = idx + 1; break; } }
-    result.splice(pos, 0, clone(x));
+    for (let j = i - 1; j >= 0; j--) { const idx = rk.indexOf(mk.get(mine.exercises[j])); if (idx >= 0) { pos = idx + 1; break; } }
+    result.splice(pos, 0, clone(x)); rk.splice(pos, 0, k);
   });
   return { title: theirs.title, short: theirs.short, exercises: result };
 }
@@ -1956,7 +2186,7 @@ function notices() {
   if (gaps.length >= 3) out.push({ id: 'regen', kind: 'regen', ts: gaps[gaps.length - 1].w.ts, title: 'Mehr auf Regeneration achten',
     text: `Du hast in den letzten 4 Wochen ${gaps.length}-mal weniger als ${REGEN_H} h Pause zwischen zwei gleichen Trainings gemacht. Muskeln wachsen in der Pause. Plane mehr Regeneration ein, z. B. mit der Rotation ${pdays(me, curPlan()).map(d => dl(d, me, curPlan())).join(' → ')}.` });
   pdays(me, curPlan()).forEach(d => planOf(me, curPlan())[d].exercises.forEach(x => {
-    const h = normalSessions(me, x.id, etype(x), xg(x)).slice(-3);
+    const h = normalSessions(me, x.id, etype(x), xk(x)).slice(-3);
     if (h.length < 3) return;
     const cnt = sess => sess.sets.filter(st_ => int(st_.r) > 0 && st_.a !== 'r').length;
     const more = h.every(sess => cnt(sess) > x.sets), less = h.every(sess => rmOf(sess, 'zeit', 'erschoepft') > 0 && cnt(sess) < x.sets);
@@ -2009,7 +2239,7 @@ function applyPlan393() {
     else addEvent('plan_change', { day: d, title: w.title, short: w.short, exercises: clone(w.exercises), changes, v2: true }, `${w.short} geändert: ${changes.map(diffText).join('; ')}`);
   }));
   if (!(st().gpref[me] || {})['scott-curls']) addEvent('gear_pref', { exId: 'scott-curls', g: 'kh' }, 'Scott-Curls: Kurzhantel');
-  if (f.waden) { const from = myGear({ id: 'wadenheben', type: 'kg' }); addEvent('gear_fix', { exId: 'wadenheben', from, to: 'pm' }, `Wadenheben stehend: ${gearLabel(from)} → Maschine mit Scheiben, Verlauf korrigiert`); }
+  if (f.waden) { const from = myGear({ id: 'wadenheben', type: 'kg' }); addEvent('gear_fix', { exId: 'wadenheben', from, to: 'pm' }, `Wadenheben stehend: ${gearLabel(from)} → Scheiben, Verlauf korrigiert`); }
 }
 function noticeCard(n) {
   if (n.kind === 'fix393') return `<section class="card notice n-fix" style="gap:10px">
@@ -4050,11 +4280,21 @@ const DELOAD_HINT = 'Deload: Gewicht −10 %, halbe Sätze, Wiederholungen am un
 // Ein Satz im laufenden Training. Bei Körpergewichtsübungen ist w der Wert der aktiven Seite (+ Zusatz oder − Abzug), alt der gemerkte Wert der anderen Seite.
 function blankSet(w, extra = {}) { return { w: w == null || w === 0 ? '' : fmtIn(w), neg: w < 0, alt: '', r: '', done: false, f: '', mk: '', lab: '', man: false, ...extra }; }
 // 3.9.3: Gerät je Person. Meine Wahl (gear_pref) gilt vor dem Gerät im Plan.
-const myGear = (x, p = cfg.me) => (x && x.type === 'kg' ? ((st().gpref[p] || {})[libTarget(st().lib, x.id)] || gearOf(x)) : '');
-const gearN = (p, id, g) => (st().hist[p][id] || []).filter(h => h.type === 'kg' && h.g === g).length;
-function newItem(x, deload) {
+// 3.12: je Griff: eigene Wahl, sonst das Gerät der letzten Einheit mit diesem Griff, sonst der Plan, sonst die Wahl beim Standardgriff
+const gpKey = x => { const k = gk(x); return libTarget(st().lib, x.id) + (k ? '|' + k : ''); };
+const gearPref = (x, p = cfg.me) => (st().gpref[p] || {})[gpKey(x)];
+function myGear(x, p = cfg.me) {
+  if (!x || x.type !== 'kg') return '';
+  const own = gearPref(x, p); if (own) return own;
+  const k = gk(x); if (!k) return gearOf(x);
+  const t = libTarget(st().lib, x.id), h = (st().hist[p][t] || []).filter(z => z.type === 'kg' && z.g && gripCanon(x, z.gr) === k).pop();
+  return h ? h.g : x.gear ? gearOf(x) : (st().gpref[p] || {})[t] || gearOf(x);
+}
+const gearN = (p, id, g, gr) => (st().hist[p][id] || []).filter(h => h.type === 'kg' && h.g === g && (gr == null || (h.gr || '') === gr)).length;
+// keep: Gerät von x behalten (Griff oder Gerät gerade von Hand gewählt)
+function newItem(x, deload, keep) {
   x = aimEx(x);   // 3.10: Spanne des eigenen Ziels
-  if (x.type === 'kg') { const g = myGear(x); if (g && g !== x.gear) x = { ...x, gear: g }; }
+  if (x.type === 'kg' && !keep) { const g = myGear(x); if (g && g !== x.gear) x = { ...x, gear: g }; }
   const pl = planFor(x);
   let n = Math.max(1, +x.sets || 1), plan = pl.sets.slice(0, n), hint = pl.hint, kind = pl.kind;
   if (deload) {
@@ -4077,7 +4317,7 @@ function newItem(x, deload) {
     if (s.w !== '' && x.type === 'kg' && !isPlated(x) && unitOf(x) === 'lb') { const v = num(s.w) * LB; if (Math.abs(v - Math.round(v)) > 0.1) s.w = fmtIn(r2(Math.max(2.5, Math.round(v / 2.5) * 2.5) / LB)); }
     return s;
   });
-  return { ex: x, note: '', feel: '', wu: [], swappedFrom: null, swapBy: null, removed: false, hint, kind, phase: deload ? '' : pl.phase || '', sets, tt: isTimed(x.type) || x.kt || x.type === 'ca' ? (deload ? x.min : pl.tt || x.min) : 0, vd: deload ? '' : pl.vdir || '', rm: [] };
+  return { ex: x, note: '', feel: '', wu: [], swappedFrom: null, swapBy: null, removed: false, hint, kind, phase: deload ? '' : pl.phase || '', sets, tt: isTimed(x.type) || x.kt || x.type === 'ca' ? (deload ? x.min : pl.tt || x.min) : 0, vd: deload ? '' : pl.vdir || '', rm: [], og: gripOf(x) };
 }
 /* 3.11.2: Cardio nach dem Krafttraining (Manu 27.12.). Gerät antippen, dann geht es los. Der Plan bleibt unberührt.
    Zusätzliches Cardio bremst Kraft und Muskelaufbau nicht (Schumann et al. 2022), deshalb bei jedem Ziel. */
@@ -4113,6 +4353,7 @@ function startTraining(skipDeload, pick, k = skind()) {
   if (!plan) return;
   const dlS = deloadState(me), deload = dlS.active && !skipDeload;
   draft = { day, plan: k, title: plan.title, start: new Date().toISOString(), deload, deloadSkipped: dlS.active && !!skipDeload, swapIgnored: [], items: plan.exercises.map(x => newItem(clone(x), deload)) };
+  ssStageAll();
   draft.wu = caDay(plan) ? null : { dev: wuDev(day, draft.items), min: '', done: false, skip: false };   // 3.10: Aufwärmen als erster Schritt
   if (k === 'crew') partnerSwapsToday(day).forEach(sw => {
     const i = draft.items.findIndex(t => t.ex.id === sw.data.fromId);
@@ -4134,7 +4375,7 @@ function viewTraining() {
       ${draft.plan !== 'mine' && !draft.extra ? vorBlock(draft.day, true) : ''}
       <div class="bar"><i id="tp-bar" style="width:${tot ? done / tot * 100 : 0}%"></i></div>
     </header>
-    <main class="view notab">${wuCard()}${draft.items.map((it, i) => exCard(it, i)).join('')}
+    <main class="view notab">${wuCard()}${draft.items.map((it, i) => cardHtml(i)).join('')}
       <button class="btn glass addex" data-act="tr-add">${ICON.plus} Übung hinzufügen</button></main>
     ${timerBar()}
     ${trainBar()}`;
@@ -4149,7 +4390,7 @@ function trainBar() {
   return `<div class="trainbar"><button class="btn primary" data-act="finish-ask">Training abschließen</button><button class="btn x" data-act="discard-ask" aria-label="Training verwerfen">${ICON.x}</button></div>`;
 }
 function fillTarget() {
-  for (let i = 0; i < draft.items.length; i++) { const it = draft.items[i]; if (it.removed && !hasEntries(it)) continue; for (let j = 0; j < it.sets.length; j++) { const x = it.sets[j]; if (setOpen(it, x)) return { i, j, f: it.ex.type === 'kg' && !num(x.w) ? 'w' : 'r' }; if (!x.done) return { i, j, f: 'c' }; } }
+  for (const { i, j } of trainSeq()) { const it = draft.items[i], x = it.sets[j]; if (it.removed && !hasEntries(it)) continue; if (setOpen(it, x)) return { i, j, f: it.ex.type === 'kg' && !num(x.w) ? 'w' : 'r' }; if (!x.done) return { i, j, f: 'c' }; }
   return null;
 }
 function fillMark(go) {
@@ -4158,7 +4399,7 @@ function fillMark(go) {
   const tb = $('.trainbar'), t = fillTarget();
   if (!t) { FILL = null; if (tb) tb.outerHTML = trainBar(); finishSheet(); return; }
   if (tb) { if (!tb.classList.contains('fillbar')) tb.outerHTML = trainBar(); else { const c = tb.querySelector('.fillcnt'); const n = `${fillOpen()} von ${FILL.total} offen`; if (c.textContent !== n) c.textContent = n; } }
-  const inp = t.f === 'c' ? document.querySelector(`[data-card="${t.i}"] .check[data-j="${t.j}"]`) : document.getElementById(`${t.f}-${t.i}-${t.j}`) || document.getElementById(`r-${t.i}-${t.j}`), fld = inp && (t.f === 'c' ? inp : inp.closest('.field') || inp);
+  const inp = t.f === 'c' ? document.querySelector(`[data-row="${t.i}-${t.j}"] .check`) : document.getElementById(`${t.f}-${t.i}-${t.j}`) || document.getElementById(`r-${t.i}-${t.j}`), fld = inp && (t.f === 'c' ? inp : inp.closest('.field') || inp);
   if (!fld) return;
   const key = `${t.i}-${t.j}-${t.f}`, moved = FILL.key !== key; FILL.key = key;
   fld.classList.add('fillme'); if (moved || go) { void fld.offsetWidth; fld.classList.add('blink'); }
@@ -4172,7 +4413,7 @@ const hasWarmup = it => it.ex.warmup && it.ex.type === 'kg' && !it.ex.kt && !it.
 function warmupKg(it) {
   const W = num(it.sets[0] && it.sets[0].w) || workW(it.sets.map(s => ({ w: s.w, r: 1 })));
   if (!(W > 0)) return 0;
-  return Math.min(W, Math.max(W >= 20 ? 20 : 0, baseW(it.ex), roundTo(W * WARMUP[0], 2.5)));
+  return Math.min(W, Math.max(baseW(it.ex), roundTo(W * WARMUP[0], 2.5)));
 }
 function warmupLabel(it) {
   const [p, reps] = WARMUP, x = it.ex, u = unitOf(x), b = baseW(x);
@@ -4212,9 +4453,9 @@ function wuCard() {
     ${w.done ? '' : `<div class="wulinks"><button class="lnk" data-act="wu-dev">${ICON.swap}Gerät tauschen</button><button class="lnk" data-act="wu-skip">Überspringen</button></div>`}
   </article>`;
 }
-function exCard(it, i) {
+function exCard(it, i, P) {   // P: nur die Teile für die Supersatz-Karte { ab, on }
   const x = it.ex, me = cfg.me, u = unitOf(x), pl = isPlated(x);
-  const mine = lastAny(me, x.id, xg(x));
+  const mine = lastAny(me, x.id, xk(x));
   const unit = isTimed(x.type) || x.kt ? ' s' : x.type === 'ca' ? ' Min.' : '';
   const ft = x.kt ? 'kt' : x.type, hold = x.type === 'time' || x.kt;   // 3.11: Gewicht × Zeit bewertet wie Zeitübungen
   const hint = it.hint || '';
@@ -4235,7 +4476,7 @@ function exCard(it, i) {
     return `<div class="field kgf ${st_}" id="wf-${i}-${j}"><button class="sign" data-act="sign" data-i="${i}" data-j="${j}" ${s.done ? 'disabled' : ''} aria-label="${s.neg ? 'Abzug' : 'Zusatzgewicht'}${s.done ? ', gesperrt solange abgehakt' : `, tippen für ${s.neg ? 'Zusatzgewicht' : 'Abzug'}`}">${s.neg ? '−' : '+'}</button><input id="w-${i}-${j}" data-i="${i}" data-j="${j}" data-f="w" inputmode="decimal" autocomplete="off" aria-label="${s.neg ? 'Abzug' : 'Zusatzgewicht'} Satz ${j + 1}" value="${esc(s.w)}" placeholder="0"><span>kg</span></div>`;
   };
   // 3.9.6: Bewertung im Haken. Antippen schiebt die vier Stufen über die Satzzeile, erst eine Stufe hakt ab.
-  const rate = RATE && RATE.i === i ? RATE.j : -1, rest = restOf();
+  const rate = RATE && rateIs().includes(i) ? RATE.j : -1, rest = restOf();
   const BATTERY = '<svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true"><rect x="1" y="1" width="17" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/><rect x="19.2" y="4.5" width="1.8" height="5" rx=".9" fill="currentColor"/></svg>';
   const checkBtn = (s, j) => {
     if (rest && rest.i === i && rest.j === j && !s.done) { const left = restLeft();
@@ -4247,37 +4488,38 @@ function exCard(it, i) {
   const rateMask = (s, j) => rate !== j ? '' : `<div class="rmask${RATE.shown ? ' open' : ''}" role="group" aria-label="${x.type === 'ca' ? 'Wie anstrengend war' : hold ? 'Wie lange hättest du' : 'Wie viele Wiederholungen wären'} in Satz ${j + 1} ${x.type === 'ca' ? 'es' : hold ? 'noch halten können' : 'noch drin gewesen'}?">${['a4', 'a2', 'a1', 'lim'].map(k => `<button data-act="rate" data-i="${i}" data-j="${j}" data-v="${k}" aria-pressed="${s.done && SET_FEEL[s.f] === SET_FEEL[k]}">${feelLab(ft, k)}</button>`).join('')}</div>`;
   // 3.11: Cardio: Minuten und die Werte des Geräts
   const caRow = (s, j) => `<label class="field"><input id="r-${i}-${j}" data-i="${i}" data-j="${j}" data-f="r" inputmode="numeric" autocomplete="off" aria-label="Minuten Satz ${j + 1}" value="${esc(s.r)}" placeholder="${it.tt || x.min}"><span>Min.</span></label>${caF(x).map(([k, l, im]) => `<label class="field"><input id="${k}-${i}-${j}" data-i="${i}" data-j="${j}" data-f="${k}" inputmode="${im}" autocomplete="off" aria-label="${esc(l)} Satz ${j + 1}" value="${esc(s[k])}" placeholder="–"></label>`).join('')}`;
-  const rows = it.sets.map((s, j) => `<div class="set ${s.done ? 'ok' : ''}${rate === j ? ' rating' : ''}">
-      <span class="n">${j + 1}</span>${x.type === 'ca' ? caRow(s, j) : wField(s, j)}
+  const rowL = it.sets.map((s, j) => `<div class="set ${s.done ? 'ok' : ''}${rate === j ? ' rating' : ''}" data-row="${i}-${j}">
+      <span class="n">${P ? `<span class="ab${P.on === j ? ' on' : ''}">${P.ab}</span>` : j + 1}</span>${x.type === 'ca' ? caRow(s, j) : wField(s, j)}
       ${x.type === 'ca' ? '' : hold ? tField(s, j, 'r') : `<label class="field"><input id="r-${i}-${j}" data-i="${i}" data-j="${j}" data-f="r" inputmode="numeric" autocomplete="off" aria-label="Wiederholungen Satz ${j + 1}" value="${esc(s.r)}" placeholder="${s.t && !draft.deload ? 'mind. ' + s.t : lastReps(j)}"${s.t && !draft.deload ? ' class="rt"' : ''}><span>×</span></label>`}
       ${checkBtn(s, j)}${rateMask(s, j)}
-    </div>${s.lab && x.type !== 'time' ? `<div class="setlab" id="sl-${i}-${j}"><span></span><span class="${s.mk === 'deload' ? 'dl' : ''}${x.type === 'kg' ? ' c' : ''}">${esc(uText(s.lab, u))}</span></div>` : ''}`).join('');
+    </div>${s.lab && !P && x.type !== 'time' ? `<div class="setlab" id="sl-${i}-${j}"><span></span><span class="${s.mk === 'deload' ? 'dl' : ''}${x.type === 'kg' ? ' c' : ''}">${esc(uText(s.lab, u))}</span></div>` : ''}`), rows = rowL.join('');
   const cols = x.type === 'ca' ? `<div class="cols"><span></span><span class="r">Zeit</span>${caF(x).map(([k, l]) => `<span class="r">${esc(l)}</span>`).join('')}<span></span></div>`
     : x.kt ? `<div class="cols"><span></span><span class="r">${u}</span><span class="r">Sek.</span><span></span></div>`
     : x.type === 'time' ? `<div class="cols"><span></span><span class="r">Sekunden</span><span></span></div>`
     : x.type === 'tr' ? `<div class="cols"><span></span><span class="r">Zeit</span><span class="r">Wdh.</span><span></span></div>`
     : `<div class="cols"><span></span><span class="r">${x.type === 'bw' ? '± kg' : u}</span><span class="r">Wdh.</span><span></span></div>`;
-  const warm = hasWarmup(it) ? `<div class="wsets"><div class="wset ${it.wu[0] ? 'ok' : ''}"><span class="n">W</span><span class="wv wv2" id="wu-${i}">${warmupLabel(it)}</span><button class="check" data-act="wu" data-i="${i}" aria-label="Aufwärmsatz erledigt" aria-pressed="${!!it.wu[0]}">${ICON.check}</button></div></div>` : '';
-  const kgTag = '';
-  const gs = x.type === 'kg' ? gearsOf(x) : [], g = xg(x);
-  const firstQ = !draft.edit && gs.length > 1 && !(st().gpref[me] || {})[x.id] && !lastAny(me, x.id);
-  const dot = !draft.edit && gs.length > 1 && !(st().gpref[me] || {})[x.id] && !GEAR_SEEN.has(x.id);
+  const warm = hasWarmup(it) ? `<div class="wsets"><div class="wset ${it.wu[0] ? 'ok' : ''}"><span class="n">${P ? `<span class="ab${P.won ? ' on' : ''}">${P.ab}</span>` : 'W'}</span><span class="wv wv2" id="wu-${i}">${warmupLabel(it)}</span><button class="check" data-act="wu" data-i="${i}" aria-label="Aufwärmsatz erledigt" aria-pressed="${!!it.wu[0]}">${ICON.check}</button></div></div>` : '';
+  const kgTag = '', cls = `${x.type}${x.kt ? ' kt' : ''}`;
+  if (P) return { rows: rowL.map(z => `<div class="sets ${cls}">${z}</div>`), warm, u, unit };
+  const gs = x.type === 'kg' ? gearsOf(x) : [], g = xg(x), gr = it.removed ? '' : gripOf(x), grOff = !draft.edit && it.sets.some(z => z.done);
+  const firstQ = !draft.edit && gs.length > 1 && !gearPref(x) && !lastAny(me, x.id);
+  const dot = !draft.edit && gs.length > 1 && !gearPref(x) && !GEAR_SEEN.has(x.id);
   const tags = [it.swappedFrom ? `<span class="tag">${draft.edit ? 'statt' : 'Heute statt'} ${esc(it.swappedFrom.name)}${it.swapBy && it.swapBy !== me ? ` · von ${esc(it.swapBy)}` : ''}</span>` : '', it.removed ? '<span class="tag warn">Nicht mehr im Plan</span>' : '', x.personal ? '<span class="tag">Nur ich</span>' : '', kgTag].join('');
   return `<article class="ex glass ${it.sets.length && it.sets.every(s => s.done) ? 'done' : ''} ${it.removed ? 'gone' : ''}" data-card="${i}" data-swaphint="${sw ? esc(sw.id) : ''}">
-    <div class="ex-head"><div class="nm"><h3>${esc(x.name)}</h3>${g && g !== 'bw' ? `<span class="tgt gsub">${esc(gearLabel(g))}</span>` : ''}<span class="tgt">${it.sets.length ? (SIDE_HOLD.has(x.id) ? `${it.sets.length} × 2×${it.tt || x.min} s · je Seite` : `${it.sets.length}×${x.min}–${x.max}${unit || ' Wdh.'}${PER_SIDE.has(x.id) ? ' je Seite' : ''}`) : 'Heute ausgelassen'}${it.extra ? '<span class="tag xtag">Heute extra</span>' : ''}</span>
+    <div class="ex-head"><div class="nm"><h3>${esc(x.name)}</h3>${(g && g !== 'bw') || gr ? `<span class="tgt gsub">${esc([g && g !== 'bw' ? gearLabel(g) : '', gr ? gripLabel(gr) : ''].filter(Boolean).join(' · '))}</span>` : ''}<span class="tgt">${it.sets.length ? (SIDE_HOLD.has(x.id) ? `${it.sets.length} × 2×${it.tt || x.min} s · je Seite` : `${it.sets.length}×${x.min}–${x.max}${unit || ' Wdh.'}${PER_SIDE.has(x.id) ? ' je Seite' : ''}`) : 'Heute ausgelassen'}${it.extra ? '<span class="tag xtag">Heute extra</span>' : ''}</span>
       ${tags ? `<div class="tags">${tags}</div>` : ''}</div>
       <div class="exbtns">${x.type === 'kg' && !it.removed ? `<button class="platebtn cfgbtn${it.cfg ? ' on' : ''}" data-act="excfg" data-i="${i}" aria-expanded="${!!it.cfg}" aria-label="Übung einstellen${dot ? ', noch nicht eingestellt' : ''}">${ICON.tune}${dot ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>` : ''}${pl && !it.removed ? `<button class="platebtn" data-act="mentor" data-i="${i}" aria-label="Scheiben-Mentor: Scheiben je Seite">${ICON.plate}</button>` : ''}</div></div>
     ${hint && it.sets.length ? `<div class="exhint">${whyText(uText(hint, u), it, u)}${varBtn(it, i)}${it.kind === 'plateau' && !draft.deload ? `<div class="btnrow"><button class="btn small" data-act="plateau-down" data-i="${i}">Heute −10 %</button></div><span class="small muted">Oder im Plan die Spanne anheben, z. B. ${x.min}–${x.max} → ${x.min + 2}–${x.max + 2}.</span>` : ''}</div>` : ''}
     ${sw ? `<div class="swaphint"><span><b>${nm(sw.person)}</b> hat heute ${esc(sw.data.fromName)} durch <b>${esc(sw.data.to.name)}</b> getauscht.</span><div class="btnrow"><button class="btn small primary" data-act="swap-follow" data-i="${i}" data-id="${esc(sw.id)}">Auch tauschen</button><button class="btn small ghost" data-act="swap-ignore" data-id="${esc(sw.id)}">Nein</button></div></div>` : ''}
-    ${firstQ ? `<div class="gearq glass" data-rim><div class="rowbetween"><b>An welchem Gerät trainierst du?</b><button type="button" class="qbtn" data-act="gear-help" data-i="${i}" aria-label="Welches Gerät? Erklärung">?</button></div><div class="chips">${gearChips(gs, g, i)}</div></div>` : ''}
+    ${firstQ ? `<div class="gearq glass" data-rim><div class="rowbetween"><b>An welchem Gerät trainierst du?</b><button type="button" class="qbtn" data-act="gear-help" data-i="${i}" aria-label="Welches Gerät? Erklärung">?</button></div><div class="ddw">${ddBtn(gearO(g), `id="ddq-${i}" data-act="tr-gear" data-i="${i}"`)}</div></div>` : ''}
     <div class="howrow"><details class="how"><summary>Ausführung & Video</summary><div class="body">
       ${(() => { const Lx = libGet(x.id), cue = Lx ? Lx.cue : x.cue; return cue ? `<p style="white-space:pre-line">${esc(cue)}</p>` : '<p class="small warn-t">Noch keine Ausführungshinweise hinterlegt. Ergänzen unter Plan → Bibliothek.</p>'; })()}
       ${x.image ? `<img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy">` : ''}
       ${(() => { const Lx = libGet(x.id), v = (Lx && Lx.video) || x.video; return `<a class="vlink" href="${esc(videoUrl({ name: x.name, video: v }))}" target="_blank" rel="noopener">▶ ${v ? 'Video ansehen' : 'Shorts auf YouTube'}</a>`; })()}
     </div></details>
-    <details class="how mus" data-ex="${esc(x.id)}" ${musOpen.has(x.id) ? 'open' : ''}><summary>Muskeln</summary><div class="body">${musBlock(x, DAY_TONE[draft.day])}</div></details></div>
+    <details class="how mus" data-ex="${esc(x.id)}" ${musOpen.has(x.id) ? 'open' : ''}><summary>Muskeln</summary><div class="body">${musBlock(x, DAY_TONE[draft.day])}</div></details>${gr ? `<div class="trdd${grOff ? ' off' : ''}"><b>Griff</b>${ddBtn(GRIPS[gr], `id="ddg-${i}" data-act="tr-grip" data-i="${i}" aria-label="Griff: ${gripLabel(gr)}${grOff ? ', nach dem ersten Satz fest' : ', ändern'}"`, grOff)}</div>` : ''}</div>
     ${x.type === 'kg' && it.cfg ? `<div class="cfgbox glass" data-rim><span class="eyebrow">Einheit</span><span class="uswitch" role="group" aria-label="Einheit für ${esc(x.name)}"><button type="button" data-act="unit-ex" data-i="${i}" data-v="kg" aria-pressed="${u === 'kg'}">KG</button><button type="button" data-act="unit-ex" data-i="${i}" data-v="lb" aria-pressed="${u === 'lb'}">LB</button></span>
-      ${gs.length > 1 ? `<span class="eyebrow">Gerät</span><div class="chips">${gearChips(gs, g, i, true)}</div>` : ''}
+      ${gs.length > 1 ? `<span class="eyebrow">Gerät</span><div class="ddw">${ddBtn(gearO(g), `id="ddc-${i}" data-act="tr-gear" data-i="${i}"`)}</div>` : ''}
       ${usesEmpty(x) ? `<span class="eyebrow">Leergewicht</span>${baseChip(x, i, true)}` : ''}
       ${aimOf() === 'aus' && !draft.edit ? `<span class="eyebrow">Satzart</span><span class="uswitch" role="group" aria-label="Satzart für ${esc(x.name)}"><button type="button" data-act="exmode" data-i="${i}" data-v="t" aria-pressed="${!!x.kt}">Zeit</button><button type="button" data-act="exmode" data-i="${i}" data-v="r" aria-pressed="${!x.kt}">Wdh.</button></span>` : ''}</div>` : ''}
     ${it.sets.length ? `<div class="sets ${x.type}${x.kt ? ' kt' : ''}${x.type === 'ca' ? ' ca' + (caF(x).length + 1) : ''}">${it.cfg && usesEmpty(x) ? '' : baseChip(x, i)}${cols}${warm}${rows}</div>` : ''}
@@ -4286,6 +4528,93 @@ function exCard(it, i) {
     ${draft.edit ? (it.note ? `<label class="note"><span>Notiz</span><textarea id="note-${i}" data-note="${i}" rows="2">${esc(it.note)}</textarea></label>` : '') : notesBlock(x.id, draft.plan === 'mine' ? 'mine' : 'crew') + noteInput(it, i)}
     ${!draft.edit ? '' : it.ask ? `<div class="btnrow"><button class="btn small danger" data-act="ed-rmex-yes" data-i="${i}">${esc(x.name)} entfernen</button><button class="btn small ghost" data-act="ed-rmex-no" data-i="${i}">Abbrechen</button></div>` : `<button class="lnk danger-t" data-act="ed-rmex" data-i="${i}" style="align-self:flex-start">Übung aus dem Training entfernen</button>`}
   </article>`;
+}
+/* ---------- 3.12: Supersatz im Training ----------
+   Zwei Übungen direkt untereinander mit gleicher Kennung (ex.ss) teilen sich eine Karte. Reihenfolge: A und B je Runde, dann Pause.
+   Bewertet wird nach B, beide zusammen. Gegenspieler im Supersatz schaffen etwa gleich viel bei rund einem Drittel weniger Zeit
+   (Burke et al., SportRxiv 419; Metaanalyse Weakley et al. 2025, PMC12011898), gleicher Muskel deutlich weniger Wiederholungen. */
+const ssPair = i => { const l = draft ? draft.items : [], a = l[i]; if (!a || !a.ex.ss || a.removed) return -1; const ok = k => l[k] && l[k].ex.ss === a.ex.ss && !l[k].removed; return ok(i + 1) ? i : ok(i - 1) ? i - 1 : -1; };
+const cardOf = i => { const a = ssPair(i); return a >= 0 ? a : i; };
+const cardHtml = i => { const a = ssPair(i); return a < 0 ? exCard(draft.items[i], i) : a === i ? ssCard(i) : ''; };
+// Alle Sätze in der Reihenfolge, in der sie gemacht werden
+function trainSeq() {
+  const out = []; draft.items.forEach((it, i) => { const a = ssPair(i); if (a < 0) it.sets.forEach((z, j) => out.push({ i, j })); else if (a === i) { const n = Math.max(it.sets.length, draft.items[i + 1].sets.length); for (let j = 0; j < n; j++) [i, i + 1].forEach(k => { if (draft.items[k].sets[j]) out.push({ i: k, j }); }); } });
+  return out;
+}
+function ssCard(ia) {
+  const its = [draft.items[ia], draft.items[ia + 1]], ed = !!draft.edit, N = Math.max(its[0].sets.length, its[1].sets.length);
+  // Beide gemacht, aber noch nicht bewertet (z. B. App neu geöffnet): Bewertung steht wieder da
+  if (!ed && !RATE) { for (let j = 0; j < N; j++) { const q = [0, 1].filter(k => its[k].sets[j]); if (q.every(k => its[k].sets[j].done) && q.some(k => !its[k].sets[j].f)) { RATE = { i: ia, j, is: q.filter(k => !its[k].sets[j].f).map(k => ia + k), ss: true, shown: true }; break; } } }
+  const nx = ed ? null : trainSeq().find(o => (o.i === ia || o.i === ia + 1) && !draft.items[o.i].sets[o.j].done);
+  const fresh = !ed && its.every(t => t.sets.every(z => !z.done)), wOpen = fresh ? [0, 1].find(k => hasWarmup(its[k]) && !its[k].wu[0]) : null;
+  const P = its.map((t, k) => exCard(t, ia + k, { ab: 'AB'[k], on: nx && nx.i === ia + k && wOpen == null ? nx.j : -1, won: wOpen === k }));
+  const sub = (t, k) => { const x = t.ex, g = xg(x), gr = gripOf(x); return [g && g !== 'bw' ? gearLabel(g) : '', gr ? gripLabel(gr) : '', `${x.min}–${x.max}${P[k].unit || ' Wdh.'}`].filter(Boolean).join(' · '); };
+  const head = its.map((t, k) => { const x = t.ex, gr = gripOf(x), off = !ed && t.sets.some(z => z.done); return `<div class="ssx"><span class="ab">${'AB'[k]}</span><h3>${esc(x.name)}</h3><span class="tgt">${esc(sub(t, k))}</span>${gr ? `<button type="button" class="gripb" id="ddi-${ia + k}" data-act="ss-grip" data-i="${ia + k}" aria-label="Griff ${esc(x.name)}: ${gripLabel(gr)}${off ? ', nach dem ersten Satz fest' : ', ändern'}" ${off ? 'disabled' : 'aria-haspopup="listbox"'}>${GRIPS[gr][1]}${off ? ICON_LOCK14 : ICON.down}</button>` : ''}</div>`; }).join('');
+  const hints = ed ? '' : ssHints(ia);
+  const warm = P.some(p => p.warm) ? `<div class="ssr"><div class="rh"><b class="all">Aufwärmen</b></div>${P.map(p => p.warm).join('')}</div>` : '';
+  const kgL = its[0].ex.type === 'kg' ? P[0].u : its[1].ex.type === 'kg' ? P[1].u : its.some(t => t.ex.type === 'bw') ? '± kg' : '', wl = its.every(t => t.ex.type === 'time' || t.ex.kt) ? 'Sek.' : 'Wdh.';
+  const rounds = Array.from({ length: N }, (v, j) => { const rt = RATE && RATE.j === j && rateIs().some(k => k === ia || k === ia + 1);
+    return `<div class="ssr"><div class="rh">${rt ? `<b class="all">Runde ${j + 1} · Wie viele waren noch drin?</b>` : `<b>Runde ${j + 1}<i>${kgL}</i></b><span class="r">${wl}</span><span></span>`}</div>${P.map(p => p.rows[j] || '').join('')}</div>`; }).join('');
+  const lastOpen = N > 1 && its.every(t => !t.sets[N - 1] || !t.sets[N - 1].done);
+  const foot = ed ? `<div class="cardacts"><button class="addset" data-act="ss-add" data-i="${ia}">+ Runde</button><button class="addset" data-act="ss-del" data-i="${ia}" ${lastOpen ? '' : 'disabled'}>− Runde</button><span class="sp"></span><button class="addset" data-act="ss-cut" data-i="${ia}">${ICON_CUT}Supersatz trennen</button></div>${its[0].ask ? `<div class="btnrow"><button class="btn small danger" data-act="ss-rm-yes" data-i="${ia}">Beide entfernen</button><button class="btn small ghost" data-act="ed-rmex-no" data-i="${ia}">Abbrechen</button></div>` : `<button class="lnk danger-t" data-act="ed-rmex" data-i="${ia}" style="align-self:flex-start">Supersatz aus dem Training entfernen</button>`}`
+    : `<div class="cardacts"><span class="sp"></span><button class="addset" data-act="ss-cut" data-i="${ia}">${ICON_CUT}Heute getrennt machen</button></div>`;
+  return `<article class="ex glass sscard ${its.every(t => t.sets.every(z => z.done)) ? 'done' : ''}" data-card="${ia}" data-swaphint="">
+    <div class="sshead"><span class="ssl">${ICON_LINK}Supersatz · ${N} ${N === 1 ? 'Runde' : 'Runden'}</span>${head}${hints}</div>${warm}${rounds}${foot}</article>`;
+}
+// Nur was heute anders ist: Pause, Reihenfolge, erstes Mal, leichter. Steigerungen in einer Zeile.
+function ssHints(ia) {
+  const its = [draft.items[ia], draft.items[ia + 1]], out = [];
+  if (draft.deload) return `<div class="exhint">${whyText(DELOAD_HINT, its[0])}</div>`;
+  if (its[0].ssh) out.push(`<div class="exhint"><span><b>${esc(its[0].ssh.b)}</b> ${esc(its[0].ssh.t)}</span>${its[0].ssh.swap ? `<div class="btnrow"><button class="btn small" data-act="ss-swap" data-i="${ia}">Reihenfolge tauschen</button></div>` : ''}</div>`);
+  its.forEach((t, k) => {
+    const u = unitOf(t.ex), R = s => uText(s, u).replace(/\bSatz (?=\d)/g, 'Runde '), ab = `<span class="ab">${'AB'[k]}</span>`, ups = t.sets.map((z, j) => ({ z, j })).filter(o => o.z.lab && o.z.mk === 'up');
+    if (!t.hint || t.ssq) return;
+    if (ups.length && t.kind === 'up') { const L = ups[0].z.lab, same = ups.every(o => o.z.lab === L); out.push(`<div class="exhint ssh">${ab}<span><b>Runde ${setRange(ups.map(o => o.j))} ${same ? esc(R(L.replace(/^[↑↓]\s*/, ''))) : 'schwerer'}</b></span></div>`); }
+    else if (t.phase || ['new', 'up', 'down', 'backoff', 'gap', 'plateau'].includes(t.kind)) out.push(`<div class="exhint ssh">${ab}${R(whyText(t.hint, t, u))}</div>`);
+  });
+  return out.join('');
+}
+/* Trainer im Supersatz: verglichen wird nur mit Supersätzen derselben beiden Übungen. Bricht die zweite Übung ein, während die erste hält,
+   fehlt meist Erholung, nicht Kraft: erst +30 s Pause, dann die Reihenfolge tauschen, erst danach greift die normale Gewichtsregel.
+   Zahlen sind Startwerte ohne direkten Studienbeleg. Trainieren beide denselben Muskel, rechnet B mit 2 Wiederholungen weniger. */
+function ssStage(ia) {
+  const a = draft.items[ia], b = draft.items[ia + 1], p = cfg.me; [a, b].forEach(t => { t.ssx = 0; t.ssq = 0; }); a.ssh = null;
+  if (draft.edit || draft.deload || [a, b].some(t => t.sets.some(z => z.done || z.man || int(z.r)))) return;
+  const main = t => new Set(musOf(t.ex).p), ma = main(a), same = [...main(b)].some(k => ma.has(k));
+  if (same && ['kg', 'bw'].includes(b.ex.type) && b.ex.min > 3) { const mn = b.ex.min, n = newItem({ ...b.ex, min: mn - 2 }, false, true); n.ex.min = mn; n.sets.forEach(z => { if (z.t) z.t = Math.max(1, Math.min(z.t, mn)); }); Object.assign(b, { sets: n.sets, hint: n.hint, kind: n.kind, phase: n.phase, vd: n.vd }); }
+  const H = t => normalSessions(p, t.ex.id, etype(t.ex), xk(t.ex)).filter(h => h.aim === aimOf(p)), hb = H(b), L = H(a).map(h => ({ A: h, B: hb.find(q => q.wid === h.wid && q.ss && q.ss.w === a.ex.id && h.ss.w === b.ex.id) })).filter(o => o.B);
+  if (!L.length) return;
+  const low = (h, mn) => { const s = h.sets.filter(z => int(z.r) > 0); return s.length > 1 && int(s[0].r) >= mn && int(s[s.length - 1].r) < mn; }, holds = (h, mn) => h.sets.every(z => int(z.r) >= mn);
+  // zweite Übung dieses Trainings eingebrochen, erste gehalten?
+  const bad = o => { const bSec = o.B.ss.k === 'b', s = bSec ? [o.B, b] : [o.A, a], f = bSec ? [o.A, a] : [o.B, b]; if (isTimed(s[1].ex.type)) return null; return low(s[0], s[1].ex.min - (same ? 2 : 0)) && holds(f[0], f[1].ex.min) ? s : null; };
+  let n = 0; for (let k = L.length - 1; k >= 0 && bad(L[k]); k--) n++;
+  const last = L[L.length - 1], x0 = (last.A.ss && last.A.ss.x) || 0, c = n ? bad(last) : null;
+  a.ssx = b.ssx = x0;
+  if (!c) return;
+  const t = c[1], rr = c[0].sets.filter(z => int(z.r) > 0).length, keep = () => { const ls = c[0].sets.filter(z => int(z.r) > 0); t.ssq = 1; t.sets.forEach((z, j) => { const q = ls[j] || ls[ls.length - 1]; if (['kg', 'bw'].includes(t.ex.type)) { z.w = num(q.w) ? fmtIn(Math.abs(num(q.w))) : ''; z.neg = num(q.w) < 0; } z.mk = ''; z.lab = ''; z.ph = null; }); };
+  if (n === 1 && !x0) { a.ssx = b.ssx = 30; keep(); a.ssh = { b: 'Pause +30 s:', t: `${t.ex.name} brach in Runde ${rr} ein. Gewicht bleibt, dafür heute mehr Pause nach der Runde.` }; }
+  else if (n <= 2 && t === b) { a.ssx = b.ssx = 30; keep(); a.ssh = { b: 'Reihenfolge tauschen:', t: `${t.ex.name} brach trotz längerer Pause ein. Mach die Übung heute zuerst, das Gewicht bleibt.`, swap: 1 }; }
+}
+const ssStageAll = () => draft.items.forEach((t, i) => { if (ssPair(i) === i) ssStage(i); });
+const ssRest = (ia, j) => { const q = [draft.items[ia], draft.items[ia + 1]]; return Math.max(...q.map(t => restSec(t.ex))) + (q[0].ssx || 0) + (q.some(t => t.sets[j] && t.sets[j].f === 'lim') ? 30 : 0); };
+// Satz im Supersatz abgehakt: fehlt der Partner, geht es ohne Pause weiter, sonst läuft die Pause und beide werden bewertet
+function ssTick(i, j, f) {
+  const ia = ssPair(i), s = draft.items[i].sets[j], is = [ia, ia + 1].filter(k => draft.items[k].sets[j]);
+  s.done = true; s.f = f || '';
+  if (is.every(k => draft.items[k].sets[j].done)) { const o = is.filter(k => !draft.items[k].sets[j].f); restStart(i, j); if (o.length) { rateOpen(ia, j, { is: o, last: i, ss: true }); return; } }
+  saveDraft(); rerenderCard(i);
+}
+function ssCut(ia) {
+  const q = [draft.items[ia], draft.items[ia + 1]]; RATE = null; q[0].ask = false;
+  q.forEach((t, k) => { delete t.ex.ss; t.ssx = 0; t.ssq = 0; t.ssh = null; if (draft.edit) return; t.cut = 1;
+    if (!t.sets.some(z => z.done || int(z.r))) { const keep = { note: t.note, cnote: t.cnote, nscope: t.nscope, swappedFrom: t.swappedFrom, swapBy: t.swapBy, extra: t.extra, og: t.og, cut: 1, wu: t.wu }; Object.assign(t, newItem(t.ex, draft.deload, true), keep); } });
+  q.forEach(t => t.sets.forEach(z => { if (z.done && !z.f && !draft.edit) z.done = false; }));
+  saveDraft(); render();
+}
+function ssSwap(ia) {
+  const a = draft.items[ia], b = draft.items[ia + 1], id = a.ex.id, bid = b.ex.id;
+  planDayEdit(draft.day, ex => { const k = ex.findIndex((x, n) => x.ss && x.id === id && ex[n + 1] && ex[n + 1].ss === x.ss && ex[n + 1].id === bid); if (k >= 0) ex.splice(k, 2, ex[k + 1], ex[k]); }, 'mine');
+  a.ssh = null; draft.items.splice(ia, 2, b, a); b.ssx = a.ssx = 30; b.ssh = null; saveDraft(); render(); toast('Reihenfolge getauscht, auch im Plan');
 }
 // 3.9: Begründung unter dem Übungsnamen, der erste Satzteil hervorgehoben
 function whyText(t, it, u) {
@@ -4309,13 +4638,13 @@ function snapSets(it) {
   it.sets.forEach(z => { if (z.done || z.man || z.w === '' || z.w == null) return; const side = num(wDisp(z.w, x)); z.w = wStore(fmtIn(Math.round(side / g) * g), x); });
 }
 // 3.9.3: drei Icons statt vier: Langhantel, SZ-Stange (Welle nach Foto, W1) und Ladedorn (Smith und Maschine mit Scheiben, Leergewicht)
-const GEAR_ICON = { lh: 'gLh', sz: 'gSz', smith: 'gMa', pm: 'gMa' };
+const gearIco = g => (g === 'smith' ? GEAR_SVG.smith : ICON[{ lh: 'gLh', sz: 'gSz', pm: 'gMa' }[g]]);   // 3.12: Smith hat ein eigenes Zeichen
 // 3.9: Chip im Satzblock: Stange bzw. Leergewicht ist im Gesamtgewicht eingerechnet
 // 3.9.3: Leergewicht: „Leergewicht bekannt? Eintragen“ nur bis beantwortet, danach „… kg Leergewicht eingerechnet“ oder kein Chip.
 // Im Einstellen-Feld (box) bleibt der Chip immer, damit man das Leergewicht nachträglich eintragen oder ändern kann (auch beim Bearbeiten).
 function baseChip(x, i, box) {
   if (!isPlated(x)) return '';
-  const g = gearOf(x), u = unitOf(x), ic = `<span class="bc">${ICON[GEAR_ICON[g]]}</span>`, cl = box ? 'bchip wide' : 'bchip full';
+  const g = gearOf(x), u = unitOf(x), ic = `<span class="bc">${gearIco(g)}</span>`, cl = box ? 'bchip wide' : 'bchip full';
   if (!usesEmpty(x)) return `<span class="${cl}">${ic}<span class="t"><b>${fmtU(barW(g), u)}</b> bereits eingerechnet</span></span>`;
   const e = emptyOf(emptyKey(x));
   if (!e) return `<button type="button" class="${cl} ask" data-act="empty-open" data-i="${i}">${ic}<span class="t"><b>Leergewicht bekannt?</b></span><span class="bpill">Eintragen</span></button>`;
@@ -4324,7 +4653,6 @@ function baseChip(x, i, box) {
 }
 // 3.9.3: Geräte-Chips (kurz) im Einstellen-Feld und in der Frage „An welchem Gerät trainierst du?“
 const GEAR_CHIP = { lh: 'Langhantel', sz: 'SZ-Stange', smith: 'Smith', kh: 'Kurzhantel', kb: 'Kettlebell', pm: 'Scheiben', st: 'Steckgewicht', ca: 'Kabel', bw: 'Körpergewicht' };
-const gearChips = (gs, g, i, mit) => gs.map(k => `<button type="button" class="pchip tonep" data-act="ex-gear" data-i="${i}" data-v="${k}" aria-pressed="${g === k}">${mit && (k === 'pm' || k === 'st') ? 'Mit ' : ''}${GEAR_CHIP[k]}</button>`).join('');
 const GEAR_SEEN = new Set(LS.get('gear.seen', []));
 const GEAR_HELP = { lh: 'Lange Stange, Scheiben auf beiden Seiten', sz: 'Kurze, gewellte Stange', smith: 'Stange in Führungsschienen, oft mit Leergewicht', kh: 'Eine Hantel je Hand', kb: 'Kugel mit Griff', pm: 'Du steckst Scheiben auf, oft mit Leergewicht', st: 'Gewichtsblock mit Stecker', ca: 'Seilzug mit Griff, Seil oder Stange', bw: 'Ohne Zusatzgewicht' };
 function gearHelpSheet(i) {
@@ -4333,17 +4661,45 @@ function gearHelpSheet(i) {
     <div class="rowbetween"><span class="eyebrow">${esc(x.name)}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>
     <h2>Welches Gerät?</h2>
     <p class="help" style="margin:0">Dieselbe Übung gibt es oft an verschiedenen Geräten, und die Gewichte sind dort nicht vergleichbar. Darum hat jede Geräte-Art ihren eigenen Verlauf.</p>
-    <div class="gearlist">${gearsOf(x).map(k => `<button type="button" class="gearopt glass${k === g ? ' on' : ''}" data-act="ex-gear" data-i="${i}" data-v="${k}" data-close="1"><span class="gi">${GEAR_ICON[k] ? ICON[GEAR_ICON[k]] : ''}</span><span><b>${esc(GEAR_CHIP[k])}</b><span class="small muted">${esc(GEAR_HELP[k])}</span></span></button>`).join('')}</div>
+    <div class="gearlist">${gearsOf(x).map(k => `<button type="button" class="gearopt glass${k === g ? ' on' : ''}" data-act="ex-gear" data-i="${i}" data-v="${k}" data-close="1"><span class="gi">${GEAR_SVG[k]}</span><span><b>${esc(GEAR_CHIP[k])}</b><span class="small muted">${esc(GEAR_HELP[k])}</span></span></button>`).join('')}</div>
     <span class="small muted">Beim ersten Mal an einer neuen Art schlägt BUILT einen vorsichtigen Start vor. Ändern kannst du es jederzeit über das Einstellen-Icon.</span>
     <button type="button" class="btn primary" data-act="mclose">Verstanden</button>
   </div></div>`;
 }
+// 3.12: Griff wählen. Gilt nur heute, mit „In Plan übernehmen“ auch im Plan. Nach dem ersten Satz fest (eigener Verlauf je Griff).
+function planSlot(it) {
+  if (!draft || draft.edit || it.swappedFrom || it.extra) return -1;
+  return (planOf(cfg.me, draft.plan === 'mine' ? 'mine' : 'crew')[draft.day] || EMPTY_DAY).exercises.findIndex(x => x.id === it.ex.id && gripOf(x) === it.og);
+}
+function gripMenu(i, w) {
+  const it = draft.items[i], x = it.ex, sel = w ? `#ddi-${i}` : `#ddg-${i}`;
+  ddOpen({ sel, w, on: gripOf(x), rows: gripRows(x), plan: planSlot(it) >= 0 ? { on: false, who: 'me', crew: draft.plan !== 'mine' && hasCrew() && !x.personal } : null, pick: k => setGrip(i, k), commit: P => gripToPlan(i, P) });
+}
+function setGrip(i, gr) {
+  const it = draft.items[i], x = { ...it.ex, grip: gr }; delete x.mg;
+  if (draft.edit || it.sets.some(z => z.done)) it.ex = x;
+  else { const keep = { note: it.note, cnote: it.cnote, nscope: it.nscope, swappedFrom: it.swappedFrom, swapBy: it.swapBy, extra: it.extra, cfg: it.cfg, og: it.og }, n = it.sets.length, add = it.sets.filter(z => z.add).length, rm = it.rm; Object.assign(it, newItem(x, draft.deload, true), keep); if (!add && !(rm || []).length && it.sets.length !== n) it.sets.length = Math.min(n, it.sets.length); }
+  saveDraft(); rerenderCard(i);
+}
+// Griff im Plan ändern: für die Crew (gemeinsames Feld) oder nur für mich (Abweichung)
+function planGrip(k, day, id, from, to, who) {
+  const cur = planOf(cfg.me, k)[day], n = cur ? cur.exercises.findIndex(x => x.id === id && gripOf(x) === from) : -1; if (n < 0 || from === to) return 0;
+  if (cur.exercises.some((x, j) => j !== n && x.id === id && gripOf(x) === to)) { toast(`${cur.exercises[n].name} steht mit ${gripLabel(to)} schon an diesem Tag.`); return 0; }
+  planDayEdit(day, ex => { const x = ex[n]; if (who === 'me' && k === 'crew' && !x.personal) { if (gripCanon(x, to) === gripCanon(x, x.grip)) delete x.mg; else x.mg = to; } else { const c = gripCanon(x, to); if (c) x.grip = c; else delete x.grip; delete x.mg; } }, k);
+  return 1;
+}
+function gripToPlan(i, P) {
+  const it = draft.items[i], to = gripOf(it.ex), k = draft.plan === 'mine' ? 'mine' : 'crew';
+  if (to === it.og || !planGrip(k, draft.day, it.ex.id, it.og, to, P.crew ? P.who : 'crew')) return;
+  it.og = to; saveDraft(); toast(`${gripLabel(to)} steht jetzt im Plan${P.crew && P.who === 'crew' ? ', auch für deine Crew' : ''}.`);
+}
 // Gerät wechseln. Ohne Einträge am bisherigen Gerät: einfach übernehmen. Mit Einträgen: fragen, ob es ein Fehler war.
+const grKey = x => { const k = gk(x); return k ? { gr: k } : {}; };
 function setExGear(i, g, close) {
   const it = draft.items[i]; if (!it) return; const x = it.ex, old = xg(x);
   if (close) closeModal();
   if (g === old) return;
-  const n = draft.edit ? 0 : gearN(cfg.me, x.id, old);
+  const n = draft.edit ? 0 : gearN(cfg.me, x.id, old, gripOf(x));
   if (n) {
     $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet tone-${DAY_TONE[draft.day] || 'y'}" role="dialog" aria-modal="true" aria-label="Gerät ändern">
       <div class="rowbetween"><span class="eyebrow">${esc(x.name)}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div>
@@ -4353,13 +4709,13 @@ function setExGear(i, g, close) {
     </div></div>`;
     return;
   }
-  if (!draft.edit) addEvent('gear_pref', { exId: x.id, g }, `${x.name}: ${gearLabel(g)}`);
+  if (!draft.edit) addEvent('gear_pref', { exId: x.id, g, ...grKey(x) }, `${exName(x)}: ${gearLabel(g)}`);
   applyExGear(i, g);
 }
 function applyExGear(i, g) {
   const it = draft.items[i], x = { ...it.ex, gear: g };
   if (draft.edit || it.sets.some(z => z.done)) it.ex = x;
-  else { const keep = { note: it.note, swappedFrom: it.swappedFrom, swapBy: it.swapBy, extra: it.extra, cfg: it.cfg, nscope: it.nscope }; const n = newItem(x, draft.deload); Object.assign(it, n, keep); it.ex = x; }
+  else { const keep = { note: it.note, swappedFrom: it.swappedFrom, swapBy: it.swapBy, extra: it.extra, cfg: it.cfg, nscope: it.nscope }; const og = it.og, n = newItem(x, draft.deload, true); Object.assign(it, n, keep); it.og = og; }
   saveDraft(); rerenderCard(i);
 }
 // 3.9.2: Scheiben-Mentor zeigt die ganze Hantel, gedreht (Kamera schräg rechts vorn). Rechts auseinandergezogen,
@@ -4415,7 +4771,7 @@ function mentorBody(i) {
   // 3.9.1: Aufwärmsatz zählt als erster Schritt, solange er nicht abgehakt ist
   const wu = hasWarmup(it) && warmupKg(it) > 0, wuOpen = wu && !it.wu[0] && !it.sets.some(q => q.done);
   let j = it.sets.findIndex(z => !z.done); if (j < 0) j = n - 1;
-  const z = wuOpen ? { w: fmtIn(warmupKg(it)), r: String(WARMUP[1]) } : it.sets[j], mine = lastAny(cfg.me, x.id, xg(x));
+  const z = wuOpen ? { w: fmtIn(warmupKg(it)), r: String(WARMUP[1]) } : it.sets[j], mine = lastAny(cfg.me, x.id, xk(x));
   const reps = int(z.r) || (z.t && !draft.deload ? 'mind. ' + z.t : draft.deload ? x.min : mine && mine.type === x.type && mine.sets[j] ? mine.sets[j].r : x.max);
   const segs = (wu ? [!!it.wu[0]] : []).concat(it.sets.map(q => q.done));
   const bar = `<div class="mprog" aria-label="${segs.filter(Boolean).length} von ${segs.length} Sätzen erledigt">${segs.map(d => `<i class="${d ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -4478,28 +4834,38 @@ function restSec(x, f, aim = aimOf()) {
   const base = REST_HEAVY.has(id) ? R[0] : REST_ISO.has(id) || x.type === 'tr' || x.type === 'time' ? R[2] : R[1];
   return base + (f === 'lim' ? 30 : 0);
 }
-let RATE = null, restTO = 0;   // RATE = offene Bewertung {i, j}
-// Solange die Bewertung offen ist, reagiert nur sie: ein Tipp daneben schließt sie, ohne etwas anderes auszulösen.
+let RATE = null, restTO = 0;   // RATE = offene Bewertung { i, j, is: [Übungen], ss, last }
+const rateIs = () => (RATE ? RATE.is || [RATE.i] : []);
+function rateOpen(i, j, o = {}) {
+  RATE = { i, j, ...o }; saveDraft(); rerenderCard(i);
+  requestAnimationFrame(() => { const m = document.querySelectorAll('.rmask'); if (m.length) requestAnimationFrame(() => { m.forEach(x => x.classList.add('open')); if (RATE) RATE.shown = true; }); });
+}
+// Solange die Bewertung offen ist, reagiert nur sie. 3.12: Daneben tippen schließt sie nicht mehr, dafür blinkt der Rand der Stufen einmal in Tagesfarbe.
+// Abbrechen geht nur über den Akku.
+let blinkTO = 0;
+function rateBlink() {
+  const m = document.querySelectorAll('.rmask'); clearTimeout(blinkTO); m.forEach(x => x.classList.add('blinkt'));
+  blinkTO = setTimeout(() => document.querySelectorAll('.rmask').forEach(x => x.classList.remove('blinkt')), 420);
+}
 ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(type => document.addEventListener(type, e => {
   if (!RATE) return;
-  const card = document.querySelector(`[data-card="${RATE.i}"]`), row = card && card.querySelectorAll('.set')[RATE.j];
-  if (!row) { RATE = null; return; }
-  const m = row.querySelector('.rmask'), c = row.querySelector('.check');
-  if ((m && m.contains(e.target)) || (c && c.contains(e.target))) return;
+  const rows = rateIs().map(i => document.querySelector(`[data-row="${i}-${RATE.j}"]`)).filter(Boolean);
+  if (!rows.length) { RATE = null; return; }
+  if (rows.some(row => { const m = row.querySelector('.rmask'), c = row.querySelector('.check'); return (m && m.contains(e.target)) || (c && c.contains(e.target)); })) return;
   if (e.cancelable) e.preventDefault(); e.stopPropagation();
-  if (type === 'click') { const i = RATE.i, rr = () => rerenderCard(i); RATE = null; view === 'bearbeiten' ? withEd(rr) : rr(); }
+  if (type === 'pointerdown') rateBlink();
 }, { capture: true, passive: false }));
 const restOf = () => (draft && !draft.edit && draft.rest) || null;
 function restLeft() { const r = restOf(); return r ? Math.max(0, r.total - (Date.now() - r.start) / 1000) : 0; }
 function restNext(i, j) {
-  const it = draft.items[i]; for (let k = j + 1; k < it.sets.length; k++) if (!it.sets[k].done) return { i, j: k };
-  for (let a = i + 1; a < draft.items.length; a++) { const k = draft.items[a].sets.findIndex(z => !z.done); if (k >= 0) return { i: a, j: k }; }
-  return null;
+  const q = trainSeq(), n = q.findIndex(o => o.i === i && o.j === j);
+  return q.slice(n + 1).find(o => !draft.items[o.i].sets[o.j].done) || null;
 }
+const restTotal = (i, j) => { const a = ssPair(i); return a >= 0 ? ssRest(a, j) : restSec(draft.items[i].ex, draft.items[i].sets[j].f); };
 function restStart(i, j) {
   const old = restOf(); restClear(false);
   const n = restNext(i, j); if (!n) { if (old) rerenderCard(old.i); return; }
-  draft.rest = { i: n.i, j: n.j, fi: i, fj: j, total: restSec(draft.items[i].ex, draft.items[i].sets[j].f), start: Date.now() };
+  draft.rest = { i: n.i, j: n.j, fi: i, fj: j, total: restTotal(i, j), start: Date.now() };
   saveDraft(); if (old && old.i !== n.i) rerenderCard(old.i); if (n.i !== i) rerenderCard(n.i); restTick();
 }
 function restClear(render = true) {
@@ -4576,13 +4942,14 @@ function tmrEnd(sec, full = false) {
     st_[f] = String(Math.max(1, Math.round(sec)));
     // 3.9.9.3: reine Zeitübung: ganz gehalten → Bewertung öffnet sich, vorzeitig gestoppt → zählt als „Limit“
     if ((it.ex.type === 'time' || it.ex.kt) && !st_.done) {
-      if (full && !draft.edit) { RATE = { i, j }; ask = true; }
+      if (!draft.edit && ssPair(i) >= 0) { tmrSave(); tmrBar(); ssTick(i, j, full ? '' : 'lim'); return; }
+      if (full && !draft.edit) ask = true;
       else { st_.done = true; st_.f = 'lim'; if (!draft.edit) restStart(i, j); }
     }
   }
   tmrSave();
   if (it) rerenderCard(i);
-  if (ask) requestAnimationFrame(() => { const m = document.querySelector(`[data-card="${i}"] .rmask`); if (m) requestAnimationFrame(() => { m.classList.add('open'); if (RATE) RATE.shown = true; }); });
+  if (ask) rateOpen(i, j);
   tmrBar();
   if (it && sec != null && it.ex.type === 'tr') {
     const r = document.getElementById(`r-${i}-${j}`);
@@ -4627,10 +4994,11 @@ function timerBar() {
 }
 function tmrBar() { const el = $('#tmrbar'); if (el) el.outerHTML = timerBar(); }
 function rerenderCard(i) {
-  const el = document.querySelector(`[data-card="${i}"]`);
-  if (el) { const d = el.querySelector('details.how'); const open = d && d.open; el.outerHTML = exCard(draft.items[i], i); if (open) document.querySelector(`[data-card="${i}"] details.how`).open = true; }
+  i = cardOf(i); const el = document.querySelector(`[data-card="${i}"]`);
+  if (el) { const d = el.querySelector('details.how'); const open = d && d.open; el.outerHTML = cardHtml(i); if (open) document.querySelector(`[data-card="${i}"] details.how`).open = true; }
   updateTrainHead();
   if (FILL) fillMark();
+  if (DDL) ddDraw();
 }
 function updateTrainHead() {
   const { done, tot } = workCount();
@@ -4641,16 +5009,18 @@ function updateTrainHead() {
 }
 function refreshTraining() {
   if (!draft || view !== 'training') return;
-  if (document.querySelectorAll('[data-card]').length !== draft.items.length) { if (!document.activeElement || !$('#app').contains(document.activeElement)) render(); return; }
-  document.querySelectorAll('[data-card]').forEach(el => {
+  const CARDS = '[data-card]:not([data-card="wu"])';
+  if (document.querySelectorAll(CARDS).length !== draft.items.filter((t, i) => cardOf(i) === i).length) { if (!document.activeElement || !$('#app').contains(document.activeElement)) render(); return; }
+  document.querySelectorAll(CARDS).forEach(el => {
     const i = +el.dataset.card, sw = pendingSwapFor(draft.items[i]);
     if ((el.dataset.swaphint || '') !== (sw ? sw.id : '') && !el.contains(document.activeElement) && !(TIMER && TIMER.i === i)) rerenderCard(i);
   });
   updateTrainHead();
 }
 function collectEntries() {
-  return draft.items.map(it => {
-    const x = it.ex;
+  const made = i => draft.items[i].sets.some(s => s.done || int(s.r) > 0);
+  return draft.items.map((it, i) => {
+    const x = it.ex, sa = ssPair(i);
     const sets = it.sets.filter(s => s.done || int(s.r) > 0).map(s => {
       const a = s.add && ADD_WHY[s.a] ? { a: s.a } : {};
       if (x.type === 'time') return { r: int(s.r), ...(s.done && SET_FEEL[s.f] ? { f: s.f } : {}), ...a };
@@ -4667,6 +5037,8 @@ function collectEntries() {
     if (it.rm && it.rm.length) en.rm = it.rm.slice();
     if (isTimed(x.type) || x.kt) en.tt = it.tt;
     if (x.type === 'kg' && gearOf(x)) en.g = gearOf(x);
+    if (gripOf(x)) en.gr = gripOf(x);   // 3.12: Griff
+    if (sa >= 0 && made(sa) && made(sa + 1)) en.ss = { w: draft.items[sa === i ? i + 1 : i - 1].ex.id, k: sa === i ? 'a' : 'b', ...(it.ssx ? { x: it.ssx } : {}) };   // 3.12: Supersatz mit
     if (usesEmpty(x)) en.e = 1;   // 3.9.3: Leergewicht gehört zum Gerät (auch Smith)
     if (it.swappedFrom && it.swappedFrom.id !== x.id) en.from = { id: it.swappedFrom.id, name: it.swappedFrom.name };
     return en;
@@ -4687,8 +5059,8 @@ function finishSheet() {
   const sets = entries.reduce((a, en) => a + en.sets.length, 0);
   const vol = entries.filter(en => en.type === 'kg').reduce((a, en) => a + en.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
   const caMin = entries.filter(en => en.type === 'ca').reduce((a, en) => a + sum(en.sets.map(z => int(z.r))), 0), caLeft = Math.max(0, CARDIO_GOAL - cardioWeek().n - caMin);   // 3.11
-  const empty = draft.items.filter(it => !it.removed && !entries.some(en => en.exId === it.ex.id)).map(it => it.ex.name);
-  const { plan, done } = plannedSets(), open = draft.items.filter(it => !(it.removed && !hasEntries(it))).map(it => ({ name: it.ex.name, done: it.sets.filter(x => !setOpen(it, x)).length, n: it.sets.length })).filter(o => o.done < o.n);
+  const empty = draft.items.filter(it => !it.removed && !entries.some(en => en.exId === it.ex.id && (en.gr || '') === gripOf(it.ex))).map(it => exName(it.ex));
+  const { plan, done } = plannedSets(), open = draft.items.filter(it => !(it.removed && !hasEntries(it))).map(it => ({ name: exName(it.ex), done: it.sets.filter(x => !setOpen(it, x)).length, n: it.sets.length })).filter(o => o.done < o.n);
   const abort = done < plan;
   sheet(`<h2>${abort ? 'Training beenden?' : 'Training abschließen?'}</h2>
     <dl class="kv"><dt>Sätze</dt><dd class="${abort ? 'warn' : ''}">${abort ? `${done} von ${plan}` : sets}</dd>${caMin && entries.every(en => en.type === 'ca') ? `<dt>Zeit</dt><dd>${caMin} Min.</dd>` : `<dt>Volumen</dt><dd>${fmtN(Math.round(toU(vol, unitAll())))} ${unitAll()}</dd>`}<dt>Dauer</dt><dd>${duration(draft.start, new Date().toISOString())}</dd>${caMin && aimOf() === 'aus' ? `<dt>Cardio</dt><dd>+${caMin} Min. · ${caLeft ? `noch ${caLeft} diese Woche` : 'Wochenziel erreicht'}</dd>` : ''}</dl>
@@ -4716,7 +5088,7 @@ function finishTraining() {
   const end = new Date().toISOString();
   const n = entries.reduce((a, en) => a + en.sets.length, 0);
   const swaps = draft.items.filter(it => it.swappedFrom).map(it => ({ fromId: it.swappedFrom.id, fromName: it.swappedFrom.name, toId: it.ex.id, toName: it.ex.name }));
-  const summary = `${dlDraft()} ${draft.title}${draft.deload ? ' (Deload)' : ''} · ${n} Sätze · ` + entries.map(en => `${en.name}: ${fmtSets(en.type, en.sets)}${feelText(en) ? ` [${feelText(en)}]` : ''}${en.note ? ` (Notiz: ${en.note})` : ''}`).join(' | ');
+  const summary = `${dlDraft()} ${draft.title}${draft.deload ? ' (Deload)' : ''} · ${n} Sätze · ` + entries.map(en => `${enName(en)}: ${fmtSets(en.type, en.sets)}${feelText(en) ? ` [${feelText(en)}]` : ''}${en.note ? ` (Notiz: ${en.note})` : ''}`).join(' | ');
   const { plan } = plannedSets();
   const k = draft.plan === 'mine' ? 'mine' : 'crew';
   endPauseToday();
@@ -4739,10 +5111,12 @@ function finishTraining() {
 function applyToDraft(plan) {
   const old = draft.items, used = new Set(), res = [];
   plan.exercises.forEach(x => {
-    let it = old.find(t => !used.has(t) && !t.swappedFrom && t.ex.id === x.id) || old.find(t => !used.has(t) && t.swappedFrom && t.swappedFrom.id === x.id);
+    const twin = plan.exercises.some(y => y !== x && y.id === x.id);   // 3.12: zweimal dieselbe Übung: nach Griff zuordnen
+    let it = old.find(t => !used.has(t) && !t.swappedFrom && t.ex.id === x.id && (t.og == null || t.og === gripOf(x))) || (twin ? null : old.find(t => !used.has(t) && !t.swappedFrom && t.ex.id === x.id)) || old.find(t => !used.has(t) && t.swappedFrom && t.swappedFrom.id === x.id);
     if (it) {
       used.add(it);
-      if (!it.swappedFrom) it.ex = clone(x);
+      // 3.12: neuer Griff aus dem Plan nur, solange noch kein Satz steht; Gerät wie bisher im Training
+      if (!it.swappedFrom) { const g0 = gripOf(it.ex), moved = (it.og != null && it.og !== gripOf(x)) || (!it.cut && !!it.ex.ss !== !!x.ss); if (moved && !it.sets.some(z => z.done)) { const note = { note: it.note, cnote: it.cnote, nscope: it.nscope }; Object.assign(it, newItem(clone(x), draft.deload), note); } else { it.ex = { ...clone(x), ...(it.ex.gear ? { gear: it.ex.gear } : {}) }; if (g0) { it.ex.grip = g0; delete it.ex.mg; } it.og = gripOf(x); } if (it.cut) delete it.ex.ss; }
       const target = draft.deload ? Math.ceil(x.sets / 2) : x.sets;
       while (it.sets.length < target) { const l = it.sets[it.sets.length - 1]; it.sets.push(blankSet(null, { w: l ? l.w : '', neg: l ? l.neg : false, alt: l ? l.alt || '' : '' })); }
       it.removed = false; res.push(it);
@@ -4755,7 +5129,7 @@ function applyToDraft(plan) {
     for (let j = i - 1; j >= 0; j--) { const k = res.indexOf(old[j]); if (k >= 0) { pos = k + 1; break; } }
     res.splice(pos, 0, t);
   });
-  draft.items = res; draft.title = plan.title; saveDraft();
+  draft.items = res; draft.title = plan.title; ssDraft(); ssStageAll(); saveDraft();
 }
 // 3.9.3: Übung hinzufügen und Heute tauschen im Training: dasselbe Formular wie im Plan (Filter, Info, Aufwärmsatz, Gerät).
 // Schalter „Nur heute | Fest im Plan“ (Standard nur heute). Im Crew-Plan zweiter Schalter „Für die Crew | Nur für mich“:
@@ -4781,7 +5155,7 @@ function ladderLock(fromId, toId) {
 }
 function trainExForm(kind, i, keep) {
   const swap = kind === 'swap', it = swap ? draft.items[i] : null, x = it ? it.ex : null;
-  if (!keep || !PK || PK.ctx !== kind) PK = { ctx: kind, ca: !!draft.extra, i, x: swap ? x : null, day: draft.day, sel: '', q: '', group: draft.extra ? 'Kondition' : swap ? 'Passend' : 'Alle', exclude: new Set(swap ? [x.id, ...(it.swappedFrom ? [it.swappedFrom.id] : [])] : draft.items.map(y => y.ex.id)), vals: null };
+  if (!keep || !PK || PK.ctx !== kind) PK = { ctx: kind, ca: !!draft.extra, i, x: swap ? x : null, day: draft.day, sel: '', q: '', group: draft.extra ? 'Kondition' : swap ? 'Passend' : 'Alle', exclude: swap ? new Set([x.id, ...(it.swappedFrom ? [it.swappedFrom.id] : [])]) : fullIds(draft.items.map(y => y.ex)), day_: draft.items.filter((y, k) => !swap || k !== i).map(y => y.ex), vals: null };
   PK.reopen = () => trainExForm(kind, i, true);
   PK.onSel = L => trainFormRest(L, true);
   const title = swap ? 'Heute tauschen' : 'Übung hinzufügen';
@@ -4804,25 +5178,35 @@ function trainFormRest(L, fill) {
   const pre = PK.pre || {}, lock = swap && crew && PK.x ? ladderLock(PK.x.id, L.id) : '';
   const def = exFromLib(L), when = pkVal('when', pre.when || 'today'), who = lock ? 'me' : pkVal('who', pre.who || 'crew');
   const sets = fill ? def.sets : pkVal('sets', def.sets), min = fill ? def.min : pkVal('min', def.min), max = fill ? def.max : pkVal('max', def.max);
-  const g = L.type === 'kg' ? (fill ? myGear(def) : pkVal('gear', myGear(def))) : '';
-  box.innerHTML = `<div class="pfinfo"><div class="rowbetween"><b>${esc(L.name)}</b><span class="tag" style="margin:0">${TYPE_LABEL[L.type]}</span></div>
-      ${musPreview({ p: L.p, s: L.s }, tk)}
+  const gr0 = fill ? pickGrip(L, PK.day_, PK.q) : pkVal('grip', pickGrip(L, PK.day_, PK.q)), x0 = libX(L, '', gr0), g = L.type === 'kg' ? (fill ? myGear(x0) : pkVal('gear', myGear(x0))) : '';
+  box.innerHTML = `<div class="pfinfo"><div class="rowbetween"><b>${esc(L.name)}</b><span class="tag" style="margin:0">${typeTag(L)}</span></div>
+      <div id="pf-mus">${musPreview(musFor(L, gr0), tk)}</div>
       <span class="small ${L.cue ? 'muted' : 'warn-t'}">${L.cue ? esc(L.cue) : 'Noch keine Ausführungshinweise hinterlegt.'}</span>
       <button type="button" class="btn small ghost" data-act="lib-edit" data-id="${esc(L.id)}" style="align-self:flex-start">${L.owner === cfg.me ? 'Eigene Übung bearbeiten' : 'In der Bibliothek ansehen'}</button></div>
     ${draft.extra ? '<input type="hidden" name="who" value="me">' : swWhen(when)}
     ${!draft.extra && crew && (swap || when === 'plan') ? (lock ? swWho(who).replace('data-v="crew"', 'data-v="crew" disabled') + `<span class="small muted swlock">${ICON_LOCK14}${lock}</span>` : swWho(who)) : ''}
     <div class="grid3"><label>Sätze<input class="inp" id="sw-sets" name="sets" inputmode="numeric" value="${esc(sets)}"></label><label><span>${fromLab(L.type)}</span><input class="inp" id="sw-min" name="min" inputmode="numeric" value="${esc(min)}"></label><label>bis<input class="inp" id="sw-max" name="max" inputmode="numeric" value="${esc(max)}"></label></div>
     ${L.type === 'kg' ? warmSw(pkVal('warmup', '') === 'on', crew && when === 'plan' && who === 'crew') : ''}
-    ${L.type === 'kg' && gearsOf(L).length > 1 ? `<div class="persbox"><div class="eyebrow">Persönlich · wird nicht abgeglichen</div>${gearBar(g, 'kg', L)}</div>` : `<input type="hidden" id="f-gear" name="gear" value="${esc(g)}">`}`;
+    ${ggFields(L, g, gr0, { tk, crew, who: crew && who === 'crew' ? 'crew' : 'me', noWho: true })}`;
 }
+// 3.12: Supersatz = zwei Übungen direkt untereinander mit gleicher Kennung (ss). Passt das nicht mehr, sind es wieder einzelne Übungen.
+function ssTidy(list) { list.forEach((x, i) => { if (x.ss && (list.filter(y => y.ss === x.ss).length !== 2 || ((list[i + 1] || {}).ss !== x.ss && (list[i - 1] || {}).ss !== x.ss))) x.ss_ = 1; }); list.forEach(x => { if (x.ss_) { delete x.ss; delete x.ss_; } }); return list; }
+function ssDraft() { ssTidy(draft.items.map(it => it.ex)); }
+const ssv = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON_LINK = ssv('<path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5"/><path d="M7 21.5 3.5 18 7 14.5"/><path d="M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5"/>');
+const ICON_ABX = ssv('<path d="M7 20V4"/><path d="M3.5 7.5 7 4l3.5 3.5"/><path d="M17 4v16"/><path d="m13.5 16.5 3.5 3.5 3.5-3.5"/>');
+const ICON_CUT = ssv('<path d="M12 3v18" stroke-dasharray="3 3"/><path d="M8.5 12H2.5"/><path d="M5.5 9l-3 3 3 3"/><path d="M15.5 12h6"/><path d="m18.5 9 3 3-3 3"/>');
+const ICON_GO = ssv('<path d="m9 5 7 7-7 7"/>');
 // Fest im Plan: den Trainingstag im Plan ändern (wie Speichern im Plan-Tab)
-function planDayEdit(day, fn) {
-  const k = draft.plan === 'mine' ? 'mine' : 'crew', cur = planOf(cfg.me, k)[day]; if (!cur) return;
-  const w = clone(cur); fn(w.exercises);
+function planDayEdit(day, fn, k = draft.plan === 'mine' ? 'mine' : 'crew') {
+  const cur = planOf(cfg.me, k)[day]; if (!cur) return;
+  const w = clone(cur); fn(w.exercises); ssTidy(w.exercises);
   const changes = diffPlan(cur, w, false); if (!changes.length) return;
   if (k === 'mine') addEvent('plan_change', { plan: 'mine', day, title: w.title, short: w.short, exercises: clone(w.exercises), changes, v2: true }, `Mein Plan: ${w.short} geändert`, { private: true });
   else addEvent('plan_change', { day, title: w.title, short: w.short, exercises: clone(w.exercises), changes, v2: true }, `${w.short} geändert: ${changes.map(diffText).join('; ')}`);
 }
+// Übung für den Plan: Griff einheitlich (leer = Standard)
+const planX = x => { const y = clone(x), c = gripCanon(y, gripOf(y)); delete y.mg; if (c) y.grip = c; else delete y.grip; return y; };
 function submitAdd(form) {
   const f = new FormData(form);
   const err = m => { const e = $('#sw-err'); e.textContent = m; e.hidden = false; };
@@ -4830,14 +5214,15 @@ function submitAdd(form) {
   if (!L) return err('Bitte wähle eine Übung aus der Bibliothek oder erstelle eine neue.');
   const sets = int(f.get('sets')), min = int(f.get('min')), max = int(f.get('max'));
   if (!sets || sets > 10 || !min || !max || min > max) return err('Bitte prüfe Sätze und Spanne.');
-  if (draft.items.some(y => y.ex.id === L.id)) return err(`${L.name} ist schon im Training.`);
+  const gr = GRIPS[f.get('grip')] ? f.get('grip') : '';
+  if (draft.items.some(y => y.ex.id === L.id && gripOf(y.ex) === gr)) return err(gr ? `${L.name} ist mit ${gripLabel(gr)} schon im Training.` : `${L.name} ist schon im Training.`);
   const fest = f.get('when') === 'plan', mineOnly = f.get('who') === 'me' && draft.plan !== 'mine' && hasCrew();
   const g = L.type === 'kg' && GEAR_KEYS.includes(f.get('gear')) ? f.get('gear') : '';
-  const x = exFromLib(L, { sets, min, max, warmup: L.type === 'kg' && f.get('warmup') === 'on', ...(g ? { gear: g } : {}), ...(fest && mineOnly ? { personal: true } : {}) });
-  if (g && g !== gearOf({ ...x, gear: '' }) && !(st().gpref[cfg.me] || {})[L.id]) addEvent('gear_pref', { exId: L.id, g }, `${L.name}: ${gearLabel(g)}`);
-  const ni = newItem(x, draft.deload); ni.extra = !fest;
+  const x = exFromLib(L, { sets, min, max, warmup: L.type === 'kg' && f.get('warmup') === 'on', ...(g ? { gear: g } : {}), ...(gr ? { grip: gr } : {}), ...(fest && mineOnly ? { personal: true } : {}) });
+  if (g && g !== gearOf({ ...x, gear: '' }) && !gearPref(x)) addEvent('gear_pref', { exId: L.id, g, ...grKey(x) }, `${exName(x)}: ${gearLabel(g)}`);
+  const ni = newItem(x, draft.deload, true); ni.extra = !fest;
   draft.items.push(ni); saveDraft();
-  if (fest) planDayEdit(draft.day, ex => ex.push(x));
+  if (fest) planDayEdit(draft.day, ex => { if (!ex.some(y => y.id === x.id && gripOf(y) === gripOf(x))) ex.push(planX(x)); });
   PK = null; $('#modal').innerHTML = ''; render();
   setTimeout(() => { const c = document.querySelector(`[data-card="${draft.items.length - 1}"]`); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
   toast(fest ? `${L.name} ist jetzt fest im Plan.` : `${L.name} heute extra.`);
@@ -4846,7 +5231,7 @@ function submitAdd(form) {
 function doSwap(i, x, from, by, shared, mode) {
   if (TIMER) tmrStop();
   const it = draft.items[i];
-  const ni = newItem(x, draft.deload); ni.swappedFrom = from; ni.swapBy = by;
+  const ni = newItem(x, draft.deload, by === cfg.me); ni.swappedFrom = from; ni.swapBy = by;
   if (mode === 'carry') {
     const done = it.sets.map(z => convDSet(it.ex.type, x.type, z));
     ni.sets = done.concat(ni.sets.slice(done.length));
@@ -4866,9 +5251,9 @@ function submitSwap(form) {
   const from = it.swappedFrom || { id: it.ex.id, name: it.ex.name };
   if (L.id === it.ex.id || L.id === from.id) return err('Das ist dieselbe Übung.');
   const g = L.type === 'kg' && GEAR_KEYS.includes(f.get('gear')) ? f.get('gear') : '';
-  const fest = f.get('when') === 'plan', mineOnly = f.get('who') === 'me';
-  const x = exFromLib(L, { sets, min, max, warmup: L.type === 'kg' && f.get('warmup') === 'on', ...(g ? { gear: g } : {}), ...(fest && mineOnly && draft.plan !== 'mine' ? { personal: true } : {}) }), shared = !fest && !mineOnly && draft.plan !== 'mine' && crewMates().length > 0;
-  if (fest) planDayEdit(draft.day, ex => { const k = ex.findIndex(y => y.id === from.id || y.id === it.ex.id); if (k >= 0) ex.splice(k, 1, { ...x, replaces: ex[k].id }); });
+  const fest = f.get('when') === 'plan', mineOnly = f.get('who') === 'me', gr = GRIPS[f.get('grip')] ? f.get('grip') : '';
+  const x = exFromLib(L, { sets, min, max, warmup: L.type === 'kg' && f.get('warmup') === 'on', ...(g ? { gear: g } : {}), ...(gr ? { grip: gr } : {}), ...(fest && mineOnly && draft.plan !== 'mine' ? { personal: true } : {}) }), shared = !fest && !mineOnly && draft.plan !== 'mine' && crewMates().length > 0;
+  if (fest) planDayEdit(draft.day, ex => { const k0 = ex.findIndex(y => y.id === from.id && gripOf(y) === it.og), k = k0 >= 0 ? k0 : ex.findIndex(y => y.id === from.id || y.id === it.ex.id); if (k >= 0) ex.splice(k, 1, { ...planX(x), replaces: ex[k].id }); });
   if (hasEntries(it)) { swapAsk(i, x, from, shared); return; }
   PK = null; $('#modal').innerHTML = '';
   doSwap(i, x, from, cfg.me, shared);
@@ -4909,7 +5294,7 @@ const libGroups = withMatch => [...(withMatch ? ['Passend'] : []), 'Alle', 'Kond
 const inGroupL = (L, g) => g === 'Alle' || (g === 'Kondition' ? L.kond : !!BODY.groups[g] && L.p.some(k => BODY.groups[g].includes(k)));
 const searchNorm = v => String(v || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
 // 3.11.1: weitere Suchwörter, nur für die Suche (stehen nicht in „Suchbegriffe“)
-const LIB_ALT = { crunches: 'situps sit ups bauchpresse', liegestuetze: 'pushups push ups', 'knie-liegestuetze': 'pushups push ups', laufband: 'laufen joggen gehen treadmill', 'fahrrad-ergometer': 'radfahren', schulterdruecken: 'schulterpresse shoulder press', 'military-press': 'schulterpresse', brustpresse: 'chest press', beinpresse: 'leg press', beinstrecker: 'leg extension', beinbeuger: 'leg curl', seitheben: 'lateral raise', klimmzuege: 'pullups', 'klimmzuege-eng': 'chinups', kreuzheben: 'deadlifts', plank: 'unterarmstütz' };
+const LIB_ALT = { crunches: 'situps sit ups bauchpresse', liegestuetze: 'pushups push ups diamant eng', 'knie-liegestuetze': 'pushups push ups', laufband: 'laufen joggen gehen treadmill', 'fahrrad-ergometer': 'radfahren', schulterdruecken: 'schulterpresse shoulder press', 'military-press': 'schulterpresse', brustpresse: 'chest press', beinpresse: 'leg press', beinstrecker: 'leg extension', beinbeuger: 'leg curl', seitheben: 'lateral raise', klimmzuege: 'pullups chinups chin ups eng untergriff', bankdruecken: 'enges bankdrücken close grip bench press', latzug: 'breit eng', 'trizeps-seil': 'seil stange pushdown', maschinenrudern: 'rudern an der maschine', kreuzheben: 'deadlifts', plank: 'unterarmstütz' };
 const fold = v => v.replace(/[äöü]/g, c => ({ ä: 'a', ö: 'o', ü: 'u' }[c])).replace(/ß/g, 'ss');
 const libText = L => searchNorm(L.name) + ' ' + L.id.replace(/-/g, ' ') + ' ' + searchNorm(L.syn) + ' ' + (LIB_ALT[L.id] || '') + ' ' + fold(searchNorm(L.name));
 // höchstens ein Tippfehler (Buchstabe fehlt, zu viel, falsch oder zwei vertauscht), verglichen mit dem Wortanfang
@@ -4928,6 +5313,7 @@ function libSearch(q, group, x, o = {}) {
   const pool = (o.hidden ? libAll() : libVisible()).filter(L => !(o.exclude && o.exclude.has(L.id)) && (!o.type || L.type === o.type));
   let list = pool.filter(L => toks.every(t => libText(L).includes(t)));
   if (!list.length && toks.length) list = pool.filter(L => { const ws = libText(L).split(' '); return toks.every(t => libText(L).includes(t) || ws.some(w => near1(t, w) || near1(fold(t), w))); });
+  if (group === 'Passend' && x && o.ctx === 'ss') return antagList(list, x);   // 3.12: Gegenspieler für den Supersatz
   if (group === 'Passend' && x) {
     const P = new Set(musOf(x).p);
     return list.map(L => ({ L, sc: L.p.filter(k => P.has(k)).length })).filter(v => v.sc > 0 && v.L.id !== x.id).sort((a, b) => b.sc - a.sc || a.L.name.localeCompare(b.L.name, 'de')).map(v => v.L);
@@ -4940,7 +5326,7 @@ function libSearch(q, group, x, o = {}) {
 function libItem(L, tk, act, sel) {
   const m = { p: L.p, s: L.s };
   const own = L.owner === cfg.me;
-  return `<button type="button" role="option" class="sugitem ${sel ? 'sel' : ''} ${own ? 'own' : ''}" data-act="${act}" data-id="${esc(L.id)}" aria-selected="${!!sel}">${bodyFig(bestView(m), tk, m, { w: 22, nums: false })}<span class="sgt"><b>${own ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Eigene Übung"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>` : ''}${esc(L.name)}</b><span>${esc(m.p.map(k => BODY.names[k][0]).join(', ') || (L.type === 'ca' ? 'Ausdauer' : 'Noch keine Muskeln'))}</span></span><span class="tp">${sel ? 'Ändern' : TYPE_LABEL[L.type]}</span></button>`;
+  return `<button type="button" role="option" class="sugitem ${sel ? 'sel' : ''} ${own ? 'own' : ''}" data-act="${act}" data-id="${esc(L.id)}" aria-selected="${!!sel}">${bodyFig(bestView(m), tk, m, { w: 22, nums: false })}<span class="sgt"><b>${own ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Eigene Übung"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>` : ''}${esc(L.name)}</b><span>${esc(m.p.map(k => BODY.names[k][0]).join(', ') || (L.type === 'ca' ? 'Ausdauer' : 'Noch keine Muskeln'))}</span></span><span class="${!sel && PK && PK.day_ && PK.day_.some(y => y.id === L.id) ? 'ip' : 'tp'}">${sel ? 'Ändern' : PK && PK.day_ && PK.day_.some(y => y.id === L.id) ? 'Im Plan' : TYPE_LABEL[L.type]}</span></button>`;
 }
 const pickBlock = label => `<label>${label}<span class="swsearch">${ICON.search}<input class="inp" id="pk-q" value="${esc(PK.q || '')}" maxlength="60" autocomplete="off" placeholder="z. B. Beinpresse, Burpees"></span></label><div id="pk-sug" class="sug"></div>`;
 function renderPick() {
@@ -4950,10 +5336,10 @@ function renderPick() {
   const groups = PK.ca ? ['Kondition'] : libGroups(!!PK.x);   // 3.11.2: nach dem Krafttraining nur Cardio
   if (!groups.includes(PK.group)) PK.group = groups[0];
   const q = PK.q || '';
-  let hits = libSearch(q, PK.group, PK.x, PK), label = PK.group === 'Passend' ? `Gleiche Hauptmuskeln wie ${PK.x.name}` : PK.group === 'Alle' ? 'Alle Übungen' : PK.group === 'Kondition' ? 'Ganzkörper / Kondition' : PK.group;
+  let hits = libSearch(q, PK.group, PK.x, PK), label = PK.group === 'Passend' && PK.ctx === 'ss' ? `Gegenspieler zu ${PK.x.name || (libGet(PK.x.id) || {}).name}` : PK.group === 'Passend' ? `Gleiche Hauptmuskeln wie ${PK.x.name}` : PK.group === 'Alle' ? 'Alle Übungen' : PK.group === 'Kondition' ? 'Ganzkörper / Kondition' : PK.group;
   if (q.trim() && !hits.length && PK.group !== 'Alle') { hits = libSearch(q, 'Alle', PK.x, PK); label = 'Treffer in der Bibliothek'; }
   if (PK.ca) { hits = hits.filter(L => L.type === 'ca'); label = 'Cardio'; }
-  const chips = PK.ca ? '' : `<div class="chips scroll" role="group" aria-label="Nach Muskelgruppe filtern">${groups.map(g => `<button type="button" class="pchip ${g === PK.group ? 'tonep' : ''}" data-act="pk-g" data-v="${g}" aria-pressed="${g === PK.group}">${g}</button>`).join('')}</div>`;
+  const chips = PK.ca ? '' : `<div class="chips scroll" role="group" aria-label="Nach Muskelgruppe filtern">${groups.map(g => `<button type="button" class="pchip ${g === PK.group ? 'tonep' : ''}" data-act="pk-g" data-v="${g}" aria-pressed="${g === PK.group}">${g === 'Passend' && PK.ctx === 'ss' ? 'Gegenspieler' : g}</button>`).join('')}</div>`;
   box.innerHTML = chips + `<div class="eyebrow" style="margin:4px 2px 0">${esc(label)} · ${hits.length}</div>
     <div class="suglist" role="listbox" aria-label="${esc(label)}">${hits.slice(0, 40).map(L => libItem(L, tk, 'pk-pick')).join('')}
     ${PK.ctx === 'merge' || PK.ca ? '' : `<button type="button" class="sugitem new" data-act="pk-new"><span class="plus">+</span><span class="sgt"><b>${q.trim() ? `„${esc(q.trim())}“ als neue Übung erstellen` : 'Neue Übung erstellen'}</b><span>${hits.length ? 'Nicht dabei? Name, Art und Muskeln festlegen' : 'Nichts gefunden. Name, Art und Muskeln festlegen'}</span></span></button>`}</div>`;
@@ -4965,7 +5351,7 @@ const pkVal = (k, d) => (PK && PK.vals && PK.vals[k] != null ? PK.vals[k] : d);
 // Übung aus der Bibliothek für Plan oder Training: Sätze und Spanne aus dem eigenen Plan, sonst Standard der Bibliothek
 function exFromLib(L, extra = {}) {
   const def = PEOPLE.flatMap(p => [planOf(p, 'mine'), planOf(p)].flatMap(pl => PD(pl).flatMap(d => pl[d].exercises))).find(y => y.id === L.id);
-  return cleanEx({ id: L.id, name: L.name, type: L.type, sets: def ? def.sets : L.sets, min: def ? def.min : L.min, max: def ? def.max : L.max, step: isTimed(L.type) ? 0 : def ? def.step : 2.5, warmup: false, muscles: { p: L.p, s: L.s }, cue: L.cue, video: L.video, ...(L.tpl ? { tpl: L.tpl } : {}), ...extra });
+  return cleanEx({ id: L.id, name: L.name, type: L.type, sets: def ? def.sets : L.sets, min: def ? def.min : L.min, max: def ? def.max : L.max, step: isTimed(L.type) ? 0 : def ? def.step : 2.5, warmup: false, muscles: musFor(L, extra.grip), cue: L.cue, video: L.video, ...(L.tpl ? { tpl: L.tpl } : {}), ...extra });
 }
 // Übung ist irgendwo in Gebrauch (Verlauf, Pläne): dann nur ausblenden statt löschen und die Art bleibt fest
 const libUsed = id => PEOPLE.some(p => (st().hist[p][id] || []).length || [planOf(p, 'mine'), planOf(p)].some(pl => PD(pl).some(d => pl[d].exercises.some(x => x.id === id))));
@@ -5018,11 +5404,13 @@ async function libSuggest(id) {
 function libView(L, opts = {}) {
   const tk = opts.tk || 'y', timed = isTimed(L.type);
   LF = { id: L.id, tk, opts, view: true };
+  const gr0 = opts.grip || pickGrip(L), g0 = L.type === 'kg' ? myGear(libX(L, '', gr0)) : '';
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet full form tone-${tk}" role="dialog" aria-modal="true">
     ${sheetHead(L.owner ? 'Übung deiner Crew' : 'Bibliothek', esc(L.name))}
     <h2>${esc(L.name)}</h2>
-    <div class="ro"><span class="eyebrow">Art</span><div class="rotag"><span class="tag kgtag" style="margin:0">${TYPE_LABEL[L.type]}</span><span class="tag" style="margin:0">Standard ${L.sets} × ${L.min}–${L.max}${timed ? ' s' : ''}</span>${L.kond ? '<span class="tag" style="margin:0">Kondition</span>' : ''}</div></div>
-    <div class="musform"><span class="eyebrow">Muskeln</span>${musPreview({ p: L.p, s: L.s }, tk)}</div>
+    <div class="ro"><span class="eyebrow">Art</span><div class="rotag"><span class="tag kgtag" style="margin:0">${typeTag(L)}</span><span class="tag" style="margin:0">Standard ${L.sets} × ${L.min}–${L.max}${timed ? ' s' : ''}</span>${L.kond ? '<span class="tag" style="margin:0">Kondition</span>' : ''}</div></div>
+    ${ggFields(L, g0, gr0, { tk })}
+    <div class="musform"><span class="eyebrow">Muskeln</span><div id="pf-mus">${musPreview(musFor(L, gr0), tk)}</div></div>
     ${L.cue ? `<div class="ro"><span class="eyebrow">Ausführung</span><p style="margin:0">${esc(L.cue)}</p></div>` : ''}
     <div class="ro"><span class="eyebrow">Video</span><a class="vlink" href="${esc(videoUrl(L))}" target="_blank" rel="noopener">▶ ${L.video ? 'Video ansehen' : 'Shorts auf YouTube'}</a></div>
     <div class="sbar"><button class="btn primary" type="button" data-act="lib-tpl" data-id="${esc(L.id)}">${ICON.copy || ''}Als Vorlage nutzen</button></div>
@@ -5202,7 +5590,7 @@ function viewVerlauf() {
   const inPlan = new Set();
   const row = x => {
     inPlan.add(x.id);
-    const a = lastAny(me, x.id), b = lastAny(other, x.id);
+    const a = lastAny(me, x.id, `~${gripOf(x)}~`), b = lastAny(other, x.id, `~${gripOf(x)}~`);
     return `<a class="exrow" href="#uebung:${encodeURIComponent(x.id)}"><div class="n"><b>${esc(x.name)}</b><span class="small muted">${TYPE_LABEL[x.type]}${x.personal ? ' · nur ich' : ''}</span></div>
       <div class="vals"><span>${a ? metricLabel(a.type, a.sets) : '–'}</span><span class="r">${b ? metricLabel(b.type, b.sets) : '–'}</span></div><span class="chev">›</span></a>`;
   };
@@ -5317,7 +5705,7 @@ const zusLabel = h => { const ss = h.sets.filter(x => int(x.r) > 0); if (!ss.len
 let stDay = 'all', stSel = new Set();
 function crewProgress(p, ids) {
   // Je Übung der Fortschritt (an meinem Gerät der Person); Verlauf = Mittel der jeweils letzten Werte je Übung über die Zeit
-  const per = ids.map(x => progress(p, x.id, '4w', x.type, x.type === 'kg' ? myGear(x, p) : undefined)).filter(r => r && r.pct != null);
+  const per = ids.map(x => progress(p, x.id, '4w', x.type, [x.type === 'kg' ? myGear(x, p) : '', gripOf(x), ''].join('~'))).filter(r => r && r.pct != null);
   if (!per.length) return { pct: null, n: 0, pts: [] };
   const evs = per.flatMap((r, k) => r.pts.map(pt => ({ k, ...pt }))).sort((a, b) => a.t - b.t), last = {};
   // Ein Punkt je Trainingstag (alle Übungen dieses Tages zusammen), sonst entstehen Treppen
@@ -5375,12 +5763,12 @@ function hubData() {
   const G = {}; Object.keys(HUB_GR).forEach(g => { G[g] = { vol: 0, pSets: 0, ex: {}, pain: 0 }; });
   const roleOf = (m, g) => (m.p.some(k => HUB_OF[k] === g) ? 1 : m.s.some(k => HUB_OF[k] === g) ? 0.5 : 0);
   recent.forEach(w => w.data.entries.forEach(en => {
-    const m = musOf({ id: en.exId, name: en.name }), n = hubDone(en).length;
+    const m = musOf(musX(en)), n = hubDone(en).length, ek = en.exId + '~' + (en.gr || '');   // 3.12: je Griff eigene Zeile und eigene Muskeln
     if (!n) return;
     Object.keys(HUB_GR).forEach(g => {
       const r = roleOf(m, g); if (!r) return;
       const o = G[g]; o.vol += n * r; if (r === 1) o.pSets += n;
-      const e = o.ex[en.exId] = o.ex[en.exId] || { id: en.exId, name: en.name, type: en.type, role: r, n: 0, days: new Set() };
+      const e = o.ex[ek] = o.ex[ek] || { id: en.exId, gr: en.gr || '', name: enName(en), type: en.type, role: r, n: 0, days: new Set() };
       e.n += n; e.days.add(w.data.day);
       if (r === 1 && (en.rm || []).includes('schmerz')) o.pain++;
     });
@@ -5389,14 +5777,14 @@ function hubData() {
     o.week = Math.round(o.vol / winD * 7 * 2) / 2;
     o.plat = []; let enough = false;
     Object.values(o.ex).forEach(e => {
-      const hs = (S.hist[p][e.id] || []), last = hs[hs.length - 1], ns = normalSessions(p, e.id, e.type, last && last.type === 'kg' ? last.g || '' : '').filter(h => h.aim === aim);
+      const hs = (S.hist[p][e.id] || []).filter(h => (h.gr || '') === e.gr), last = hs[hs.length - 1], ns = normalSessions(p, e.id, e.type, hk(last)).filter(h => h.aim === aim);
       if (ns.length >= 2) enough = true;
       if (e.role === 1 && !isTimed(e.type) && isPlateau(ns, null, p)) o.plat.push(e);
     });
     // Grau: unter 2 Sätzen pro Woche, auch wenn ein Muskel nur nebenbei mitarbeitet
     o.st = o.week < 2 ? 'g' : !enough ? 'n' : (o.plat.length || o.pain) ? 'm' : o.week < hubMin() ? 'y' : 'c';
     // Sammelt Daten nach Zielwechsel: bis 7 Tage, 2 Trainings und 4 Sätze mit dem neuen Ziel
-    if (since && o.st !== 'g' && (Date.now() - since < 7 * 864e5 || recent.filter(w => w.data.entries.some(en => o.ex[en.exId])).length < 2 || o.vol < 4)) o.st = 'n';
+    if (since && o.st !== 'g' && (Date.now() - since < 7 * 864e5 || recent.filter(w => w.data.entries.some(en => o.ex[en.exId + '~' + (en.gr || '')])).length < 2 || o.vol < 4)) o.st = 'n';
   });
   S.__hub = { G, recent, base, akku: hubAkku(p, recent, base), since };
   trainerRate(S.__hub);
@@ -5423,7 +5811,7 @@ function trainerGuard() {
   const roles = x => { const m = musOf(x), o = {}; m.s.forEach(z => { if (HUB_OF[z]) o[HUB_OF[z]] = 0.5; }); m.p.forEach(z => { if (HUB_OF[z]) o[HUB_OF[z]] = 1; }); return Object.entries(o); };
   return {
     // je Übung nur ein Schritt: hat ein anderer Muskel sie schon gekürzt oder verschoben, zählt das hier mit
-    hit: (d, x) => hit[d + '|' + x.id], mark: (d, x, n, all) => { hit[d + '|' + x.id] = { n, all }; },
+    hit: (d, x) => hit[d + '|' + x.id + '|' + gripOf(x)], mark: (d, x, n, all) => { hit[d + '|' + x.id + '|' + gripOf(x)] = { n, all }; },
     cut: (g, x, n) => {   // so viele Sätze dürfen weg
       let k = n; roles(x).forEach(([q, r]) => { if (q === g) return; const t = T(q); if (t.has) k = Math.min(k, Math.floor((t.plan - (used[q] || 0) - hubGoal(q)) / r + 1e-9)); }); return Math.max(0, k);
     },
@@ -5442,18 +5830,18 @@ function trainerCut(g, T, GD) {
       const h = GD.hit(o.d, e.x); if (h) { over -= h.n; continue; }
       const free = P.D.filter(q => q !== o && !q.ex.some(y => y.r > 0) && load(q) + int(e.x.sets) <= cap && GD.move(g, e.x, q.d)).sort((a, b) => load(a) - load(b))[0]
         || P.D.filter(q => q !== o && load(q) + int(e.x.sets) <= cap && !q.ex.some(y => libTarget(st().lib || {}, y.x.id) === libTarget(st().lib || {}, e.x.id)) && GD.move(g, e.x, q.d)).sort((a, b) => load(a) - load(b))[0];
-      if (free) { GD.mark(o.d, e.x, int(e.x.sets), false); steps.push({ kind: 'move', k: P.k, d: o.d, to: free.d, id: e.x.id, name: e.x.name, sets: int(e.x.sets), txt: `${P.short(o.d)} → ${P.short(free.d)} · ${e.x.name}`, sub: `an einen anderen Tag · ${int(e.x.sets)} Sätze`, bul: `${e.x.name} von ${P.short(o.d)} zu ${P.short(free.d)}` }); over -= int(e.x.sets); continue; }
+      if (free) { GD.mark(o.d, e.x, int(e.x.sets), false); steps.push({ kind: 'move', k: P.k, d: o.d, to: free.d, id: e.x.id, gr: gripOf(e.x), name: exName(e.x), sets: int(e.x.sets), txt: `${P.short(o.d)} → ${P.short(free.d)} · ${exName(e.x)}`, sub: `an einen anderen Tag · ${int(e.x.sets)} Sätze`, bul: `${exName(e.x)} von ${P.short(o.d)} zu ${P.short(free.d)}` }); over -= int(e.x.sets); continue; }
       const cut = GD.cut(g, e.x, Math.floor(Math.min(over, int(e.x.sets) - 2))); if (cut <= 0) continue; GD.take(e.x, cut); GD.mark(o.d, e.x, cut, true);
-      steps.push({ kind: 'sets', k: P.k, d: o.d, id: e.x.id, name: e.x.name, from: int(e.x.sets), to: int(e.x.sets) - cut, txt: `${P.short(o.d)} · ${e.x.name}`, sub: `${int(e.x.sets)} → ${int(e.x.sets) - cut} Sätze`, bul: `${e.x.name} ${int(e.x.sets)} → ${int(e.x.sets) - cut}` }); over -= cut;
+      steps.push({ kind: 'sets', k: P.k, d: o.d, id: e.x.id, gr: gripOf(e.x), name: exName(e.x), from: int(e.x.sets), to: int(e.x.sets) - cut, txt: `${P.short(o.d)} · ${exName(e.x)}`, sub: `${int(e.x.sets)} → ${int(e.x.sets) - cut} Sätze`, bul: `${exName(e.x)} ${int(e.x.sets)} → ${int(e.x.sets) - cut}` }); over -= cut;
     }
   });
   let plan = T.plan - P.D.reduce((a, o) => a + o.ex.reduce((b, e) => { const h = e.r ? GD.hit(o.d, e.x) : null; return b + (h && h.all ? e.r * h.n : 0); }, 0), 0);
   if (plan > goal * 1.5) {
-    const all = P.D.flatMap(o => iso(o).map(e => ({ o, e }))).filter(({ o, e }) => !steps.some(x => x.id === e.x.id) && !GD.hit(o.d, e.x)).sort((a, b) => int(a.e.x.sets) - int(b.e.x.sets));
+    const all = P.D.flatMap(o => iso(o).map(e => ({ o, e }))).filter(({ o, e }) => !steps.some(x => x.id === e.x.id && x.gr === gripOf(e.x)) && !GD.hit(o.d, e.x)).sort((a, b) => int(a.e.x.sets) - int(b.e.x.sets));
     for (const { o, e } of all) {
       if (plan <= goal * 1.5) break;
-      if (plan - int(e.x.sets) >= goal && GD.cut(g, e.x, int(e.x.sets)) === int(e.x.sets)) { GD.take(e.x, int(e.x.sets)); GD.mark(o.d, e.x, int(e.x.sets), true); steps.push({ kind: 'remove', k: P.k, d: o.d, id: e.x.id, name: e.x.name, txt: `${P.short(o.d)} · ${e.x.name}`, sub: `entfernen · ${g} dann ${fmtSet(plan - int(e.x.sets))} pro Woche`, bul: `${e.x.name} raus` }); plan -= int(e.x.sets); }
-      else if (int(e.x.sets) > 2 && GD.cut(g, e.x, 1)) { GD.take(e.x, 1); GD.mark(o.d, e.x, 1, true); steps.push({ kind: 'sets', k: P.k, d: o.d, id: e.x.id, name: e.x.name, from: int(e.x.sets), to: int(e.x.sets) - 1, txt: `${P.short(o.d)} · ${e.x.name}`, sub: `${int(e.x.sets)} → ${int(e.x.sets) - 1} Sätze`, bul: `${e.x.name} ${int(e.x.sets)} → ${int(e.x.sets) - 1}` }); plan -= 1; }
+      if (plan - int(e.x.sets) >= goal && GD.cut(g, e.x, int(e.x.sets)) === int(e.x.sets)) { GD.take(e.x, int(e.x.sets)); GD.mark(o.d, e.x, int(e.x.sets), true); steps.push({ kind: 'remove', k: P.k, d: o.d, id: e.x.id, gr: gripOf(e.x), name: exName(e.x), txt: `${P.short(o.d)} · ${exName(e.x)}`, sub: `entfernen · ${g} dann ${fmtSet(plan - int(e.x.sets))} pro Woche`, bul: `${exName(e.x)} raus` }); plan -= int(e.x.sets); }
+      else if (int(e.x.sets) > 2 && GD.cut(g, e.x, 1)) { GD.take(e.x, 1); GD.mark(o.d, e.x, 1, true); steps.push({ kind: 'sets', k: P.k, d: o.d, id: e.x.id, gr: gripOf(e.x), name: exName(e.x), from: int(e.x.sets), to: int(e.x.sets) - 1, txt: `${P.short(o.d)} · ${exName(e.x)}`, sub: `${int(e.x.sets)} → ${int(e.x.sets) - 1} Sätze`, bul: `${exName(e.x)} ${int(e.x.sets)} → ${int(e.x.sets) - 1}` }); plan -= 1; }
     }
   }
   steps.forEach(x => { x.cut = true; });
@@ -5622,8 +6010,8 @@ function hubApplyPlan() {
   location.hash = '#plan'; render();
   toast(ok === 1 ? '1 Änderung eingetragen. Prüfen und speichern.' : `${ok} Änderungen eingetragen. Prüfen und speichern.`);
 }
-function hubSpark(p, id) {
-  const hs = (st().hist[p][id] || []).filter(h => !h.deload && new Date(h.ts) >= hubSince(56) && hubDone(h).length);
+function hubSpark(p, id, gr) {
+  const hs = (st().hist[p][id] || []).filter(h => !h.deload && (gr == null || (h.gr || '') === gr) && new Date(h.ts) >= hubSince(56) && hubDone(h).length);
   const v = hs.map(h => sessionStrength(h, null, p, undefined, true)).filter(x => x > 0);
   if (v.length < 2) return { svg: '<span></span>', pc: '–' };
   const W = 70, H = 26, mn = Math.min(...v), mx = Math.max(...v), Y = x => H - 3 - (x - mn) / ((mx - mn) || 1) * (H - 6);
@@ -5707,7 +6095,7 @@ function hubFill(g, miss) {
     const e = c.ex.filter(y => y.r === 1 && int(y.x.sets) + (add[c.d + y.i] || 0) < 10).sort((a, b) => (int(a.x.sets) + (add[c.d + a.i] || 0)) - (int(b.x.sets) + (add[c.d + b.i] || 0)))[0];
     add[c.d + e.i] = (add[c.d + e.i] || 0) + 1; c.load += 1; miss--;
   }
-  P.D.forEach(o => o.ex.forEach(e => { const n = add[o.d + e.i]; if (n) steps.push({ kind: 'sets', k: P.k, d: o.d, id: e.x.id, name: e.x.name, from: int(e.x.sets), to: int(e.x.sets) + n, txt: `${P.short(o.d)} · ${e.x.name}`, sub: `${int(e.x.sets)} → ${int(e.x.sets) + n} Sätze` }); }));
+  P.D.forEach(o => o.ex.forEach(e => { const n = add[o.d + e.i]; if (n) steps.push({ kind: 'sets', k: P.k, d: o.d, id: e.x.id, gr: gripOf(e.x), name: exName(e.x), from: int(e.x.sets), to: int(e.x.sets) + n, txt: `${P.short(o.d)} · ${exName(e.x)}`, sub: `${int(e.x.sets)} → ${int(e.x.sets) + n} Sätze` }); }));
   // Übung aus dem Plan zusätzlich an einen Tag, an dem sie noch fehlt (verteilt die Sätze über die Woche)
   if (miss > 0) {
     const lt = id => libTarget(st().lib || {}, id), have = P.D.flatMap(o => o.ex.filter(e => e.r === 1).map(e => e.x));
@@ -5736,24 +6124,24 @@ function hubFill(g, miss) {
   return steps;
 }
 // Tausch im selben Muster: erst anderes Gerät derselben Bewegung, dann andere Übung im Muster (bei Schmerzen bevorzugt Maschine/Kabel)
-function hubSwapStep(g, exId, soft) {
+function hubSwapStep(g, exId, soft, gr) {
   const P = hubPlan(g), lib = st().lib || {}, tid = libTarget(lib, exId);
   for (const o of P.D) {
-    const e = o.ex.find(y => libTarget(lib, y.x.id) === tid); if (!e) continue;
+    const e = o.ex.find(y => libTarget(lib, y.x.id) === tid && (gr == null || gripOf(y.x) === gr)); if (!e) continue;
     const cur = myGear(e.x) || gearOf(e.x), gs = (LIB_GEARS[tid] || []).filter(z => z !== cur), gentle = ['st', 'pm', 'ca'];
     const gName = z => (GEAR.find(q => q[0] === z) || [0, z])[1];
     const gPick = soft ? gs.find(z => gentle.includes(z)) : gs[0];
-    if (gPick && e.x.type === 'kg') return { kind: 'gear', k: P.k, d: o.d, id: e.x.id, gear: gPick, txt: `${P.short(o.d)} · ${e.x.name}`, sub: `${gName(cur) || 'Gerät'} → ${gName(gPick)}` };
+    if (gPick && e.x.type === 'kg') return { kind: 'gear', k: P.k, d: o.d, id: e.x.id, gr: gripOf(e.x), gear: gPick, txt: `${P.short(o.d)} · ${exName(e.x)}`, sub: `${gName(cur) || 'Gerät'} → ${gName(gPick)}` };
     const pt = patOf(tid); if (!pt) return null;
     const alts = Object.values(lib).filter(L => !L.del && !L.into && !L.hidden && L.id !== tid && (patOf(L.id) || {}).m === pt.m && !o.ex.some(y => libTarget(lib, y.x.id) === L.id) && (!L.owner || L.owner === cfg.me));
     const alt = (soft ? alts.find(L => gentle.includes(GEAR_DEFAULT[L.id])) : null) || alts[0];
-    return alt ? { kind: 'replace', k: P.k, d: o.d, id: e.x.id, sel: alt.id, name: alt.name, txt: `${P.short(o.d)} · ${e.x.name}`, sub: `→ ${alt.name}` } : null;
+    return alt ? { kind: 'replace', k: P.k, d: o.d, id: e.x.id, gr: gripOf(e.x), sel: alt.id, name: alt.name, txt: `${P.short(o.d)} · ${exName(e.x)}`, sub: `→ ${alt.name}` } : null;
   }
   return null;
 }
 // Selten bis „1“ bewertet: in den letzten 3 normalen Trainings der Übung weniger als ein Drittel der Sätze bei 1 oder Limit
-function hubLowEffort(exId, type) {
-  const p = cfg.me, ns = normalSessions(p, exId, type, '').slice(-3); let n = 0, hard = 0;
+function hubLowEffort(exId, type, gr) {
+  const p = cfg.me, ns = normalSessions(p, exId, type, gr ? `~${gr}~` : '').slice(-3); let n = 0, hard = 0;
   ns.forEach(h => h.sets.forEach((s, j) => { if (int(s.r) > 0) { const f = setFeel(h, j); if (f) { n++; if (f === 'passt' || f === 'limit') hard++; } } }));
   return n >= 4 && hard / n < 1 / 3;
 }
@@ -5766,7 +6154,7 @@ const hubDoneKey = () => 'hb.hubdone.' + cfg.me;
 const hubDoneAll = () => { try { return JSON.parse(localStorage.getItem(hubDoneKey())) || {}; } catch (e) { return {}; } };
 const hubDoneSave = o => { try { localStorage.setItem(hubDoneKey(), JSON.stringify(o)); } catch (e) {} };
 function hubSince3(g, ts) {
-  return st().workouts.filter(w => w.person === cfg.me && new Date(w.ts) > new Date(ts) && w.data.entries.some(en => hubDone(en).length && musOf({ id: en.exId, name: en.name }).p.some(k => HUB_OF[k] === g))).length;
+  return st().workouts.filter(w => w.person === cfg.me && new Date(w.ts) > new Date(ts) && w.data.entries.some(en => hubDone(en).length && musOf(musX(en)).p.some(k => HUB_OF[k] === g))).length;
 }
 function hubFrozen(g) {
   const all = hubDoneAll(), o = all[g]; if (!o) return null;
@@ -5787,7 +6175,8 @@ function hubLockSwap(sp) {
   const all = hubDoneAll(), L = all._ex = all._ex || {}, tid = libTarget(st().lib || {}, sp.id);
   L[tid] = { ts: sp.tsFrom || new Date().toISOString(), step: { ...sp, done: true, hub: undefined }, nid: sp.kind === 'replace' ? sp.sel : tid };
   hubDoneSave(all);
-  if (sp.kind === 'gear' && myGear({ id: tid, type: 'kg' }) !== sp.gear) addEvent('gear_pref', { exId: tid, g: sp.gear }, `${sp.txt.split(' · ').pop()}: ${gearLabel(sp.gear)}`);
+  const gx = { id: tid, type: 'kg', gear: sp.gear, ...(sp.gr ? { grip: sp.gr } : {}) };
+  if (sp.kind === 'gear' && myGear(gx) !== sp.gear) addEvent('gear_pref', { exId: tid, g: sp.gear, ...grKey(gx) }, `${sp.txt.split(' · ').pop()}: ${gearLabel(sp.gear)}`);
 }
 function hubSwapLocked(exId) {
   const all = hubDoneAll(), L = (all._ex || {})[libTarget(st().lib || {}, exId)]; if (!L) return null;
@@ -5798,16 +6187,17 @@ function hubSwapLocked(exId) {
 // Einen Schritt direkt in den Plan schreiben (für „Alle übernehmen“), wie das Formular es täte
 function hubApplyStep(sp) {
   const w = builder.work[sp.d]; if (!w) return false;
-  const i = sp.id ? w.exercises.findIndex(x => x.id === sp.id) : -1, me = sp.k === 'crew';
+  const i = sp.id ? exIx(w.exercises, sp.id, sp.gr) : -1, me = sp.k === 'crew';
   const fromLib = (L, old) => ({ id: L.id, name: L.name, type: L.type, sets: old ? old.sets : sp.sets, min: L.min, max: L.max, step: isTimed(L.type) ? 0 : old && old.step > 0 ? old.step : 2.5, cue: L.cue, video: L.video, image: '', warmup: false, gear: L.type === 'kg' ? GEAR_DEFAULT[L.id] || '' : '', personal: me, muscles: { p: L.p.slice(), s: L.s.slice() } });
   if (sp.kind === 'add') { const L = libGet(sp.sel); if (!L || w.exercises.some(x => x.id === L.id)) return false; w.exercises.push(fromLib(L)); return true; }
   if (i < 0) return false;
   const x = w.exercises[i];
-  if (sp.kind === 'sets') { x.sets = sp.to; if (me) x.personal = true; return true; }
+  if (sp.kind === 'sets') { x.sets = sp.to; w.exercises.forEach(y => { if (x.ss && y.ss === x.ss) y.sets = sp.to; });   // Supersatz: Runden gelten für beide
+    if (me) x.personal = true; return true; }
   if (sp.kind === 'remove') { w.exercises.splice(i, 1); return true; }
-  if (sp.kind === 'move') { const w2 = builder.work[sp.to]; if (!w2 || w2.exercises.some(y => y.id === x.id)) return false; w.exercises.splice(i, 1); w2.exercises.push({ ...x, ...(me ? { personal: true } : {}) }); return true; }
+  if (sp.kind === 'move') { const w2 = builder.work[sp.to]; if (!w2 || w2.exercises.some(y => y.id === x.id && gripOf(y) === gripOf(x))) return false; w.exercises.splice(i, 1); delete x.ss; w2.exercises.push({ ...x, ...(me ? { personal: true } : {}) }); return true; }
   if (sp.kind === 'gear') { x.gear = sp.gear; if (me) x.personal = true; return true; }
-  if (sp.kind === 'replace') { const L = libGet(sp.sel); if (!L) return false; w.exercises.splice(i, 1, { ...fromLib(L, x), replaces: x.id }); return true; }
+  if (sp.kind === 'replace') { const L = libGet(sp.sel); if (!L) return false; w.exercises.splice(i, 1, { ...fromLib(L, x), replaces: x.id, ...(x.ss && L.type !== 'ca' ? { ss: x.ss } : {}) }); return true; }
   return false;
 }
 function hubApplyAll(g) {
@@ -5832,7 +6222,7 @@ function hubGo(sp) {
     ensureBuilder();
     if (!builder.work[sp.d]) return;
     builder.day = sp.d; render();
-    const w = builder.work[sp.d], i = sp.id ? w.exercises.findIndex(x => x.id === sp.id) : -1;
+    const w = builder.work[sp.d], i = sp.id ? exIx(w.exercises, sp.id, sp.gr) : -1;
     const mode = sp.kind === 'add' ? 'add' : sp.kind === 'replace' ? 'replace' : 'edit';
     if (mode !== 'add' && i < 0) return;
     const vals = { ...(sp.k === 'crew' ? { who: 'me' } : {}) };
@@ -5840,7 +6230,7 @@ function hubGo(sp) {
     if (sp.kind === 'gear') vals.gear = sp.gear;
     if (sp.kind === 'add') { const L = libGet(sp.sel); vals.sets = sp.sets; if (L) { vals.min = L.min; vals.max = L.max; vals.gear = GEAR_DEFAULT[L.id] || ''; } }
     if (sp.kind === 'replace') { const L = libGet(sp.sel), old = w.exercises[i]; vals.sets = old.sets; if (L) { vals.min = L.min; vals.max = L.max; vals.gear = GEAR_DEFAULT[L.id] || ''; } }
-    PK = { ctx: 'plan', mode, i: mode === 'add' ? undefined : i, x: mode === 'replace' ? w.exercises[i] : null, day: sp.d, sel: mode === 'edit' ? w.exercises[i].id : sp.sel, q: '', group: 'Alle', exclude: new Set(w.exercises.map(y => y.id)), vals, hub: sp.hub };
+    PK = { ctx: 'plan', mode, i: mode === 'add' ? undefined : i, x: mode === 'replace' ? w.exercises[i] : null, day: sp.d, sel: mode === 'edit' ? w.exercises[i].id : sp.sel, q: '', group: 'Alle', exclude: fullIds(w.exercises), day_: w.exercises.filter((y, n) => mode === 'add' || n !== i), vals, hub: sp.hub };
     exerciseForm(mode, mode === 'add' ? undefined : i, true);
   };
   if (location.hash !== '#plan') { window.addEventListener('hashchange', go, { once: true }); location.hash = '#plan'; } else go();
@@ -5855,7 +6245,7 @@ function hubMus(g) {
   const view = BODY.front.some(([k]) => HUB_OF[k] === g) ? 'front' : 'back';
   const exs = Object.values(o.ex).sort((a, b) => b.role - a.role || b.n - a.n);
   const daysTxt = e => [...e.days].map(d => esc(dl(d, p))).join(', ');
-  const rows = exs.map(e => { const sp = hubSpark(p, e.id); return `<div class="ex"><span>${esc(e.name)}<small>${e.role === 1 ? 'Hauptmuskel' : 'Hilfsmuskel, zählt halb'} · ${e.n} ${e.n === 1 ? 'Satz' : 'Sätze'} an ${daysTxt(e)}</small></span><span style="color:${col}">${sp.svg}</span><span class="pc" style="color:${col}">${sp.pc}</span></div>`; }).join('');
+  const rows = exs.map(e => { const sp = hubSpark(p, e.id, e.gr); return `<div class="ex"><span>${esc(e.name)}<small>${e.role === 1 ? 'Hauptmuskel' : 'Hilfsmuskel, zählt halb'} · ${e.n} ${e.n === 1 ? 'Satz' : 'Sätze'} an ${daysTxt(e)}</small></span><span style="color:${col}">${sp.svg}</span><span class="pc" style="color:${col}">${sp.pc}</span></div>`; }).join('');
   let why = '', tip = '', btn = '', steps = [];
   const plan = '<button class="btn small" data-act="hub-plan">Im Plan anpassen</button>';
   const fillTxt = st_ => { const ks = new Set(st_.map(x => x.kind === 'add' && x.again ? 'again' : x.kind));
@@ -5874,14 +6264,14 @@ function hubMus(g) {
   } else if (s === 'm') {
     why = o.pain ? `Du hast ${o.pain === 1 ? 'einmal' : o.pain + '-mal'} „Schmerzen“ angegeben, als du einen Satz gestrichen hast.` : `${o.plat.map(e => esc(e.name)).join(' und ')} seit 3 Trainings ohne Fortschritt.`;
     if (o.pain) {
-      const pe = exs.find(e => e.role === 1 && st().workouts.some(w => w.person === p && new Date(w.ts) >= hubSince(14) && w.data.entries.some(en => en.exId === e.id && (en.rm || []).includes('schmerz')))) || exs[0];
-      const lk = pe && hubSwapLocked(pe.id), sp = lk ? lk.step : pe && hubSwapStep(g, pe.id, true); if (sp) steps = [sp];
+      const pe = exs.find(e => e.role === 1 && st().workouts.some(w => w.person === p && new Date(w.ts) >= hubSince(14) && w.data.entries.some(en => en.exId === e.id && (en.gr || '') === e.gr && (en.rm || []).includes('schmerz')))) || exs[0];
+      const lk = pe && hubSwapLocked(pe.id), sp = lk ? lk.step : pe && hubSwapStep(g, pe.id, true, pe.gr); if (sp) steps = [sp];
       tip = `Nimm bei ${pe ? esc(pe.name) : 'der Übung'} nächstes Mal eine Stufe weniger${sp ? ' oder tausch auf eine schonendere Variante' : ''}. Halten die Schmerzen an, lass das bitte ärztlich abklären.`;
     } else {
       const e = o.plat[0], lk = e && hubSwapLocked(e.id);
       if (lk) { steps = [lk.step]; tip = `Getauscht am ${new Date(lk.ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} Nächster Vorschlag nach ${HUB_WAIT} Trainings damit (noch ${HUB_WAIT - lk.n}).`; }
-      else if (e && hubLowEffort(e.id, e.type)) tip = `Geh bei ${esc(e.name)} in den letzten Sätzen bis „1“, dann steigert der Trainer wieder.`;
-      else { const sp = e && hubSwapStep(g, e.id, false); if (sp) { steps = [sp]; tip = 'Tausch die Übung gegen eine Variante derselben Bewegung. Der Muskel bekommt den gleichen Reiz, nur neu:'; }
+      else if (e && hubLowEffort(e.id, e.type, e.gr)) tip = `Geh bei ${esc(e.name)} in den letzten Sätzen bis „1“, dann steigert der Trainer wieder.`;
+      else { const sp = e && hubSwapStep(g, e.id, false, e.gr); if (sp) { steps = [sp]; tip = 'Tausch die Übung gegen eine Variante derselben Bewegung. Der Muskel bekommt den gleichen Reiz, nur neu:'; }
         else { tip = 'Erst mehr aus dem Limit holen (Ziel: Bewertung „1“), sonst die Übung wechseln, damit der Muskel einen neuen Reiz bekommt.'; btn = plan; } }
     }
   } else if (s === 'y') {
@@ -6127,7 +6517,7 @@ function crewTable(cols, rows) {
   return `<div class="ctab" style="--cols:${cols.length}"><div class="cth"><span></span>${cols.map(c => `<span>${c}</span>`).join('')}</div>${rows.map(r => r.na ? `<div class="ctr na"><span class="who">${avatar(r.p, 28)}<span class="whon"><b style="color:${nameColor(r.p)}">${esc(pName(r.p))}</b><small>${esc(r.na)}</small></span></span></div>` : `<div class="ctr"><span class="who">${avatar(r.p, 28)}<b style="color:${r.p === cfg.me ? 'var(--fg)' : nameColor(r.p)}">${esc(pName(r.p))}</b></span>${r.v.map(v => `<span class="${v === '–' ? 'muted' : ''}">${v}</span>`).join('')}</div>`).join('')}</div>`;
 }
 // Vergleich auf der Übungsseite: Crew und gewählte Freunde (mit Freigabe), höchstens 6 Personen, gemerkt
-let vlSel = new Set(), vlGear = {};
+let vlSel = new Set(), vlGear = {}, vlGrip = {};   // 3.12: dazu der Griff
 const VL_MAX = 6;
 // Auswahl gemerkt (vl.cmp: andere Personen); Standard ist die Crew. Du bist immer dabei.
 function vlCands() { const c = hasCrew() ? crewMates() : PEOPLE.filter(p => p !== cfg.me).slice(0, 1); return [...c, ...friendsList().filter(p => !c.includes(p))]; }
@@ -6137,8 +6527,61 @@ function vlPeople() {
   return [cfg.me, ...others.slice(0, VL_MAX - 1)];
 }
 let vlLastG = '';
+// Gerät und Griff, die der Verlauf gerade zeigt
+function vlSelOf(id) {
+  const s = st(), me = cfg.me, L = libGet(id), info = s.exInfo[id], own = [planOf(me, 'mine'), planOf(me)], find = ps => ps.flatMap(pl => PD(pl).map(d => pl[d].exercises.find(x => x.id === id && (!vlGrip[id] || gripOf(x) === vlGrip[id])) || pl[d].exercises.find(x => x.id === id))).find(Boolean);
+  const ownDef = find(own), def = ownDef || find(vlPeople().map(p => planOf(p)));
+  const type0 = (def && def.type) || (L && L.type) || (info && info.type) || 'kg', name = (L && L.name) || (def && def.name) || (info && info.name) || '', kg = type0 === 'kg';
+  const hs = s.hist[me][id] || [], most = k => { const c = {}; hs.forEach(h => { if (h[k]) c[h[k]] = (c[h[k]] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; };
+  const X = { ...(def || (L ? libX(L) : { id, type: type0 })), type: type0 };
+  const used = kg ? [...new Set(vlPeople().flatMap(p => (s.hist[p][id] || []).filter(h => h.type === 'kg' && !h.deload && h.g).map(h => h.g)))] : [];
+  const myG = kg ? myGear(vlGrip[id] ? { ...X, grip: vlGrip[id], mg: '' } : X) : '', glist = kg ? [...new Set([myG, ...used].filter(Boolean))].sort((a, b) => GEAR_KEYS.indexOf(a) - GEAR_KEYS.indexOf(b)) : [];
+  const g = kg ? (glist.includes(vlGear[id]) ? vlGear[id] : myG || glist[0] || '') : '';
+  const grips = gripsOf(X, g), gr = grips.length ? gripFix(X, vlGrip[id] || (ownDef ? gripOf(ownDef) : most('gr')) || gripOf(X), g) : '';
+  return { L, def, type0, name, g, gr, glist, grips, one: kg && L && gearsOf(L).length === 1, tk: DAY_TONE[exerciseDay(id)] || 'y' };
+}
+const ssMark = (o, day) => (o && o.ss && libGet(o.ss.w) ? `<span class="ssm" style="--ssc:${TONE_HEX[DAY_TONE[day]] || '#fff'}">${ICON_LINK}Supersatz mit ${esc(libGet(o.ss.w).name)}</span>` : '');
+/* 3.12: „Griff korrigieren“: gewählte Trainings einem anderen Griff zuordnen. Die Einträge selbst bleiben, es kommt nur ein Ereignis dazu (grip_fix). */
+let GK = null;
+function gkOpen(id) {
+  const V = vlSelOf(id), list = (st().hist[cfg.me][id] || []).filter(h => h.gr === V.gr && (!V.g || h.g === V.g)).slice().reverse();
+  const inP = k => PD(planOf(cfg.me, k)).some(d => planOf(cfg.me, k)[d].exercises.some(x => x.id === id && gripOf(x) === V.gr)), crew = hasCrew() && inP('crew');
+  GK = { id, V, from: V.gr, opts: V.grips.filter(k => k !== V.gr), to: V.grips.find(k => k !== V.gr), list, sel: new Set(list.map(h => h.wid)), plan: false, who: 'me', crew, kinds: ['crew', 'mine'].filter(inP) };
+  gkDraw();
+}
+function gkDraw() {
+  const o = GK, old = $('#gk-list'), top = old ? old.scrollTop : 0, n = o.sel.size, N = o.list.length, V = o.V;
+  const bx = k => `<span class="bx${k ? ' y' : ''}">${k === 2 ? '<i></i>' : k ? ICON.check : ''}</span>`, st3 = (a, b) => (a === b && b ? 1 : a ? 2 : 0);
+  const ms = []; o.list.forEach(h => { const m = h.ts.slice(0, 7); (ms.find(z => z[0] === m) || (ms.push([m, []]), ms[ms.length - 1]))[1].push(h); });
+  const mName = m => { const d = new Date(m + '-15T12:00'); return d.toLocaleDateString('de-DE', { month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
+  $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet gksheet tone-${V.tk}" role="dialog" aria-modal="true" aria-label="Griff korrigieren"><div class="rowbetween"><span class="eyebrow">${esc(V.name)} · ${gripLabel(o.from)}</span><button type="button" class="iconbtn" data-act="mclose" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div><h2>Griff korrigieren</h2>
+    <div class="trdd"><b>Richtig war</b>${ddBtn(GRIPS[o.to], 'id="gk-dd" data-act="gk-dd"')}</div>
+    ${o.kinds.length ? `<label class="ddsw gkp"><span>In Plan übernehmen</span><span class="tgl tone"><input type="checkbox" role="switch" data-chg="gk-plan" ${o.plan ? 'checked' : ''}><i aria-hidden="true"></i></span></label>${o.plan && o.crew ? swWho2(o.who).replace(/ddl-who/g, 'gk-who') : ''}` : ''}
+    <button type="button" class="gkrow" data-act="gk-all" aria-pressed="${n === N}">${bx(st3(n, N))}<b>Alle Einheiten</b><span class="small muted">${n} von ${N}</span></button>
+    <div class="gklist" id="gk-list">${ms.map(([m, hs]) => { const c = hs.filter(h => o.sel.has(h.wid)).length; return `<div class="gkm glass"><button type="button" class="gkrow" data-act="gk-m" data-m="${m}" aria-pressed="${c === hs.length}">${bx(st3(c, hs.length))}<b>${mName(m)}</b><span class="small muted">${hs.length} ${hs.length === 1 ? 'Einheit' : 'Einheiten'}</span></button>${hs.map(h => `<button type="button" class="gkrow" data-act="gk-w" data-w="${esc(h.wid)}" aria-pressed="${o.sel.has(h.wid)}">${bx(o.sel.has(h.wid) ? 1 : 0)}<b>${new Date(h.ts).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}</b><span class="small muted">${fmtSets(h.type, h.sets)}</span></button>`).join('')}</div>`; }).join('')}</div>
+    <button type="button" class="btn primary" data-act="gk-save" ${n ? '' : 'disabled'}>${!n ? 'Keine Einheit gewählt' : n === N && N > 1 ? `Alle ${N} Einheiten übernehmen` : `${n} ${n === 1 ? 'Einheit' : 'Einheiten'} übernehmen`}</button></div></div>`;
+  const l = $('#gk-list'); if (l) l.scrollTop = top;
+}
+function gkMove(o, from, to, wids) {
+  addEvent('grip_fix', { exId: o.id, from, to, wids }, `${o.V.name}: ${wids.length} ${wids.length === 1 ? 'Einheit' : 'Einheiten'} ${gripLabel(from)} → ${gripLabel(to)}`);
+  if (o.plan) o.kinds.forEach(k => PD(planOf(cfg.me, k)).forEach(d => planGrip(k, d, o.id, from, to, k === 'crew' && o.crew ? o.who : 'crew')));
+  vlGrip[o.id] = to; if (o.V.g) vlGear[o.id] = o.V.g; render();
+}
+function gkSave() {
+  const o = GK, wids = [...o.sel]; if (!wids.length) return;
+  GK = null; $('#modal').innerHTML = ''; gkMove(o, o.from, o.to, wids);
+  undoToast(`${wids.length} ${wids.length === 1 ? 'Einheit' : 'Einheiten'} ${/griff$/.test(gripLabel(o.to)) ? 'zum ' + gripLabel(o.to) : `zu „${gripLabel(o.to)}“`}`, () => gkMove(o, o.to, o.from, wids));
+}
+let undoT = 0;
+function undoToast(text, fn) {
+  const z = $('#undo'); if (z) z.remove(); clearTimeout(undoT);
+  const el = document.createElement('div'); el.id = 'undo'; el.setAttribute('role', 'status'); el.innerHTML = `<span>${esc(text)}</span><button type="button">Rückgängig</button>`;
+  el.querySelector('button').addEventListener('click', e => { e.stopPropagation(); el.remove(); fn(); });
+  document.body.append(el); undoT = setTimeout(() => el.remove(), 7000);
+}
 const vlAimSel = {};
 function viewExercise(id) {
+  { const to = libTarget(st().lib, id); if (to !== id && libGet(to)) { const mg = moveGrip(st().lib, id); if (mg) vlGrip[to] = mg; id = to; if (/^#uebung:/.test(location.hash)) history.replaceState(history.state, '', '#uebung:' + encodeURIComponent(to)); } }   // 3.12: alte Kennung → Übung mit Griff
   // 3.10: Ziel-Chips, sobald es Einheiten mit mehr als einem Ziel gibt (VL-14 bis VL-16). Vorauswahl = aktuelles Ziel.
   const ac = {}; (st().hist[cfg.me][id] || []).forEach(h => { if (!h.deload) ac[h.aim] = (ac[h.aim] || 0) + 1; });
   const aims = Object.keys(ac).sort((a, b) => (a === aimOf() ? -1 : b === aimOf() ? 1 : AIM_KEYS.indexOf(a) - AIM_KEYS.indexOf(b)));
@@ -6153,25 +6596,21 @@ function viewExercise0(id, aimChips) {
   const L = libGet(id), info = s.exInfo[id];
   if (!info && !L) return '<div class="empty">Diese Übung gibt es nicht.</div>';
   const day = exerciseDay(id);
-  const def = [planOf(me, 'mine'), planOf(me), ...ppl.map(p => planOf(p))].flatMap(pl => PD(pl).map(d => pl[d].exercises.find(x => x.id === id))).find(Boolean);
-  const type0 = (def && def.type) || (L && L.type) || info.type, name = (L && L.name) || (def && def.name) || info.name;
+  const V = vlSelOf(id), { def, type0, name, gr } = V;
   // 3.11: Gewicht × Zeit hat einen eigenen Verlauf (Ziel Ausdauer)
   const ktH = type0 === 'kg' && (s.hist[me][id] || []).some(h => h.type === 'kt'), type = ktH && (VLAIM ? VLAIM === 'aus' : aimOf() === 'aus') ? 'kt' : type0;
   const cue = L ? L.cue : def && def.cue, video = (L && L.video) || (def && def.video);
   // Gerät: Auswahl je Übung, Standard ist mein Gerät, sonst das mit den meisten Einheiten
   const kg = type === 'kg';
-  const gcount = {}; if (kg) ppl.forEach(p => (s.hist[p][id] || []).forEach(h => { if (h.type === 'kg' && !h.deload) gcount[h.g || ''] = (gcount[h.g || ''] || 0) + (p === me ? 1 : 0.0001); }));
-  const myG = kg ? myGear(def || { id, type }) : '';
-  const glist = kg ? [...new Set([myG, ...Object.keys(gcount)].filter(Boolean))].sort((a, b) => GEAR_KEYS.indexOf(a) - GEAR_KEYS.indexOf(b)) : [];
-  const g = kg ? (glist.includes(vlGear[id]) ? vlGear[id] : myG || glist[0] || '') : '';
-  vlLastG = g;
-  const sessionsOf = p => normalSessions(p, id, type, g || undefined);
+  const g = kg ? V.g : '', key = [g, gr, ''].join('~');
+  vlLastG = key;
+  const sessionsOf = p => normalSessions(p, id, type, key);
   const absVal = h => type === 'tr' ? score('tr', h.sets) % 1000 : type === 'time' || type === 'kt' || type === 'ca' ? Math.max(...h.sets.map(x => int(x.r))) : kg ? r2(toU(workW(h.sets), unitAll())) : Math.max(...h.sets.map(x => int(x.r)));
   const absLabel = type === 'tr' ? 'Wiederholungen, bester Satz' : type === 'time' || type === 'kt' ? 'Längster Satz (Sek.)' : type === 'ca' ? 'Dauer (Min.)' : kg ? `Schwerster Satz (${unitAll()})` : 'Wiederholungen, bester Satz';
   const plx = kg && plateGear(g) ? { ...(def || { id, type }), gear: g } : null, plKg = plx ? baseW(plx) : 0;
-  const plChip = !plx ? '' : usesEmpty(plx) && !plKg ? `<span class="bchip"><span class="bc">${ICON.gMa}</span><span class="t">Nur Scheiben gezählt</span></span>` : `<span class="bchip"><span class="bc">${ICON[GEAR_ICON[g]]}</span><span class="t"><b>${fmtU(plKg)}</b> ${usesEmpty(plx) ? 'Leergewicht' : 'Stange'} bereits eingerechnet</span></span>`;
+  const plChip = !plx ? '' : usesEmpty(plx) && !plKg ? `<span class="bchip"><span class="bc">${ICON.gMa}</span><span class="t">Nur Scheiben gezählt</span></span>` : `<span class="bchip"><span class="bc">${gearIco(g)}</span><span class="t"><b>${fmtU(plKg)}</b> ${usesEmpty(plx) ? 'Leergewicht' : 'Stange'} bereits eingerechnet</span></span>`;
   const fort = exMode === 'fort';
-  const prog = Object.fromEntries(ppl.map(p => [p, progress(p, id, exPeriod, type, g || undefined)]));
+  const prog = Object.fromEntries(ppl.map(p => [p, progress(p, id, exPeriod, type, key)]));
   const best = p => { const h = sessionsOf(p).filter(x => x.sets.length); if (!h.length) return null; return h.reduce((a, x) => score(x.type, x.sets) > score(a.type, a.sets) ? x : a); };
   const series = ppl.map(p => { const pts = fort ? (prog[p] ? prog[p].pts : []) : sessionsOf(p).filter(h => h.sets.length).map(h => ({ t: +new Date(h.ts), v: absVal(h) })); const last = pts[pts.length - 1];
     return { p, color: pColor(p), points: pts, lab: !last ? '' : fort ? pillPct(last.v) : fmtN(last.v) + (kg ? ' ' + unitAll() : '') }; });
@@ -6185,15 +6624,14 @@ function viewExercise0(id, aimChips) {
   const basis = kg || type === 'bw' ? 'geschätzte Maximalkraft' : type === 'tr' ? 'Wdh. pro Minute' : type === 'kt' ? 'Gewicht und Zeit' : type === 'ca' ? 'Stufe und Minuten' : 'Sekunden';
   const sessLine = h => { const ft = feelText(h); return `<div class="v">${fmtSets(h.type, h.sets)}</div>${ft ? `<div class="small muted ftx"><svg width="18" height="11" viewBox="0 0 22 14" fill="none" aria-label="Noch im Tank"><rect x="1" y="1" width="17" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><rect x="19.2" y="4.5" width="1.8" height="5" rx=".9" fill="currentColor"/></svg>${esc(ft)}</div>` : ''}`; };
   // Liste wie die Tabelle: ohne Auswahl nur du, sonst die gewählten Personen
-  const sessions = rowsP.flatMap(p => (s.hist[p][id] || []).filter(h => (!g || h.type !== 'kg' || h.g === g) && (!VLAIM || h.aim === VLAIM))).sort((a, b) => b.ts.localeCompare(a.ts));
-  const gLab = k => `${GEAR_CHIP[k] || 'Ohne Angabe'} · ${Math.round(gcount[k] || 0)} ${Math.round(gcount[k] || 0) === 1 ? 'Einheit' : 'Einheiten'}`;
+  const sessions = rowsP.flatMap(p => (s.hist[p][id] || []).filter(h => gOk(h, key) && (!VLAIM || h.aim === VLAIM))).sort((a, b) => b.ts.localeCompare(a.ts));
   return `<div style="display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;gap:8px;align-items:center">${day ? dayChip(day, me, 'lg') : '<span class="tag" style="margin:0">Archiv</span>'}<span class="mono muted small">${TYPE_LABEL[type]}${def ? ` · ${def.sets}×${type === 'kt' ? KT_RANGE.join('–') : `${aimEx(def).min}–${aimEx(def).max}`}${isTimed(type) || type === 'kt' ? ' s' : type === 'ca' ? ' Min.' : ''}` : ''}</span></div>
+      <div style="display:flex;gap:8px;align-items:center">${day ? dayChip(day, me, 'lg') : '<span class="tag" style="margin:0">Archiv</span>'}<span class="mono muted small">${V.one ? GEAR_CHIP[g] : TYPE_LABEL[type]}${def ? ` · ${def.sets}×${type === 'kt' ? KT_RANGE.join('–') : `${aimEx(def).min}–${aimEx(def).max}`}${isTimed(type) || type === 'kt' ? ' s' : type === 'ca' ? ' Min.' : ''}` : ''}</span></div>
       <h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1">${esc(name)}</h1>
       <div class="howrow"><details class="how"><summary>Ausführung & Video</summary><div class="body">${cue ? `<p style="white-space:pre-line">${esc(cue)}</p>` : `<p class="small warn-t">Noch keine Ausführungshinweise hinterlegt.${L ? ` <button class="lnk" data-act="lib-open" data-id="${esc(L.id)}">In der Bibliothek ergänzen</button>` : ''}</p>`}
         <a class="vlink" href="${esc(videoUrl({ name, video }))}" target="_blank" rel="noopener">▶ ${video ? 'Video ansehen' : 'Shorts auf YouTube'}</a></div></details></div>
     </div>
-    ${glist.length > 1 || (kg && g) ? `<label class="form ddfield"><span>Gerät</span><span class="ddbox"><select data-chg="vl-gear" data-id="${esc(id)}" aria-label="Gerät">${glist.map(k => `<option value="${k}" ${k === g ? 'selected' : ''}>${esc(gLab(k))}</option>`).join('')}</select>${ICON.down || ''}</span></label>` : ''}
+    ${(() => { const ge = kg && g && !V.one ? ddFeld('Gerät', gearO(g), `data-act="vl-gear" data-id="${esc(id)}"`) : '', gf = V.grips.length ? ddFeld('Griff', GRIPS[gr], `data-act="vl-grip" data-id="${esc(id)}"`) : ''; return ge && gf ? `<div class="dd2">${ge}${gf}</div>` : ge || gf; })()}
     <div class="seg" role="group" aria-label="Ansicht"><button data-act="exmode" data-v="fort" aria-pressed="${fort}">Fortschritt</button><button data-act="exmode" data-v="abs" aria-pressed="${!fort}">Absolut</button></div>
     ${fort ? `<div class="chips" role="group" aria-label="Zeitraum">${Object.entries(PERIODS).map(([k, [l]]) => `<button class="pchip ${k === exPeriod ? 'tonep' : ''}" data-act="exper" data-v="${k}" aria-pressed="${k === exPeriod}">${l}</button>`).join('')}</div>` : ''}
     <section class="card chart"><b>${fort ? 'Fortschritt in %' : absLabel}</b>
@@ -6202,10 +6640,10 @@ function viewExercise0(id, aimChips) {
       ${tbl}
       ${sel.size ? '<span class="small muted">Name antippen hebt die Linie hervor, nochmal tippen zeigt wieder alle.</span>' : ''}
       <span class="small muted">${fort ? `Gegenüber den ersten zwei Einheiten im Zeitraum · ${basis} · ohne Deload` : 'ohne Deload-Einheiten'}</span></section>
-    ${L || def ? `<section class="card musc"><div class="rowbetween"><b>Muskeln</b>${L ? `<button class="lnk" data-act="lib-open" data-id="${esc(L.id)}">Bearbeiten</button>` : ''}</div>${musBlock(def || { id, name, muscles: { p: L.p, s: L.s } }, DAY_TONE[day] || 'y')}</section>` : ''}
-    <div class="sec-title"><h2>Alle Einheiten${g ? ' · ' + esc(GEAR_CHIP[g]) : ''}</h2></div>
+    ${L || def ? `<section class="card musc"><div class="rowbetween"><b>Muskeln</b>${L ? `<button class="lnk" data-act="lib-open" data-id="${esc(L.id)}">Bearbeiten</button>` : ''}</div>${musBlock({ ...(def || {}), id, name, muscles: (L && musFor(L, gr)) || def.muscles }, DAY_TONE[day] || 'y')}</section>` : ''}
+    <div class="sec-title vlh"><h2>Alle Einheiten</h2>${V.grips.length > 1 && (s.hist[me][id] || []).some(h => gOk(h, key)) ? `<button type="button" class="lnk" data-act="gk-open" data-id="${esc(id)}">Griff korrigieren</button>` : ''}</div>
     ${plChip}${aimChips}
-    <section class="card">${sessions.length ? sessions.map(h => `<div class="sess"><div class="top"><span class="who" style="color:var(--fg)">${h.person === me ? 'Du' : nm(h.person)}</span><span class="mono">${fmtDate(h.ts)}${h.deload ? ' · Deload' : ''}</span></div>
+    <section class="card">${sessions.length ? sessions.map(h => `<div class="sess"><div class="top"><span class="who" style="color:var(--fg)">${h.person === me ? 'Du' : nm(h.person)}</span><span class="mono">${fmtDate(h.ts)}${h.deload ? ' · Deload' : ''}</span></div>${ssMark(h, h.day)}
       ${sessLine(h)}${h.note ? `<p class="quote muted">${esc(h.note)}</p>` : ''}</div>`).join('') : '<div class="empty">Noch nicht trainiert.</div>'}</section>`;
 }
 // Vergleichen mit: Crew und Freunde (mit Freigabe), bis zu 6 Personen, wird gemerkt
@@ -6216,7 +6654,7 @@ function vlFriendsSheet(id) {
   const L = libGet(id);
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><div class="sheet vsheet" role="dialog" aria-modal="true" aria-label="Vergleichen mit">
     <h2>Vergleichen mit</h2>
-    <p class="help" style="margin:0">${esc(L ? L.name : '')}${g ? ' · ' + esc(GEAR_CHIP[g]) : ''} · ${PERIODS[exPeriod][0]}. Bis zu ${VL_MAX} Personen gleichzeitig, jede in ihrer Farbe.</p>
+    <p class="help" style="margin:0">${esc(L ? L.name : '')}${g ? esc(g.split('~').slice(0, 2).map((k, n) => (k ? ' · ' + (n ? gripLabel(k) : GEAR_CHIP[k]) : '')).join('')) : ''} · ${PERIODS[exPeriod][0]}. Bis zu ${VL_MAX} Personen gleichzeitig, jede in ihrer Farbe.</p>
     <div class="eyebrow">Crew</div><div class="vlist">${crew.map(row).join('')}</div>
     ${fr.length ? `<div class="eyebrow">Freunde · haben diese Übung trainiert</div><div class="vlist">${fr.filter(p => (s.hist[p][id] || []).length).map(row).join('') || '<span class="small muted">Noch keiner deiner Freunde.</span>'}</div>` : ''}
     <div class="rowbetween"><span class="mono small muted" id="vl-n">${cur.size} von ${VL_MAX} gewählt</span><button type="button" class="btn primary" data-act="mclose" style="width:auto;padding:0 28px">Fertig</button></div>
@@ -6239,7 +6677,7 @@ function viewWorkout(id) {
         return (prs.length ? `<section class="card wrecs" style="border-color:${col}"><span class="wrecs-h" style="color:${col}">${ICON.trophy}${prs.length === 1 ? 'Rekord' : prs.length + ' Rekorde'}</span><ul class="rl">${prs.map(i => `<li><span class="rn">${esc(i.name)}</span>${i.labels.map(l => `<span class="rv" style="color:${col}">${esc(l)}</span>`).join('')}</li>`).join('')}</ul></section>` : '')
           + (rest.length ? `<section class="card wrecs wsteps"><span class="wrecs-h">${ICON.trendUp}Steigerungen</span><ul class="rl">${rest.map(i => `<li><span class="rn">${esc(i.name)}</span>${i.labels.map(l => `<span class="rv">${esc(l)}</span>`).join('')}</li>`).join('')}</ul></section>` : ''); })()}</div>
     ${d.edited ? `<span class="small muted">Nachträglich bearbeitet${d.editedBy && d.editedBy !== e.person ? ` von ${d.editedBy === cfg.me ? 'dir' : esc(d.editedBy)}` : ''} am ${fmtDate(d.edited)}, ${fmtTime(d.edited)}</span>` : ''}
-    <section class="card">${d.entries.map(en => `<a class="sess" href="#uebung:${encodeURIComponent(en.exId)}"><div class="top"><b style="color:var(--fg)">${esc(en.name)}${en.from ? ` <span class="small muted" style="font-weight:400">statt ${esc(en.from.name)}</span>` : ''}</b><span class="mono">${en.sets.length} ${en.sets.length === 1 ? 'Satz' : 'Sätze'}</span></div>
+    <section class="card">${d.entries.map(en => `<a class="sess" href="#uebung:${encodeURIComponent(en.exId)}" data-act="vl-go" data-id="${esc(en.exId)}" data-g="${en.type === 'kg' ? esc(en.g || '') : ''}" data-gr="${esc(en.gr || '')}"><div class="top"><b style="color:var(--fg)">${esc(enName(en))}${en.from ? ` <span class="small muted" style="font-weight:400">statt ${esc(en.from.name)}</span>` : ''}</b><span class="mono">${en.sets.length} ${en.sets.length === 1 ? 'Satz' : 'Sätze'}</span></div>${ssMark(en, d.day)}
       ${(() => { const ft = feelText(en); return `<div class="v">${fmtSets(en.type, en.sets)}</div>${ft ? `<div class="small muted ftx"><svg width="18" height="11" viewBox="0 0 22 14" fill="none" aria-label="Noch im Tank"><rect x="1" y="1" width="17" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><rect x="19.2" y="4.5" width="1.8" height="5" rx=".9" fill="currentColor"/></svg>${esc(ft)}</div>` : ''}`; })()}${workoutNotes(e, en)}</a>`).join('')}</section>
     ${e.person === cfg.me ? (wDelAsk === e.id
       ? `<section class="card"><b>Training endgültig löschen?</b><span class="small muted">Es verschwindet aus deinem Verlauf, der Statistik und der Rotation, auch bei deinen Buddies.</span><div class="btnrow"><button class="btn small danger" data-act="w-del-yes" data-id="${esc(e.id)}">Löschen</button><button class="btn small ghost" data-act="w-del-no">Abbrechen</button></div></section>`
@@ -6265,18 +6703,20 @@ function openEdit(w) {
   const pl = planOf(w.person, w.data.plan)[w.data.day] || EMPTY_DAY;
   const planN = x => (w.data.deload ? Math.ceil((+x.sets || 1) / 2) : +x.sets || 1);
   const items = w.data.entries.map(en => {
-    const L = libGet(en.exId), def = pl.exercises.find(y => y.id === en.exId);
+    const L = libGet(en.exId), def = pl.exercises[exIx(pl.exercises, en.exId, en.gr || '')];
     const ex = def ? clone(def) : L ? exFromLib(L) : cleanEx({ id: en.exId, name: en.name, type: en.type });
     ex.type = en.type === 'kt' ? 'kg' : en.type;
     if (en.type === 'kt') Object.assign(ex, { kt: 1, min: KT_RANGE[0], max: KT_RANGE[1] });   // 3.11
     if (en.g) ex.gear = en.g;
+    delete ex.mg; delete ex.ss; if (en.gr) ex.grip = en.gr; else delete ex.grip;
     const sets = en.sets.map(x => edSetOf(en.type, x));
     const n = def ? planN(def) - (en.rm ? en.rm.length : 0) : null;
     sets.forEach((x, j) => { if (x.a || (n != null && j >= n)) x.add = true; });
     if (w.abort && def) for (let j = sets.length; j < n; j++) sets.push(blankSet(null));   // offene Sätze eines abgebrochenen Trainings
-    return edItem(ex, sets, { note: en.note || '', feel: en.feel || '', swappedFrom: en.from || null, tt: en.tt || (isTimed(en.type) || en.type === 'kt' ? ex.min : 0), rm: (en.rm || []).slice() });
+    return edItem(ex, sets, { note: en.note || '', feel: en.feel || '', swappedFrom: en.from || null, tt: en.tt || (isTimed(en.type) || en.type === 'kt' ? ex.min : 0), rm: (en.rm || []).slice(), ...(en.ss ? { ssx: en.ss.x || 0 } : {}) });
   });
-  if (w.abort) pl.exercises.forEach(x => { if (!items.some(it => it.ex.id === x.id || (it.swappedFrom && it.swappedFrom.id === x.id))) items.push(edItem(clone(x), Array.from({ length: planN(x) }, () => blankSet(null)))); });
+  w.data.entries.forEach((en, i) => { const n = w.data.entries[i + 1]; if (en.ss && n && n.ss && en.ss.w === n.exId && n.ss.w === en.exId && en.ss.k === 'a') items[i].ex.ss = items[i + 1].ex.ss = 'e' + i; });
+  if (w.abort) pl.exercises.forEach(x => { if (!items.some(it => (it.ex.id === x.id && gripOf(it.ex) === gripOf(x)) || (it.swappedFrom && it.swappedFrom.id === x.id))) items.push(edItem(((y) => { const m = gripOf(y); delete y.mg; delete y.ss; if (m) y.grip = m; return y; })(clone(x)), Array.from({ length: planN(x) }, () => blankSet(null)))); });
   edraft = { edit: true, ref: w.id, person: w.person, day: w.data.day, ...(w.data.extra ? { extra: true, short: w.data.short || 'CAR' } : {}), title: w.data.title, start: w.data.start, deload: !!w.data.deload, swapIgnored: [], items };
   LS.set('edraft', edraft);
   location.hash = '#bearbeiten';
@@ -6289,14 +6729,15 @@ function viewEdit() {
       <div class="bar"><i id="tp-bar" style="width:${tot ? done / tot * 100 : 0}%"></i></div>
     </header>
     <main class="view notab">${other ? `<div class="small muted" style="padding:0 4px">${nm(draft.person)} sieht die Änderung in den Neuigkeiten und bekommt einen Hinweis in der Glocke.</div>` : ''}
-      ${draft.items.map((it, i) => exCard(it, i)).join('')}
+      ${draft.items.map((it, i) => cardHtml(i)).join('')}
       <button class="btn glass" data-act="ed-addex">${ICON.plus} Übung hinzufügen</button></main>
     <div class="trainbar"><button class="btn primary" data-act="ed-save">Änderungen speichern</button><button class="btn x" data-act="ed-cancel" aria-label="Änderungen verwerfen">${ICON.x}</button></div>`;
 }
 // Tauschen oder Hinzufügen im Bearbeiten (läuft mit dem Bearbeiten-Entwurf)
 function edPickForm(i) {
   const add = i === 'add', it = add ? null : draft.items[i];
-  PK = { ctx: 'edit', ca: !!draft.extra, i, x: it ? it.ex : null, day: draft.day, sel: '', q: '', group: draft.extra ? 'Kondition' : add ? 'Alle' : 'Passend', exclude: new Set(draft.items.map(t => t.ex.id)), vals: null };
+  PK = { ctx: 'edit', ca: !!draft.extra, i, x: it ? it.ex : null, day: draft.day, sel: '', q: '', group: draft.extra ? 'Kondition' : add ? 'Alle' : 'Passend', exclude: fullIds(draft.items.map(t => t.ex)), day_: draft.items.map(t => t.ex), vals: null };
+  if (it) PK.exclude.add(it.ex.id);
   PK.reopen = () => withEd(() => { const keep = PK; edPickForm(i); PK.sel = keep.sel; PK.q = keep.q; PK.vals = keep.vals; renderPick(); });
   $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><form class="sheet full form tone-${DAY_TONE[draft.day]}" id="edpick" novalidate>
     ${sheetHead(`${draft.person !== cfg.me ? nm(draft.person) + ' · ' : ''}${esc(dl(draft.day, draft.person))} · ${fmtDate(draft.start)}`, add ? 'Übung hinzufügen' : 'Übung tauschen')}
@@ -6321,7 +6762,7 @@ function convDSet(from, to, x) {
 function submitEdPick(form) {
   const f = new FormData(form), err = m => { const e = $('#ep-err'); e.textContent = m; e.hidden = false; };
   const L = libGet(PK && PK.sel); if (!L) return err('Bitte wähle eine Übung aus der Bibliothek oder erstelle eine neue.');
-  const ex = exFromLib(L);
+  const gr = pickGrip(L, PK.day_, PK.q), ex = exFromLib(L, gr ? { grip: gr } : {});
   if (PK.i === 'add') {
     const n = int(f.get('sets')); if (!n || n > 10) return err('Sätze: bitte eine Zahl von 1 bis 10.');
     draft.items.push(edItem(ex, Array.from({ length: n }, () => blankSet(null))));
@@ -6344,15 +6785,18 @@ function saveEdit() {
   const entries = collectEntries();
   if (!entries.some(en => en.sets.length)) { toast('Trag mindestens einen Satz ein. Ganz löschen geht im Verlauf.'); return; }
   const sig = en => JSON.stringify([en.sets.map(z => [z.w, z.r, z.t, z.f || '', z.a || '']), en.note || '', en.rm || []]);
-  const old = w.data.entries;
-  const before = JSON.stringify(old.map(en => [en.exId, sig(en)])), after = JSON.stringify(entries.map(en => [en.exId, sig(en)]));
+  const old = w.data.entries, ek = en => en.exId + '|' + (en.gr || ''), ssig = en => JSON.stringify(en.ss ? [en.ss.w, en.ss.k] : 0);
+  const pair = en => old.find(x => ek(x) === ek(en)), gearCh = entries.some(en => { const o = pair(en); return o && o.g && en.g && o.g !== en.g; });
+  const before = JSON.stringify(old.map(en => [ek(en), sig(en), ssig(en)])), after = JSON.stringify(entries.map(en => [ek(en), sig(en), ssig(en)]));
   const ref = w.id; draft = null; LS.set('edraft', null);
-  if (before === after) { location.hash = '#training-log:' + ref; return; }
-  const oldIds = new Set(old.map(en => en.exId)), newIds = new Set(entries.map(en => en.exId)), chg = [], swapped = new Set();
-  entries.forEach(en => { if (oldIds.has(en.exId)) return; if (en.from && oldIds.has(en.from.id) && !newIds.has(en.from.id)) { chg.push(`${en.from.name} → ${en.name}`); swapped.add(en.from.id); } else chg.push(`+ ${en.name}`); });
-  old.forEach(en => { if (!newIds.has(en.exId) && !swapped.has(en.exId)) chg.push(`− ${en.name}`); });
-  if (entries.some(en => { const o = old.find(x => x.exId === en.exId); return o && sig(o) !== sig(en); })) chg.push('Werte korrigiert');
-  addEvent('workout_edit', { ref, entries, chg, ...(w.person !== cfg.me ? { as: w.person } : {}) }, `${w.person !== cfg.me ? `Training von ${pname(w.person)}: ` : ''}${dl(w.data.day, w.person)} vom ${fmtDate(w.ts)} bearbeitet${chg.length ? ` (${chg.join(', ')})` : ''} · ` + entries.map(en => `${en.name}: ${fmtSets(en.type, en.sets)}${en.note ? ` (Notiz: ${en.note})` : ''}`).join(' | '));
+  if (before === after && !gearCh) { location.hash = '#training-log:' + ref; return; }
+  const neu = entries.filter(en => !pair(en)), weg = old.filter(o => !entries.some(en => ek(en) === ek(o))), chg = [], take = id => { const i = weg.findIndex(o => o.exId === id); return i < 0 ? null : weg.splice(i, 1)[0]; };
+  const rest = neu.filter(en => { if (!take(en.exId)) return true; if (!chg.includes('Griff korrigiert')) chg.push('Griff korrigiert'); return false; });
+  rest.forEach(en => { chg.push(en.from && take(en.from.id) ? `${en.from.name} → ${enName(en)}` : `+ ${enName(en)}`); });
+  weg.forEach(en => chg.push(`− ${enName(en)}`));
+  if (old.some(o => o.ss && entries.some(en => ek(en) === ek(o) && !en.ss))) chg.push('Supersatz getrennt');
+  if (gearCh || entries.some(en => { const o = pair(en) || (neu.includes(en) && old.find(x => x.exId === en.exId)); return o && sig(o) !== sig(en); })) chg.push('Werte korrigiert');
+  addEvent('workout_edit', { ref, entries, chg, ...(w.person !== cfg.me ? { as: w.person } : {}) }, `${w.person !== cfg.me ? `Training von ${pname(w.person)}: ` : ''}${dl(w.data.day, w.person)} vom ${fmtDate(w.ts)} bearbeitet${chg.length ? ` (${chg.join(', ')})` : ''} · ` + entries.map(en => `${enName(en)}: ${fmtSets(en.type, en.sets)}${en.note ? ` (Notiz: ${en.note})` : ''}`).join(' | '));
   toast(w.person !== cfg.me ? `Gespeichert. ${pname(w.person)} bekommt einen Hinweis.` : 'Training gespeichert');
   location.hash = '#training-log:' + ref;
 }
@@ -7178,13 +7622,14 @@ function setSec(x, reps) {
 // list: [{ x, reps: [Wdh., Sekunden oder Minuten je Satz] }]
 function rawSec(list, aim) {
   let t = 0, last = 0;
-  list.forEach(({ x, reps }) => { if (!reps.length) return; last = x.type === 'ca' ? 0 : restSec(x, '', aim); t += SETUP_SEC + (x.warmup ? 90 : 0) + reps.reduce((a, r) => a + setSec(x, r) + last, 0); });
+  list.forEach(({ x, reps }, i) => { if (!reps.length) return; const mate = z => z && x.ss && z.x.ss === x.ss ? z.x : null, nx = mate(list[i + 1]), pv = mate(list[i - 1]);   // 3.12: Supersatz: A → B 10 s Wechsel, dann die längere Pause
+    last = x.type === 'ca' ? 0 : nx ? 10 : Math.max(restSec(x, '', aim), pv ? restSec(pv, '', aim) : 0); t += SETUP_SEC + (x.warmup ? 90 : 0) + reps.reduce((a, r) => a + setSec(x, r) + last, 0); });
   return t ? t - last + (list.some(o => o.x.type !== 'ca' && o.reps.length) ? WARM_SEC : 0) : 0;
 }
 function paceOf(p = cfg.me) {
   const q = st().workouts.filter(w => w.person === p && !w.abort && !w.data.abort && !w.data.deload && w.data.start && w.data.end).slice(-8).map(w => {
     const real = (new Date(w.data.end) - new Date(w.data.start)) / 1000; if (real < 900 || real > 3 * 3600) return 0;
-    const raw = rawSec((w.data.entries || []).map(en => { const L = libGet(en.exId), x = L ? { ...exFromLib(L), type: en.type === 'kt' ? 'kg' : en.type, kt: en.type === 'kt' } : { id: en.exId, type: en.type }; return { x, reps: (en.sets || []).map(z => int(en.type === 'tr' ? z.w : z.r)).filter(r => r > 0) }; }), w.data.aim || 'muskel');
+    const raw = rawSec((w.data.entries || []).map(en => { const L = libGet(en.exId), x = L ? { ...exFromLib(L), type: en.type === 'kt' ? 'kg' : en.type, kt: en.type === 'kt' } : { id: en.exId, type: en.type }; if (en.ss) x.ss = [en.exId, en.ss.w].sort().join('+'); return { x, reps: (en.sets || []).map(z => int(en.type === 'tr' ? z.w : z.r)).filter(r => r > 0) }; }), w.data.aim || 'muskel');
     return raw ? real / raw : 0;
   }).filter(Boolean).sort((a, b) => a - b);
   return q.length < 3 ? 1 : Math.min(1.5, Math.max(0.6, q[q.length >> 1]));
@@ -7221,13 +7666,21 @@ function viewPlan() {
   const days = PD(b.work);
   const chips = days.map(x => `<button class="dchip" data-act="bday" data-v="${x}" aria-pressed="${x === d}"><i style="background:${TONE_HEX[DAY_TONE[x]]}"></i>${esc(b.work[x].short || DAY_SHORT[x])}${b.dirty[x] ? '<span class="mark" aria-label="geändert"></span>' : ''}</button>`).join('')
     + (days.length < DAYS.length ? `<button class="dchip add" data-act="bday-add">+ Tag</button>` : '');
-  const rows = w.exercises.map((x, i) => `<div class="prow">
-      <div class="n"><b>${esc(x.name)}</b><span class="small muted">${TYPE_LABEL[x.type]} · ${x.sets}×${aimEx(x).min}–${aimEx(x).max}${isTimed(x.type) || aimEx(x).kt ? ' s' : x.type === 'ca' ? ' Min.' : ''}${aimEx(x) !== x ? ' · ' + AIM_NAME[aimOf()] : ''}${x.type !== 'time' && x.step ? ` · +${fmtN(x.step)} kg` : ''}</span>
+  const rows = w.exercises.map((x, i) => {
+    const y = w.exercises[i + 1], ss = z => x.ss && z && z.ss === x.ss; if (ss(w.exercises[i - 1])) return '';
+    if (ss(y)) { const rg = z => { const q = aimEx(z); return `${q.min}–${q.max}${isTimed(z.type) || q.kt ? ' s' : ' Wdh.'}`; }; return `<div class="prow sspr tone-${DAY_TONE[d]}">
+      <div class="n"><span class="ssl">${ICON_LINK}Supersatz · ${x.sets} ${+x.sets === 1 ? 'Runde' : 'Runden'}</span><b>${esc(exName(x))} + ${esc(exName(y))}</b><span class="ssp"><span><i class="ab">A</i>${rg(x)}</span><span><i class="ab">B</i>${rg(y)}</span></span>${x.warmup || y.warmup ? '<span class="tags"><span class="tag">Aufwärmsatz</span></span>' : ''}</div>
+      <div class="tools"><button class="tool" data-act="bmove" data-i="${i}" data-v="-1" aria-label="Nach oben" ${i === 0 ? 'disabled' : ''}>${ICON.up}</button><button class="tool" data-act="bmove" data-i="${i}" data-v="1" aria-label="Nach unten" ${i + 1 === w.exercises.length - 1 ? 'disabled' : ''}>${ICON.down}</button></div>
+      ${notesBlock(x.id, k)}${notesBlock(y.id, k)}
+      <div class="acts"><button data-act="bedit" data-i="${i}">Bearbeiten</button><button data-act="bsplit" data-i="${i}">Trennen</button><button class="del" data-act="bremove" data-i="${i}">Entfernen</button></div>
+    </div>`; }
+    return `<div class="prow">
+      <div class="n"><b>${esc(exName(x))}</b><span class="small muted">${TYPE_LABEL[x.type]} · ${x.sets}×${aimEx(x).min}–${aimEx(x).max}${isTimed(x.type) || aimEx(x).kt ? ' s' : x.type === 'ca' ? ' Min.' : ''}${aimEx(x) !== x ? ' · ' + AIM_NAME[aimOf()] : ''}${x.type !== 'time' && x.step ? ` · +${fmtN(x.step)} kg` : ''}</span>
         ${(crew && x.personal) || x.warmup || libOwn(x.id) ? `<span class="tags">${crew && x.personal ? '<span class="tag">Nur ich</span>' : ''}${x.warmup ? '<span class="tag">Aufwärmsatz</span>' : ''}${libOwn(x.id) ? '<span class="tag">Eigene</span>' : ''}</span>` : ''}</div>
       <div class="tools"><button class="tool" data-act="bmove" data-i="${i}" data-v="-1" aria-label="Nach oben" ${i === 0 ? 'disabled' : ''}>${ICON.up}</button><button class="tool" data-act="bmove" data-i="${i}" data-v="1" aria-label="Nach unten" ${i === w.exercises.length - 1 ? 'disabled' : ''}>${ICON.down}</button></div>
       ${notesBlock(x.id, k)}
       <div class="acts"><button data-act="bedit" data-i="${i}">Bearbeiten</button><button data-act="breplace" data-i="${i}">Austauschen</button><button class="del" data-act="bremove" data-i="${i}">Entfernen</button></div>
-    </div>`).join('');
+    </div>`; }).join('');
   const dirty = days.filter(x => b.dirty[x]), dn = x => esc(b.work[x].short || DAY_SHORT[x]);
   const changes = dirty.map(x => ({ d: x, c: diffPlan(planOf(cfg.me, k)[x] || EMPTY_DAY, b.work[x], false) })).filter(o => o.c.length);
   const mates = crew ? (CREW.members || []).filter(p => p !== cfg.me) : [];
@@ -7242,7 +7695,7 @@ function viewPlan() {
     ${changes.length ? `<section class="card"><b>Ungespeicherte Änderungen</b>${changes.map(o => `${dirty.length > 1 || o.d !== d ? `<div><span class="day t-${DAY_TONE[o.d]}">${dn(o.d)}</span></div>` : ''}${diffList(o.c)}`).join('')}</section>` : ''}
     ${dirty.length ? `<div style="height:56px"></div><div class="savebar"><span>${dirty.length > 1 ? `${dirty.length} Tage geändert` : `${dn(dirty[0])} geändert`}</span><button class="btn ghost" data-act="bdiscard">Verwerfen</button><button class="btn primary" data-act="bsave">Speichern</button></div>` : ''}`;
 }
-function markDirty() { builder.dirty[builder.day] = diffPlan(planOf(cfg.me, builder.kind)[builder.day] || EMPTY_DAY, builder.work[builder.day], false).length > 0; }
+function markDirty() { ssTidy(builder.work[builder.day].exercises); builder.dirty[builder.day] = diffPlan(planOf(cfg.me, builder.kind)[builder.day] || EMPTY_DAY, builder.work[builder.day], false).length > 0; }
 // 3.11.2: neuer Tag für Kraft oder Cardio. Das Gerät klappt erst bei „Cardio“ auf.
 let DAYART = '', DAYDEV = '';
 function dayArt(v) {
@@ -7333,7 +7786,8 @@ const sheetHead = (eyebrow, title) => `<div class="shead"><button type="button" 
 function exerciseForm(mode, i, keep) {
   const w = builder.work[builder.day], old = mode === 'add' ? null : w.exercises[i];
   if (!keep || !PK || PK.ctx !== 'plan') {
-    PK = { ctx: 'plan', mode, i, x: mode === 'replace' ? old : null, day: builder.day, sel: mode === 'edit' ? old.id : '', q: '', group: mode === 'replace' ? 'Passend' : 'Alle', exclude: new Set(w.exercises.map(y => y.id)), vals: null };
+    PK = { ctx: 'plan', mode, i, x: mode === 'replace' ? old : null, day: builder.day, sel: mode === 'edit' ? old.id : '', q: '', group: mode === 'replace' ? 'Passend' : 'Alle', exclude: fullIds(w.exercises), day_: w.exercises.filter((y, k) => mode === 'add' || k !== i), vals: null };
+    if (mode === 'replace') PK.exclude.add(old.id);
   }
   PK.reopen = () => exerciseForm(mode, i, true);
   PK.onSel = L => planFormSel(L, true);
@@ -7351,9 +7805,8 @@ function exerciseForm(mode, i, keep) {
       <label><span id="f-unit-min">${fromLab(x.type)}</span><input class="inp" id="f-min" name="min" inputmode="numeric" value="${v('min', x.min)}"></label>
       <label>bis<input class="inp" id="f-max" name="max" inputmode="numeric" value="${v('max', x.max)}"></label></div>
     ${warmSw(pkVal('warmup', x.warmup ? 'on' : '') === 'on', builder.kind === 'crew').replace('id="f-warm-l"', `id="f-warm-l" ${x.type === 'kg' ? '' : 'hidden'}`)}
-    <div class="persbox"><div class="eyebrow">Persönlich · wird nicht abgeglichen</div>
-      ${gearBar(pkVal('gear', mode === 'edit' ? gearOf(x) : (x.gear || '')), x.type, mode === 'edit' ? x : null)}
-    </div>
+    <div id="f-gg" class="persbox none"></div>
+    <div id="f-ss"></div>
     <div class="err" id="f-err" hidden></div>
     <div class="sbar"><button class="btn primary" type="submit">${mode === 'replace' ? 'Austauschen' : 'Übernehmen'}</button></div>
   </form></div>`;
@@ -7364,21 +7817,94 @@ function exerciseForm(mode, i, keep) {
 function planFormSel(L, fill) {
   const box = $('#pf-info'); if (!box) return;
   if (!L) { box.innerHTML = ''; return; }
-  const tk = DAY_TONE[builder.day], timed = isTimed(L.type);
-  box.innerHTML = `<div class="pfinfo"><div class="rowbetween"><b>${esc(L.name)}</b><span class="tag" style="margin:0">${TYPE_LABEL[L.type]}</span></div>
-    ${musPreview({ p: L.p, s: L.s }, tk)}
+  const tk = DAY_TONE[builder.day], crew = builder.kind === 'crew', old = PK.mode === 'edit' ? builder.work[builder.day].exercises[PK.i] : null;
+  // 3.12: Gerät gehört immer dir, der Griff gilt für die Crew, außer du weichst ab
+  const gr = fill || !old ? (fill ? pickGrip(L, PK.day_, PK.q) : pkVal('grip', pickGrip(L, PK.day_, PK.q))) : pkVal('grip', gripOf(old));
+  const g = L.type !== 'kg' ? '' : old ? pkVal('gear', myGear(old)) : fill ? myGear(libX(L, '', gr)) : pkVal('gear', myGear(libX(L, '', gr)));
+  PK.g0 = old ? myGear(old) : null;
+  box.innerHTML = `<div class="pfinfo"><div class="rowbetween"><b>${esc(L.name)}</b><span class="tag" style="margin:0">${typeTag(L)}</span></div>
+    <div id="pf-mus">${musPreview(musFor(L, gr), tk)}</div>
     <span class="small ${L.cue ? 'muted' : 'warn-t'}">${L.cue ? esc(L.cue) : 'Noch keine Ausführungshinweise hinterlegt.'}</span>
     <button type="button" class="btn small ghost" data-act="lib-edit" data-id="${esc(L.id)}" style="align-self:flex-start">${L.owner === cfg.me ? 'Eigene Übung bearbeiten' : 'In der Bibliothek ansehen'}</button></div>`;
   if (fill && PK.mode !== 'edit') { $('#f-sets').value = L.sets; $('#f-min').value = L.min; $('#f-max').value = L.max; }
   $('#f-unit-min').textContent = fromLab(L.type);
   $('#f-warm-l').hidden = L.type !== 'kg';
-  if ($('#f-gear-l')) { $('#f-gear-l').outerHTML = gearBar(fill && PK.mode !== 'edit' ? GEAR_DEFAULT[L.id] || '' : $('#f-gear').value, L.type, L); }
-  const pb = $('#f-gear-l') && $('#f-gear-l').closest('.persbox'); if (pb) pb.hidden = L.type !== 'kg';
+  $('#f-gg').outerHTML = ggFields(L, g, gr, { tk, crew, who: pkVal('gwho', old && old.mg ? 'me' : 'crew') });
+  const ssb = $('#f-ss'); if (ssb) ssb.innerHTML = !crew && old && L.type !== 'ca' ? ssField() : '';
 }
-function setGear(g) {
-  const i = $('#f-gear'); if (!i) return; i.value = g;
-  document.querySelectorAll('[data-act="gear-pick"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === g)));
-  $('#f-gear-h').textContent = gearHelp(g);
+/* ---------- 3.12: Supersatz im Plan (nur „Mein Plan“) ----------
+   SSF = { tab, ex: [A, B] als Arbeitskopien, rounds, warm, refs: die Übungen, die schon im Tag stehen }. Erst „Übernehmen“ schreibt in den Plan. */
+let SSF = null;
+const ssField = () => `<div class="ddfield"><span class="lh"><b>Supersatz</b></span><button type="button" class="ddb" data-act="ss-pick">${ICON_LINK}<span class="ddn">Zweite Übung wählen</span>${ICON_GO}</button></div>`;
+const ssOf = x => ({ id: x.id, old: x, g0: myGear(x), min: x.min, max: x.max, gear: x.type === 'kg' ? myGear(x) : '', grip: gripOf(x) });
+function ssFromForm() {
+  const f = new FormData($('#exform')), x = builder.work[builder.day].exercises[PK.i], err = m => { const e = $('#f-err'); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: 'center' }); return null; };
+  const sets = int(f.get('sets')), min = int(f.get('min')), max = int(f.get('max'));
+  if (!sets || sets > 10) return err('Sätze: bitte eine Zahl von 1 bis 10.'); if (!min || !max || min > max) return err('Bitte gib eine gültige Spanne an, z. B. 8 bis 12.');
+  return { ...ssOf(x), min, max, gear: f.get('gear') || '', grip: f.get('grip') || '' };
+}
+// Gegenspieler: bekannte Muskelpaare, die sich im Supersatz kaum stören
+const ANTAG = [['bizeps brachialis', 'trizeps_l trizeps_s'], ['brust_o brust_u', 'rhomboiden trapez_mu latissimus'], ['quad_rf quad_vl quad_vm', 'hams_a hams_i'], ['bauch', 'ruecken_u'], ['adduktoren', 'gluteus_m'], ['schulter_v schulter_s', 'latissimus schulter_h']].map(p => p.map(z => z.split(' ')));
+function antag(x) { const m = musOf(x).p, o = new Set(); ANTAG.forEach(([a, b]) => { if (a.some(k => m.includes(k))) b.forEach(k => o.add(k)); if (b.some(k => m.includes(k))) a.forEach(k => o.add(k)); }); m.forEach(k => o.delete(k)); return o; }
+function antagList(list, x) { const A = antag(x), M = new Set(musOf(x).p); return list.map(L => ({ L, n: L.p.filter(k => A.has(k)).length })).filter(o => o.n && o.L.id !== x.id && !o.L.p.some(k => M.has(k))).sort((a, b) => b.n / b.L.p.length - a.n / a.L.p.length || b.n - a.n || a.L.name.localeCompare(b.L.name, 'de')).map(o => o.L); }
+const ssName = o => exName({ ...o.old, id: o.id, type: (libGet(o.id) || {}).type, name: (libGet(o.id) || {}).name || '', gear: o.gear, grip: o.grip, mg: '' });
+function ssPickForm(slot) {
+  const w = builder.work[builder.day], o = SSF.ex[1 - slot], L = libGet(o.id);
+  PK = { ctx: 'ss', slot, x: libX(L, o.gear, o.grip), day: builder.day, sel: '', q: '', group: antagList(libVisible(), libX(L)).length ? 'Passend' : 'Alle', exclude: new Set([o.id, ...(SSF.ex[slot] ? [SSF.ex[slot].id] : []), ...libAll().filter(z => z.type === 'ca').map(z => z.id)]), day_: w.exercises.filter(x => !SSF.refs.includes(x)), vals: null };
+  PK.reopen = () => { const keep = PK; ssPickForm(slot); Object.assign(PK, { sel: '', q: keep.q, group: keep.group }); renderPick(); const id = keep.sel; if (id) { PK.sel = id; ssChoose(libGet(id)); } };
+  PK.onSel = ssChoose;
+  $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><form class="sheet full form tone-${DAY_TONE[builder.day]}" id="sspick" novalidate>
+    ${sheetHead(`${esc(ssName(o))} · ${esc(w.short || DAY_SHORT[builder.day])}`, 'Supersatz mit')}<h2>Supersatz mit</h2>${pickBlock('Übung aus der Bibliothek')}</form></div>`;
+  renderPick();
+}
+function ssChoose(L) {
+  if (!L) return; const o = SSF.ex[1 - PK.slot], there = PK.day_.find(x => x.id === L.id);
+  if (!there) return ssTake(false);
+  ddSheet({ eyebrow: '', title: 'Schon im Plan', rows: [], tk: DAY_TONE[builder.day] });
+  $('#dds .sheet').innerHTML = `<div class="rowbetween"><span class="eyebrow">Supersatz mit ${esc((libGet(o.id) || {}).name)}</span><button type="button" class="iconbtn" data-act="ss-other" aria-label="Schließen" style="width:38px;height:38px">${ICON.x}</button></div><h2>Schon im Plan</h2>
+    <p style="margin:0;line-height:1.45">${esc(exName(there))} steht an diesem Tag schon mit ${there.sets}×${there.min}–${there.max}. Soll die Übung in den Supersatz wandern? Es ${SSF.rounds === 1 ? 'bleibt bei 1 Runde' : `bleibt bei ${SSF.rounds} Runden`} wie bei ${esc((libGet(o.id) || {}).name)}.</p>
+    <div class="btnrow col"><button type="button" class="btn primary" data-act="ss-use">Ja, diese verwenden</button><button type="button" class="btn ghost" data-act="ss-other">Andere Übung suchen</button></div>`;
+}
+function ssTake(use) {
+  const L = libGet(PK.sel), slot = PK.slot, there = use && PK.day_.find(x => x.id === L.id); ddsClose();
+  let n; if (there) n = ssOf(there); else { const gr = pickGrip(L, PK.day_, PK.q), d = exFromLib(L, gr ? { grip: gr } : {}); n = { id: L.id, old: null, g0: null, min: L.min, max: L.max, gear: L.type === 'kg' ? myGear(d) : '', grip: gr }; }
+  SSF.ex[slot] = n; if (there) SSF.refs.push(there); SSF.tab = slot; ssForm();
+}
+function ssForm() {
+  const S = SSF, o = S.ex[S.tab], L = libGet(o.id), tk = DAY_TONE[builder.day], w = builder.work[builder.day];
+  PK = { ctx: 'ssf', day: builder.day, vals: null, day_: [], reopen: ssForm };
+  $('#modal').innerHTML = `<div class="backdrop" data-act="mclose-bg"><form class="sheet full form tone-${tk}" id="ssform" novalidate>
+    ${sheetHead(`Mein Plan · ${esc(w.short || DAY_SHORT[builder.day])}`, 'Supersatz im Plan')}<h2>Supersatz im Plan</h2>
+    <div class="seg sstog" role="group" aria-label="Übung">${S.ex.map((q, k) => `<button type="button" data-act="ss-tab" data-v="${k}" aria-pressed="${k === S.tab}"><span class="ab">${'AB'[k]}</span><span class="ddn">${esc((libGet(q.id) || {}).name || '')}</span></button>`).join('')}</div>
+    <div class="pfinfo"><div class="rowbetween"><b>${esc(L.name)}</b><span class="tag" style="margin:0">${typeTag(L)}</span></div><div id="pf-mus">${musPreview(musFor(L, o.grip), tk)}</div><span class="small ${L.cue ? 'muted' : 'warn-t'}">${L.cue ? esc(L.cue) : 'Noch keine Ausführungshinweise hinterlegt.'}</span></div>
+    <div class="grid2"><label><span>${fromLab(L.type)}</span><input class="inp" id="f-min" name="min" inputmode="numeric" value="${esc(o.min)}"></label><label>bis<input class="inp" id="f-max" name="max" inputmode="numeric" value="${esc(o.max)}"></label></div>
+    ${ggFields(L, o.gear, o.grip, { tk, crew: false })}
+    <div class="ssbox"><span class="ssl">${ICON_LINK}Für beide Übungen</span><label>Runden<input class="inp" id="f-sets" name="sets" inputmode="numeric" value="${esc(S.rounds)}"></label>
+      ${S.ex.some(q => (libGet(q.id) || {}).type === 'kg') ? warmSw(S.warm, false).replace('Ein Satz mit 60 % × 6 vor den Arbeitssätzen.', 'Je Übung ein Satz mit 60 % × 6 vor Runde 1.') : ''}
+      <div class="ss3"><button type="button" data-act="ss-ex">${ICON.swap}<span>Übung tauschen</span></button><button type="button" data-act="ss-ab">${ICON_ABX}<span>A & B tauschen</span></button><button type="button" data-act="ss-split">${ICON_CUT}<span>Trennen</span></button></div></div>
+    <div class="err" id="f-err" hidden></div><div class="sbar"><button class="btn primary" type="submit">Übernehmen</button></div></form></div>`;
+}
+function ssKeep() { const f = $('#ssform'); if (!f || !SSF) return; const d = new FormData(f), o = SSF.ex[SSF.tab]; Object.assign(o, { min: int(d.get('min')), max: int(d.get('max')), gear: d.get('gear') || '', grip: d.get('grip') || '' }); SSF.rounds = int(d.get('sets')); if ($('#f-warmup')) SSF.warm = $('#f-warmup').checked; }
+function submitSS() {
+  ssKeep(); const S = SSF, list = builder.work[builder.day].exercises, err = m => { const e = $('#f-err'); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: 'center' }); };
+  if (!S.rounds || S.rounds > 10) return err('Runden: bitte eine Zahl von 1 bis 10.');
+  const bad = S.ex.findIndex(o => !o.min || !o.max || o.min > o.max); if (bad >= 0) { SSF.tab = bad; ssForm(); $('#f-err').textContent = 'Bitte gib eine gültige Spanne an, z. B. 8 bis 12.'; $('#f-err').hidden = false; return; }
+  const dup = S.ex.find(o => list.some(y => !S.refs.includes(y) && y.id === o.id && gripOf(y) === (o.grip || ''))); if (dup) return err(`${ssName(dup)} ist schon in diesem Trainingstag.`);
+  const ss = 's' + Date.now().toString(36), two = S.ex.map(o => {
+    const L = libGet(o.id), old = o.old, data = { ...(old ? clone(old) : {}), id: L.id, name: L.name, type: L.type, sets: S.rounds, min: o.min, max: o.max, step: isTimed(L.type) ? 0 : old && old.step > 0 ? old.step : 2.5, cue: L.cue, video: L.video, image: old ? old.image || '' : '', warmup: L.type === 'kg' && !!S.warm, gear: L.type === 'kg' ? o.gear : '', personal: false, muscles: musFor(L, o.grip) };
+    PK.g0 = o.g0; fillGG(data, { get: k => o[k] || '' }, old, L); data.ss = ss; return data; });
+  const at = list.indexOf(S.refs[0]), pos = at - list.slice(0, at).filter(x => S.refs.includes(x)).length, rest = list.filter(x => !S.refs.includes(x)); rest.splice(Math.max(0, pos), 0, ...two);
+  list.splice(0, list.length, ...rest); SSF = null; PK = null; $('#modal').innerHTML = ''; markDirty(); render();
+}
+// Gerät und Griff aus dem Formular in die Übung schreiben. f: FormData oder { get }
+function fillGG(data, f, old, L) {
+  const gr = GRIPS[f.get('grip')] ? f.get('grip') : '', c = gripCanon({ ...data, gear: data.gear }, gr), crew = builder.kind === 'crew' && f.get('who') !== 'me';
+  delete data.grip; delete data.mg;
+  if (gr && crew && f.get('gwho') === 'me') { const b = old ? gripCanon(old, old.grip) : ''; if (b) data.grip = b; if (c !== b) data.mg = gr; } else if (c) data.grip = c;
+  if (data.type !== 'kg') return;
+  const g0 = PK && PK.g0, g = data.gear;
+  if (old && g === g0) data.gear = old.gear || '';   // nicht angefasst: Plan bleibt, wie er ist
+  else if (g && gearPref(data) && gearPref(data) !== g) addEvent('gear_pref', { exId: L.id, g, ...grKey(data) }, `${exName({ ...data, name: L.name })}: ${gearLabel(g)}`);
 }
 function submitExercise(form) {
   const f = new FormData(form), mode = form.dataset.mode, i = +form.dataset.i;
@@ -7389,11 +7915,14 @@ function submitExercise(form) {
   const sets = int(f.get('sets')), min = int(f.get('min')), max = int(f.get('max'));
   if (!sets || sets > 10) return err('Sätze: bitte eine Zahl von 1 bis 10.');
   if (!min || !max || min > max) return err('Bitte gib eine gültige Spanne an, z. B. 8 bis 12.');
-  if (w.exercises.some((y, k) => y.id === L.id && !(mode !== 'add' && k === i))) return err(`${L.name} ist schon in diesem Trainingstag.`);
-  const data = { id: L.id, name: L.name, type: L.type, sets, min, max, step: isTimed(L.type) ? 0 : old && old.step > 0 ? old.step : 2.5, cue: L.cue, video: L.video, image: old ? old.image || '' : '', warmup: L.type === 'kg' && f.get('warmup') === 'on', gear: L.type === 'kg' ? (GEAR_KEYS.includes(f.get('gear')) ? f.get('gear') : '') : '', personal: f.get('who') === 'me', muscles: { p: L.p.slice(), s: L.s.slice() } };
-  if (mode === 'edit') Object.assign(w.exercises[i], data);
+  const gr = GRIPS[f.get('grip')] ? f.get('grip') : '';
+  if (w.exercises.some((y, k) => y.id === L.id && gripOf(y) === gr && !(mode !== 'add' && k === i))) return err(gr ? `${L.name} ist mit ${gripLabel(gr)} schon in diesem Trainingstag.` : `${L.name} ist schon in diesem Trainingstag.`);
+  const data = { id: L.id, name: L.name, type: L.type, sets, min, max, step: isTimed(L.type) ? 0 : old && old.step > 0 ? old.step : 2.5, cue: L.cue, video: L.video, image: old ? old.image || '' : '', warmup: L.type === 'kg' && f.get('warmup') === 'on', gear: L.type === 'kg' ? (GEAR_KEYS.includes(f.get('gear')) ? f.get('gear') : '') : '', personal: f.get('who') === 'me', muscles: musFor(L, gr) };
+  fillGG(data, f, old && mode === 'edit' ? old : null, L);
+  if (mode === 'edit') { const x = w.exercises[i]; delete x.grip; delete x.mg; Object.assign(x, data); }
   else if (mode === 'add') w.exercises.push(data);
-  else w.exercises.splice(i, 1, { ...data, replaces: old.id });
+  else w.exercises.splice(i, 1, { ...data, replaces: old.id, ...(old.ss && L.type !== 'ca' ? { ss: old.ss } : {}) });
+  if (old && old.ss) w.exercises.forEach(y => { if (y.ss === old.ss) y.sets = sets; });   // Supersatz: Runden gelten für beide
   const hub = PK && PK.hub, hstep = hub && HUB_STEPS.indexOf(HUB_STEPS.find(x => x.d === PK.day && (x.sel === L.id || x.id === (old && old.id))));
   PK = null; $('#modal').innerHTML = ''; markDirty();
   // 3.9.9: Aus einem Vorschlag geöffnet → gleich speichern und zurück zu den Vorschlägen des Muskels
@@ -7459,7 +7988,7 @@ function gearSettings() {
   const u = unitAll(), s = st(), own = s.plates[cfg.me], pi = platesInfo(), pset = myPlates(u);
   const ed = k => SET_EDIT === k ? `<div class="redit"><span class="field"><input id="se-in" inputmode="decimal" autocomplete="off" value="${esc(k.startsWith('bar:') ? fmtIn(roundU(toU(barW(k.slice(4)), u), u)) : (() => { const e = emptyOf(k.slice(3)); return e && e.kg != null ? fmtIn(roundU(toU(e.kg, u), u)) : ''; })())}" placeholder="${k.startsWith('ew:') ? 'unbekannt' : ''}" aria-label="Gewicht in ${u}"><span>${u}</span></span><button type="button" class="btn small primary" data-act="set-save" data-k="${esc(k)}">Fertig</button></div>` : '';
   const row = (k, ic, lab, val) => `<button class="row${SET_EDIT === k ? ' open' : ''}" data-act="set-edit" data-k="${esc(k)}" aria-expanded="${SET_EDIT === k}"><span class="rgi">${ICON[ic]}</span><span class="rlab">${lab}</span><span class="v">${val}</span><span class="rpen">${ICON.pen12}</span></button>${ed(k)}`;
-  const bars = ['lh', 'sz'].map(k => row('bar:' + k, GEAR_ICON[k], esc((GEAR.find(z => z[0] === k) || [0, k])[1]), fmtU(barW(k), u))).join('');
+  const bars = ['lh', 'sz'].map(k => row('bar:' + k, gearIco(k), esc((GEAR.find(z => z[0] === k) || [0, k])[1]), fmtU(barW(k), u))).join('');
   const pms = emptyDevices().map(dv => { const e = emptyOf(dv.key); return row('ew:' + dv.key, 'gMa', esc(dv.name), e && e.kg != null ? `<span style="white-space:nowrap">${fmtU(e.kg, u)}${e.by && e.by !== cfg.me ? ' · ' + nm(e.by) : ''}</span>` : '<span class="unk">unbekannt</span>'); }).join('');
   const shared = own ? own.share : true;
   return `<h1 class="display" style="font-size:30px">Mein Studio</h1>
@@ -7950,7 +8479,7 @@ function oddSet(it, s) {
   }
   // Wiederholungen, Sekunden, Minuten: Spanne +20 %, außer du hast bei dieser Übung schon so viel geschafft
   if (r > Math.ceil(x.max * ODD_PCT) && x.type !== 'tr' && !it.sets.some(z => int(z.okr) >= r)) {
-    const was = Math.max(0, ...normalSessions(cfg.me, x.id, etype(x), xg(x)).flatMap(h => h.sets.map(z => int(z.r))));
+    const was = Math.max(0, ...normalSessions(cfg.me, x.id, etype(x), xk(x)).flatMap(h => h.sets.map(z => int(z.r))));
     if (r > was) return { ask: r, f: 'r', unit: ca ? 'Minuten' : sec ? 'Sekunden' : 'Wiederholungen' };
   }
   return null;
@@ -8019,7 +8548,6 @@ const actions = {
   'start-normal': () => startTraining(true),
   'other-day': () => { otherDayAsk = true; render(); },
   'pause-open': () => pauseOpen(),
-  'gear-pick': t => setGear($('#f-gear').value === t.dataset.v ? '' : t.dataset.v),
   'step-adopt': t => { const el = $('#f-step'); if (el) { el.value = fmtIn(+t.dataset.v); el.dispatchEvent(new Event('input', { bubbles: true })); } t.closest('.help').remove(); },
   'kurz-open': () => { const k = (PROFILES[cfg.me] || {}).kurz || '';
     sheet(`<h2>Kürzel im Kalender</h2><p class="muted" style="margin:0">Steht in den Marken im Kalender, damit deine Crew dich erkennt. 1–2 Buchstaben oder Ziffern. Leer lassen: Die App wählt automatisch.</p>
@@ -8052,7 +8580,12 @@ const actions = {
   'why-add': t => { const it = draft.items[+t.dataset.i], l = [...it.sets].reverse().find(x => x.add); if (!l) return; l.a = l.a === t.dataset.v ? '' : t.dataset.v; saveDraft(); rerenderCard(+t.dataset.i); },
   check: t => {
     const i = +t.dataset.i, j = +t.dataset.j, x = draft.items[i].ex, r = restOf();
-    if (RATE && RATE.i === i && RATE.j === j) { RATE = null; rerenderCard(i); return; }
+    const ssA = draft.edit ? -1 : ssPair(i), S0 = draft.items[i].sets[j];
+    if (RATE && rateIs().includes(i) && RATE.j === j) {   // Akku: Bewertung abbrechen
+      if (RATE.ss) { const k = RATE.is.length > 1 && RATE.last != null ? RATE.last : i; draft.items[k].sets[j].done = false; restClear(false); }
+      RATE = null; saveDraft(); rerenderCard(i); return;
+    }
+    if (ssA >= 0 && S0.done && !S0.f) { S0.done = false; saveDraft(); rerenderCard(i); return; }   // nur abgehakt, Partner fehlt noch: Haken wieder raus
     if (r && r.i === i && r.j === j && !draft.items[i].sets[j].done) { restClear(); return; }
     if (TIMER && TIMER.i === i && TIMER.j === j) { tmrStop(); if (x.type === 'time' || x.kt) return; }   // 3.9.9.3: Stopp per Haken = Limit
     const s = readSetInputs(i, j);
@@ -8060,19 +8593,25 @@ const actions = {
       if (!int(s.w)) s.w = String(draft.items[i].tt || x.min);
       if (!int(s.r)) { toast('Trag zuerst die Wiederholungen ein.'); const r = document.getElementById(`r-${i}-${j}`); if (r) r.focus(); return; }
     }
-    if (!s.done && oddStop(i, j, () => { const b = document.querySelector(`[data-card="${i}"] .check[data-j="${j}"]`); if (b) actions.check(b); })) return;
+    if (!s.done && oddStop(i, j, () => { const b = document.querySelector(`[data-row="${i}-${j}"] .check`); if (b) actions.check(b); })) return;
     if (!s.done && x.type === 'kg' && !num(s.w)) { toast('Trag zuerst das Gewicht ein.'); const w = document.getElementById(`w-${i}-${j}`); if (w) w.focus(); return; }
     if (!s.done && !int(s.r) && (x.type === 'time' || x.kt || x.type === 'ca')) s.r = String(draft.items[i].tt || x.min);
-    if (!s.done && !int(s.r)) { const mine = lastAny(cfg.me, x.id, xg(x)); s.r = String(draft.deload ? x.min : s.t || (mine && mine.type === x.type && mine.sets[j] ? mine.sets[j].r : x.max)); }
+    if (!s.done && !int(s.r)) { const mine = lastAny(cfg.me, x.id, xk(x)); s.r = String(draft.deload ? x.min : s.t || (mine && mine.type === x.type && mine.sets[j] ? mine.sets[j].r : x.max)); }
     // 3.9.9.3: auch reine Zeitübungen werden bewertet (Sekunden, die noch drin gewesen wären)
-    RATE = { i, j }; saveDraft(); rerenderCard(i);
-    requestAnimationFrame(() => { const m = document.querySelector(`[data-card="${i}"] .rmask`); if (m) requestAnimationFrame(() => { m.classList.add('open'); if (RATE) RATE.shown = true; }); });
+    if (ssA >= 0 && !s.done) { ssTick(i, j); return; }
+    rateOpen(i, j);
   },
   rate: t => {
     const i = +t.dataset.i, j = +t.dataset.j, s = draft.items[i].sets[j], first = !s.done, r = restOf();
-    s.done = true; s.f = t.dataset.v; RATE = null; saveDraft();
-    if (!draft.edit && (first || (r && r.fi === i && r.fj === j))) {
-      if (first) restStart(i, j); else { r.total = restSec(draft.items[i].ex, s.f); saveDraft(); }
+    s.done = true; s.f = t.dataset.v;
+    if (RATE && RATE.ss) {
+      RATE.is = RATE.is.filter(k => k !== i); RATE.last = null; if (!RATE.is.length) RATE = null;
+      if (r && r.fj === j && cardOf(r.fi) === cardOf(i)) r.total = restTotal(i, j);
+      saveDraft(); rerenderCard(i); restTick(); return;
+    }
+    RATE = null; saveDraft();
+    if (!draft.edit && (first || (r && cardOf(r.fi) === cardOf(i) && r.fj === j))) {
+      if (first) restStart(i, j); else { r.total = restTotal(i, j); saveDraft(); }
     }
     rerenderCard(i); restTick();
   },
@@ -8117,7 +8656,7 @@ const actions = {
     let j = it.sets.length - 1; while (j >= 0 && it.sets[j].done) j--;
     if (j < 0) { toast('Abgehakte Sätze bleiben stehen.'); return; }
     if (TIMER && TIMER.i === i) { if (TIMER.j === j) tmrEnd(null); else if (TIMER.j > j) TIMER.j--; }
-    if (RATE && RATE.i === i) RATE = null;
+    if (RATE && rateIs().includes(i)) RATE = null;
     const l = it.sets.splice(j, 1)[0]; if (!l.add) it.rm.push('');
     saveDraft(); rerenderCard(i);
   },
@@ -8127,7 +8666,7 @@ const actions = {
   excfg: t => { const it = draft && draft.items[+t.dataset.i]; if (!it) return; it.cfg = !it.cfg; if (it.cfg && !GEAR_SEEN.has(it.ex.id)) { GEAR_SEEN.add(it.ex.id); LS.set('gear.seen', [...GEAR_SEEN]); } saveDraft(); rerenderCard(+t.dataset.i); },
   'ex-gear': t => setExGear(+t.dataset.i, t.dataset.v, !!t.dataset.close),
   'gear-help': t => gearHelpSheet(+t.dataset.i),
-  'gear-fix': t => { const i = +t.dataset.i, it = draft.items[i], g = t.dataset.v; addEvent('gear_fix', { exId: it.ex.id, from: xg(it.ex), to: g }, `${it.ex.name}: ${gearLabel(xg(it.ex))} → ${gearLabel(g)}, Verlauf korrigiert`); closeModal(); applyExGear(i, g); toast('Gerät korrigiert, dein Verlauf bleibt'); },
+  'gear-fix': t => { const i = +t.dataset.i, it = draft.items[i], g = t.dataset.v; addEvent('gear_fix', { exId: it.ex.id, from: xg(it.ex), to: g, ...grKey(it.ex) }, `${exName(it.ex)}: ${gearLabel(xg(it.ex))} → ${gearLabel(g)}, Verlauf korrigiert`); closeModal(); applyExGear(i, g); toast('Gerät korrigiert, dein Verlauf bleibt'); },
   'gear-today': t => { const i = +t.dataset.i; closeModal(); applyExGear(i, t.dataset.v); toast('Nur heute an diesem Gerät'); },
   'var-next': t => { const i = +t.dataset.i; swapForm(i); const L = libGet(t.dataset.id); if (L && PK && PK.onSel) { PK.sel = L.id; PK.pre = { when: 'plan', who: 'me' }; renderPick(); PK.onSel(L); const b = $('#tf-rest'); if (b) b.scrollIntoView({ block: 'start' }); } },
   'swap-open': t => (draft && draft.edit ? edPickForm(+t.dataset.i) : swapForm(+t.dataset.i)),
@@ -8175,11 +8714,22 @@ const actions = {
   'vor-ok': t => { acceptChange(t.dataset.id, t.dataset.d === '1'); render(); },
   'notice-ok': t => { const id = t.dataset.id; if (id === 'regen') LS.set('regen.ack', Date.now()); else { const a = LS.get('notice.ack', {}); a[id] = 1; LS.set('notice.ack', a); } render(); },
   bday: t => { builder.day = t.dataset.v; render(); },
-  bmove: t => { const a = builder.work[builder.day].exercises, i = +t.dataset.i, j = i + +t.dataset.v; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; markDirty(); render(); },
-  bedit: t => exerciseForm('edit', +t.dataset.i),
+  bmove: t => {   // 3.12: ein Supersatz wandert als ein Eintrag
+    const a = builder.work[builder.day].exercises, i = +t.dataset.i, v = +t.dataset.v, B = []; a.forEach((x, k) => { if (x.ss && k && a[k - 1].ss === x.ss) B[B.length - 1].push(x); else B.push([x]); });
+    const n = B.findIndex(q => q.includes(a[i])), m = n + v; if (m < 0 || m >= B.length) return; [B[n], B[m]] = [B[m], B[n]]; a.splice(0, a.length, ...B.flat()); markDirty(); render();
+  },
+  bsplit: t => { const a = builder.work[builder.day].exercises, id = a[+t.dataset.i].ss; a.forEach(x => { if (x.ss === id) delete x.ss; }); markDirty(); render(); toast('Getrennt. Speichern nicht vergessen.'); },
+  'ss-pick': () => { const A = ssFromForm(); if (A) { SSF = { tab: 0, ex: [A, null], rounds: int($('#f-sets').value), warm: $('#f-warmup').checked, refs: [A.old] }; ssPickForm(1); } },
+  'ss-tab': t => { ssKeep(); SSF.tab = +t.dataset.v; ssForm(); },
+  'ss-ex': () => { ssKeep(); ssPickForm(SSF.tab); },
+  'ss-ab': () => { ssKeep(); SSF.ex.reverse(); SSF.tab = 1 - SSF.tab; ssForm(); },
+  'ss-split': () => { const a = builder.work[builder.day].exercises, x = SSF.refs[0]; SSF = null; PK = null; $('#modal').innerHTML = ''; if (x.ss) { const id = x.ss; a.forEach(y => { if (y.ss === id) delete y.ss; }); markDirty(); toast('Getrennt. Speichern nicht vergessen.'); } render(); },
+  'ss-use': () => ssTake(true),
+  'ss-other': () => { ddsClose(); PK.sel = ''; renderPick(); },
+  bedit: t => { const a = builder.work[builder.day].exercises, i = +t.dataset.i, x = a[i], y = a[i + 1]; if (x.ss && y && y.ss === x.ss) { SSF = { tab: 0, ex: [ssOf(x), ssOf(y)], rounds: +x.sets, warm: !!(x.warmup || y.warmup), refs: [x, y] }; ssForm(); } else exerciseForm('edit', i); },
   breplace: t => exerciseForm('replace', +t.dataset.i),
   badd: () => exerciseForm('add'),
-  bremove: t => { const a = builder.work[builder.day].exercises; const x = a.splice(+t.dataset.i, 1)[0]; markDirty(); render(); toast(`${x.name} entfernt. Speichern nicht vergessen.`); },
+  bremove: t => { const a = builder.work[builder.day].exercises, i = +t.dataset.i, two = a[i].ss && a[i + 1] && a[i + 1].ss === a[i].ss, x = a.splice(i, two ? 2 : 1)[0]; markDirty(); render(); toast(`${two ? 'Supersatz' : x.name} entfernt. Speichern nicht vergessen.`); },
   bdiscard: () => { const b = builder, saved = planOf(cfg.me, b.kind); Object.keys(b.dirty).filter(d => b.dirty[d]).forEach(d => { if (saved[d]) b.work[d] = clone(saved[d]); else delete b.work[d]; b.dirty[d] = false; }); if (!b.work[b.day]) b.day = PD(b.work)[0]; render(); },
   pkind: t => { if (builderDirty() && builder.kind !== t.dataset.v) { toast('Speichere oder verwirf zuerst deine Änderungen.'); return; } planKind = t.dataset.v; render(); },
   'bday-add': () => addPlanDay(),
@@ -8280,7 +8830,7 @@ const actions = {
   'pk-g': t => { PK.group = t.dataset.v; renderPick(); },
   'pk-pick': t => { PK.sel = t.dataset.id; renderPick(); if (PK.onSel) PK.onSel(libGet(PK.sel)); },
   'pk-clear': () => { PK.sel = ''; renderPick(); if (PK.onSel && PK.ctx === 'merge') PK.onSel(); const q = $('#pk-q'); if (q) q.focus(); },
-  'pk-new': () => { pkKeep(); const snap = PK; libForm(null, { name: PK.q, tk: DAY_TONE[PK.day], done: id => { PK = snap; PK.sel = id; PK.q = ''; snap.reopen(); if (PK && PK.ctx === 'swap' && PK.onSel) PK.onSel(libGet(id)); }, cancel: () => { PK = snap; snap.reopen(); } }); },
+  'pk-new': () => { pkKeep(); const snap = PK; libForm(null, { name: PK.q, tk: DAY_TONE[PK.day], done: id => { PK = snap; PK.sel = id; PK.q = ''; if (PK.ctx === 'ss') { const L = libGet(id); if (L && L.type === 'ca') { PK.sel = ''; snap.reopen(); } else ssTake(false); return; } snap.reopen(); if (PK && PK.ctx === 'swap' && PK.onSel) PK.onSel(libGet(id)); }, cancel: () => { PK = snap; snap.reopen(); } }); },
   'me-pick': t => { const k = t.dataset.m; if (LABEL_VIEW[k]) musEd.view = LABEL_VIEW[k]; else if (FRONT_IDS.has(k) && !BACK_IDS.has(k)) musEd.view = 'front'; else if (BACK_IDS.has(k) && !FRONT_IDS.has(k)) musEd.view = 'back'; const m2 = musEd.m; if (m2.p.includes(k)) { m2.p = m2.p.filter(y => y !== k); m2.s.push(k); } else if (m2.s.includes(k)) m2.s = m2.s.filter(y => y !== k); else m2.p.push(k); musEdRender(k); },
   'w-del': t => { wDelAsk = t.dataset.id; render(); },
   'w-del-no': () => { wDelAsk = null; render(); },
@@ -8362,23 +8912,50 @@ const actions = {
     SET_EDIT = ''; render();
   },
   'plate-tg': t => { const u = unitAll(), p = num(t.dataset.v), cur = myPlates(u), next = cur.includes(p) ? cur.filter(z => z !== p) : [...cur, p]; if (!next.length) { toast('Mindestens eine Scheibe muss bleiben.'); return; } const was = platesInfo().from; savePlates(u, next.sort((a, b) => b - a)); if (was) render(); else t.setAttribute('aria-pressed', String(next.includes(p))); }, // 3.9.9.5: nur den Chip umschalten statt die Seite neu zu bauen (Tipps gingen auf dem iPhone verloren)
+  'dds-bg': (t, e) => { if (e.target === t) ddsClose(); },
+  'dds-x': () => ddsClose(),
+  'dds-pick': t => { const o = DDS, w = $('#dds input[name="gwho2"]'); if (!o) return; const who = w ? w.value : ''; ddsClose(); o.pick(t.dataset.v, who); },
+  'ddl-pick': t => { const o = DDL; if (!o) return; const k = t.dataset.v; ddClose(true); if (k !== o.on) o.pick(k); if (o.plan && o.plan.on && o.commit) o.commit(o.plan); },
+  'ddl-who': t => { if (DDL && DDL.plan) { DDL.plan.who = t.dataset.v; ddDraw(); } },
+  'fg-gear': () => { const L = FG.L, g = $('#f-gear').value;
+    ddSheet({ eyebrow: L.name, title: 'Gerät', tk: FG.tk, on: g, rows: gearsOf(L).map(k => { const n = histN(cfg.me, L.id, 'kg', h => h.g === k), bar = k === 'lh' || k === 'sz'; return { k, o: gearO(k), pen: bar, sub: bar ? fmtU(barW(k)) + (n ? ' · ' + unitsTxt(n) : '') : unitsTxt(n) }; }), pick: k => fgSet({ g: k }) }); },
+  'fg-grip': () => { const L = FG.L, g = $('#f-gear').value, gr = $('#f-grip').value;
+    ddSheet({ eyebrow: L.name + (g ? ' · ' + GEAR_CHIP[g] : ''), title: 'Griff', tk: FG.tk, on: gr, who: FG.crew && !FG.noWho ? FG.who : '', rows: gripRows(libX(L, g), g).map(([k, o]) => ({ k, o, sub: unitsTxt(histN(cfg.me, L.id, L.type, h => h.gr === k && (!g || h.g === g))) })), pick: (k, who) => fgSet({ gr: k, who }) }); },
   'gear-pen': t => {
-    const k = t.dataset.v, pop = $('#gear-pop'), bar = t.closest('.gearbar'), was = t.getAttribute('aria-expanded') === 'true';
-    document.querySelectorAll('[data-act="gear-pen"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-    if (was) { pop.innerHTML = ''; bar.classList.remove('popopen'); return; }
+    const k = t.dataset.v, pop = $('#gp-' + k), was = t.getAttribute('aria-expanded') === 'true';
+    document.querySelectorAll('#dds [data-act="gear-pen"]').forEach(b => { b.setAttribute('aria-expanded', 'false'); const p = $('#gp-' + b.dataset.v); p.hidden = true; p.innerHTML = ''; });
+    if (was) return;
     const u = unitAll(), lab = (GEAR.find(z => z[0] === k) || [0, ''])[1];
-    t.setAttribute('aria-expanded', 'true'); bar.classList.add('popopen');
+    t.setAttribute('aria-expanded', 'true'); pop.hidden = false;
     pop.innerHTML = `<div class="card gpop"><div class="rowbetween"><b>${esc(lab)} · Gewicht</b><span class="small muted">in deinem Studio</span></div><div class="gpr"><span class="field"><input id="gp-in" inputmode="decimal" autocomplete="off" value="${fmtIn(roundU(toU(barW(k), u), u))}" aria-label="Gewicht ${esc(lab)} in ${u}"><span>${u}</span></span><button type="button" class="btn small primary" data-act="gear-pen-ok" data-v="${k}">Fertig</button></div><span class="small muted">Gilt für alle Übungen mit ${esc(lab)}. Dein Verlauf wird mit dem neuen Gewicht neu gerechnet.</span></div>`;
-    const chip = t.closest('.gchip'); bar.scrollTo({ left: chip.offsetLeft - parseFloat(getComputedStyle(bar).paddingLeft), behavior: 'smooth' });
   },
   'gear-pen-ok': t => {
     const k = t.dataset.v, v = $('#gp-in').value.trim(), kg = r2(fromU(num(v), unitAll()));
     if (!v || !(kg >= 0 && kg <= 100)) { $('#gp-in').focus(); toast('Bitte ein Gewicht zwischen 0 und 100 kg eintragen.'); return; }
     if (kg !== barW(k)) rebaseDraft(() => addEvent('gym', { bars: { [k]: kg } }, `${(GEAR.find(z => z[0] === k) || [0, ''])[1]}: ${fmtN(kg)} kg`));
-    const sm = $('#gw-' + k); if (sm) sm.textContent = fmtU(kg);
-    $('#gear-pop').innerHTML = ''; document.querySelectorAll('[data-act="gear-pen"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-    const bar = $('.gearbar'); if (bar) bar.classList.remove('popopen');
+    const sm = $('#gw-' + k); if (sm) sm.textContent = [fmtU(kg), ...sm.textContent.split(' · ').slice(1)].join(' · ');
+    const p = $('#gp-' + k); p.hidden = true; p.innerHTML = ''; document.querySelectorAll('#dds [data-act="gear-pen"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   },
+  // Training: Griff und Gerät
+  'tr-grip': t => gripMenu(+t.dataset.i),
+  'ss-grip': t => gripMenu(+t.dataset.i, 236),
+  'ss-cut': t => ssCut(+t.dataset.i),
+  'ss-swap': t => ssSwap(+t.dataset.i),
+  'ss-add': t => { const i = +t.dataset.i; [i, i + 1].forEach(k => { const it = draft.items[k]; it.sets.forEach((s, j) => readSetInputs(k, j)); const l = it.sets[it.sets.length - 1]; it.sets.push(blankSet(null, { w: l ? l.w : '', neg: l ? l.neg : false, alt: l ? l.alt : '', add: true })); }); saveDraft(); rerenderCard(i); },
+  'ss-del': t => { const i = +t.dataset.i, n = Math.max(draft.items[i].sets.length, draft.items[i + 1].sets.length); [i, i + 1].forEach(k => { const it = draft.items[k]; it.sets.forEach((s, j) => readSetInputs(k, j)); if (it.sets.length === n && !it.sets[n - 1].done) it.sets.pop(); }); saveDraft(); rerenderCard(i); },
+  'ss-rm-yes': t => { draft.items.splice(+t.dataset.i, 2); saveDraft(); render(); },
+  'tr-gear': t => { const i = +t.dataset.i, x = draft.items[i].ex; ddOpen({ sel: `#${t.id}`, on: xg(x), rows: gearsOf(x).map(k => [k, gearO(k)]), pick: k => setExGear(i, k) }); },
+  // Verlauf
+  'vl-gear': t => { const id = t.dataset.id, V = vlSelOf(id); ddSheet({ eyebrow: V.name, title: 'Gerät', tk: V.tk, on: V.g, rows: V.glist.map(k => ({ k, o: gearO(k), sub: unitsTxt(histN(cfg.me, id, 'kg', h => h.g === k)) })), pick: k => { vlGear[id] = k; render(); } }); },
+  'vl-grip': t => { const id = t.dataset.id, V = vlSelOf(id); ddSheet({ eyebrow: V.name + (V.g ? ' · ' + GEAR_CHIP[V.g] : ''), title: 'Griff', tk: V.tk, on: V.gr, rows: V.grips.map(k => ({ k, o: GRIPS[k], sub: unitsTxt(histN(cfg.me, id, V.type0, h => h.gr === k && (!V.g || h.g === V.g))) })), pick: k => { vlGrip[id] = k; render(); } }); },
+  'vl-go': t => { const id = t.dataset.id; if (t.dataset.g) vlGear[id] = t.dataset.g; if (t.dataset.gr) vlGrip[id] = t.dataset.gr; },
+  'gk-open': t => gkOpen(t.dataset.id),
+  'gk-dd': t => ddOpen({ sel: '#gk-dd', on: GK.to, rows: GK.opts.map(k => [k, GRIPS[k]]), pick: k => { GK.to = k; gkDraw(); } }),
+  'gk-all': () => { GK.sel = new Set(GK.sel.size === GK.list.length ? [] : GK.list.map(h => h.wid)); gkDraw(); },
+  'gk-m': t => { const ws = GK.list.filter(h => h.ts.slice(0, 7) === t.dataset.m).map(h => h.wid), all = ws.every(w => GK.sel.has(w)); ws.forEach(w => (all ? GK.sel.delete(w) : GK.sel.add(w))); gkDraw(); },
+  'gk-w': t => { const w = t.dataset.w; GK.sel.has(w) ? GK.sel.delete(w) : GK.sel.add(w); gkDraw(); },
+  'gk-who': t => { GK.who = t.dataset.v; gkDraw(); },
+  'gk-save': () => gkSave(),
   // 3.11: Satzart je Übung beim Ziel Ausdauer (Zeit oder Wiederholungen), gilt ab sofort und für die nächsten Trainings
   exmode: t => {
     const i = +t.dataset.i, it = draft && draft.items[i]; if (!it) return; const m = t.dataset.v;
@@ -8553,6 +9130,8 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('submit', e => {
   if (e.target.id === 'exform') { e.preventDefault(); submitExercise(e.target); }
+  if (e.target.id === 'ssform') { e.preventDefault(); submitSS(); }
+  if (e.target.id === 'sspick') e.preventDefault();
   if (e.target.id === 'emptyform') { e.preventDefault(); const i = +e.target.dataset.i, it = draft && draft.items[i]; if (!it) return; const v = $('#ew-in').value.trim(); if (!v || !(num(v) >= 0)) { $('#ew-in').focus(); toast('Trag das Leergewicht ein oder tippe „Weiß ich nicht“.'); return; } saveEmpty(it.ex, r2(fromU(num(v), unitOf(it.ex)))); closeModal(); rerenderCard(i); toast('Leergewicht gespeichert'); }
   if (e.target.id === 'dayform') { e.preventDefault(); submitDayForm(); }
   if (e.target.id === 'noteedit') { e.preventDefault(); editNote(e.target.dataset.id, $('#ne-body').value); closeModal(); toast('Notiz gespeichert'); safeRender(); notesSync(); }
@@ -8572,7 +9151,8 @@ document.addEventListener('change', e => {
   if (t.id === 'av-file-crew' && t.files[0]) setAvatar(t.files[0], true);
   if (t.id === 'stats-tgl') { setConsent('analytics', t.checked).then(ok => { if (!ok) t.checked = !t.checked; else toast(t.checked ? 'Danke fürs Mithelfen' : 'Statistik ausgeschaltet'); }); }
   if (t.id === 'fb-meta') FB.meta = t.checked;
-  if (t.dataset.chg === 'vl-gear') { vlGear[t.dataset.id] = t.value; render(); }
+  if (t.dataset.chg === 'ddl-plan' && DDL && DDL.plan) { DDL.plan.on = t.checked; ddDraw(); const l = document.querySelector('.ddl'); if (l && t.checked) l.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  if (t.dataset.chg === 'gk-plan' && GK) { GK.plan = t.checked; gkDraw(); }
   if (t.dataset.chg === 'vl-cmp') { let sel = vlPeople().slice(1).filter(p => p !== t.value); if (t.checked) sel.push(t.value); if (sel.length + 1 > VL_MAX) { t.checked = false; sel = sel.filter(p => p !== t.value); toast(`Höchstens ${VL_MAX} Personen gleichzeitig`); } LS.set('vl.cmp', sel); const n = $('#vl-n'); if (n) n.textContent = `${sel.length + 1} von ${VL_MAX} gewählt`; render(); }
   if (t.id === 'pz-share' || t.id === 'share-p') setSharePause(t.checked, t);
   if (t.id === 'inv-req') { const v = t.checked; sb.rpc('set_invite_required', { req: v }).then(r => { if (r.error) { toast('Speichern hat nicht geklappt.'); t.checked = !v; return; } ACCESS = { ...(ACCESS || {}), required: v }; LS.set('access', ACCESS); toast(v ? 'Neue Konten brauchen jetzt einen Code' : 'Einladung nicht mehr nötig'); render(); }); }
